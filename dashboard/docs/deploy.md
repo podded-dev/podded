@@ -202,7 +202,7 @@ NEXT_PUBLIC_LANDING_URL=https://podded.dev
 SUPABASE_SERVICE_ROLE_KEY=<SERVICE_ROLE_KEY>
 PRIVATE_AI_RELEASE_VERSION=<VERSION, like 0.1.0, no "v">
 PRIVATE_AI_RELEASE_SHA256=<64 lowercase hex characters>
-PRIVATE_AI_RELEASE_BASE_URL=<HTTPS address of the public releases repo>
+PRIVATE_AI_RELEASE_BASE_URL=https://github.com/podded-dev/podded/releases/download
 CREDENTIAL_KEYS=v1:<32 bytes as base64, from `openssl rand -base64 32`>
 ```
 
@@ -287,7 +287,7 @@ Check: the provider shows the domain verified; a test signup sends an email (ste
 ## Rebuild a server from scratch
 
 **Done once** (survives a lost server): the Cloudflare account and the domain, the Supabase project
-and its migrations, the mail provider and its DNS records, the code in git, the releases repo, and
+and its migrations, the mail provider and its DNS records, the code and the releases in git, and
 a copy of `dashboard.env` in a password manager.
 
 **Repeated on a new server:** order it (step 0), then step 1 (point the `A` record at the new IP),
@@ -430,7 +430,7 @@ yours the first time and write it here: _not measured yet_.
 | `PORT`, `HOSTNAME`                                 | run               | Default `3000` and `0.0.0.0`.                                                                                                                                                                                                                                |
 | `PRIVATE_AI_RELEASE_VERSION`                       | **run**           | Release the install script fetches, like `1.2.3` or `1.2.3-rc.1`. Also the release the dashboard offers installed machines (ADR 9).                                                                                                                          |
 | `PRIVATE_AI_RELEASE_SHA256`                        | **run**           | sha256 of that release's tarball: 64 lowercase hex characters. What an updating machine checks its download against.                                                                                                                                         |
-| `PRIVATE_AI_RELEASE_BASE_URL`                      | **run**           | HTTPS address of the public releases repo; the tarball is fetched from `<base>/v<version>/private-ai-<version>.tar.gz`.                                                                                                                                      |
+| `PRIVATE_AI_RELEASE_BASE_URL`                      | **run**           | HTTPS address releases are downloaded from, `https://github.com/podded-dev/podded/releases/download`; the tarball is fetched from `<base>/v<version>/private-ai-<version>.tar.gz`.                                                                           |
 | `GITHUB_APP_SLUG`                                  | run               | Optional (previews). The Podded App's URL name, `github.com/apps/<slug>`.                                                                                                                                                                                    |
 | `GITHUB_APP_CLIENT_ID`, `GITHUB_APP_CLIENT_SECRET` | run               | Optional (previews). Secret. The App's OAuth client, for _Connect GitHub_.                                                                                                                                                                                   |
 | `GITHUB_APP_ID`                                    | run               | Optional (previews). The App's numeric id (its settings page, "App ID").                                                                                                                                                                                     |
@@ -486,7 +486,7 @@ The script already carries the dashboard address, so the command has no `--dashb
 ### Publishing a new release (the `/install.sh` variables)
 
 1. Tag and push: `git tag v0.1.0 && git push origin v0.1.0` (details in `release/README.md`).
-2. Wait for the **Release** workflow to publish the release and its sha256 on the releases repo.
+2. Wait for the **Release** workflow to publish the release and its sha256 on this repository.
 3. On the server, as `deploy` (version without the `v`):
 
    ```sh

@@ -1,7 +1,10 @@
 # Releases
 
-Tagging a version builds the installer package and publishes it, with its checksum, to the
-public repo `jeremy-marcillaud/private-ai-releases`. Nobody builds or uploads by hand.
+Tagging a version builds the installer package and publishes it, with its checksum, as a release of
+this repository. Nobody builds or uploads by hand.
+
+Releases up to 0.9.0 are in `jeremy-marcillaud/private-ai-releases`, from before this repository was
+public. That repository stays: it is where those versions are downloaded.
 
 ## What is in the package
 
@@ -16,15 +19,6 @@ The build fails, and no release is created, if `LICENSE` is missing or the packa
 a private key, a `.env` file, or a string shaped like `sk-`, `agk_`, `enr_` (followed by token
 characters) or `-----BEGIN`.
 
-## The releases repo's own README
-
-`release/releases-repo/README.md` is what `private-ai-releases` shows on its front page. That
-repo holds downloads and no source, so its README had nothing keeping it honest and it drifted:
-it claimed x86_64 only, long after `install.sh` and the pod images handled arm64 as well (#157).
-It is kept here instead, pushed by the Release workflow on each tag, and
-`release/test_releases_readme.py` fails if it names fewer architectures than `install.sh` accepts.
-Editing it on `private-ai-releases` is pointless: the next tag overwrites it.
-
 ## Why the pod images are not published by the tag
 
 The **Pod images** workflow publishes on `push: main`, not on the tag, and the catalog it pins
@@ -34,8 +28,7 @@ is what the tag packages. That is deliberate: see ADR 10.
 
 1. Make sure `main` is green and `LICENSE` is up to date.
 2. Tag and push: `git tag v0.1.0 && git push origin v0.1.0`.
-3. Wait for the **Release** workflow. It appears as a release on `private-ai-releases` with
-   the two files, and that repo's README is brought in step with this one.
+3. Wait for the **Release** workflow. The release appears on this repository with the two files.
 4. Add the release to the release catalog, `dashboard/lib/releases.ts`: its version, newest first,
    and what changed, written for the person deciding whether to update their machine. The dashboard
    shows these notes under the Update button (ADR 9); a release missing from the catalog still
@@ -43,12 +36,6 @@ is what the tag packages. That is deliberate: see ADR 10.
 5. Set the new version and the checksum (the content of the `.sha256` file) in the dashboard's
    environment, so the dashboard `/install.sh` fetches that pinned version (see the dashboard
    `/install.sh` ticket, #102). This is also the release the dashboard offers installed machines.
-
-## One-time setup
-
-Create a fine-grained personal access token limited to the `private-ai-releases` repo with
-**Contents: read and write**, and store it as the repository secret `RELEASES_REPO_TOKEN` in
-this repo. The workflow never prints it.
 
 ## Try it locally
 

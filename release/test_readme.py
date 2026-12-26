@@ -1,15 +1,12 @@
-"""The README of the public releases repo is kept here and pushed on each tag.
-
-That repo holds downloads and no source, so nothing kept its README honest and it drifted:
-it claimed x86_64 long after the installer handled arm64 (#157). These tests are what keeps
-it in step now.
+"""The README says which machines Podded runs on. These tests keep it in step with install.sh: an
+earlier README claimed x86_64 only, long after the installer handled arm64 (#157).
 """
 import os
 import re
 import unittest
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
-README = os.path.join(REPO, "release", "releases-repo", "README.md")
+README = os.path.join(REPO, "README.md")
 INSTALL_SH = os.path.join(REPO, "installer", "install.sh")
 
 # install.sh dispatches on the CPU in exactly one place, to pick the helm build to download, and
@@ -37,10 +34,7 @@ def helm_architecture_aliases(install_sh):
     return [set(arm.split("|")) for arm in arms if arm != "*"]
 
 
-class ReleasesRepoReadme(unittest.TestCase):
-    def test_it_is_kept_in_this_repo(self):
-        self.assertTrue(os.path.isfile(README), f"{README} is missing")
-
+class Readme(unittest.TestCase):
     def test_it_names_every_architecture_the_installer_runs_on(self):
         families = helm_architecture_aliases(read(INSTALL_SH))
         self.assertIsNotNone(
