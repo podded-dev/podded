@@ -358,7 +358,7 @@ class GitRelayTest(unittest.TestCase):
 # The relay against GitHub itself, for what a fake cannot prove: GitHub answers a shallow fetch of a pull
 # request's ref over protocol version 0. Opt in with the address of an open pull request your SSH agent can
 # read (the relay's ssh is swapped for one that uses the agent instead of a deploy key):
-#   GIT_RELAY_GITHUB_PR=jeremy-marcillaud/ai-setup-vm#241 python3 -m unittest pod.test_git_relay
+#   GIT_RELAY_GITHUB_PR=<owner>/<repo>#<number> python3 -m unittest pod.test_git_relay
 GITHUB_PR = os.environ.get("GIT_RELAY_GITHUB_PR", "")
 
 AGENT_SSH = r'''#!/bin/sh

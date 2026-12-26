@@ -103,7 +103,7 @@ describe("imageReference", () => {
 
   it("pins the image by digest once it is published", () => {
     expect(imageReference({ ...tool, digest: `sha256:${"c".repeat(64)}` })).toBe(
-      `ghcr.io/jeremy-marcillaud/ai-setup-vm/pod-tool-node:26.13.1-0123456789ab@sha256:${"c".repeat(64)}`,
+      `ghcr.io/podded-dev/podded/pod-tool-node:26.13.1-0123456789ab@sha256:${"c".repeat(64)}`,
     );
   });
 

@@ -1,3 +1,3 @@
-module github.com/jeremy-marcillaud/ai-setup-vm/pod/secret-broker
+module github.com/podded-dev/podded/pod/secret-broker
 
 go 1.27
