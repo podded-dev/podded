@@ -1,0 +1,81 @@
+# Egress proxy (spike stand-in for #148). Pods reach the internet only through it, by hostname.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: egress-allowlist
+  namespace: egress-proxy
+data:
+  # One anchored regex per line, matched against the CONNECT/Host hostname. See README "Hostnames".
+  allowlist: |
+    ^api\.anthropic\.com$
+    ^platform\.claude\.com$
+    ^registry\.npmjs\.org$
+    ^github\.com$
+    ^ssh\.github\.com$
+    ^codeload\.github\.com$
+    ^objects\.githubusercontent\.com$
+    ^pypi\.org$
+    ^files\.pythonhosted\.org$
+    # Per role: the dashboard build (next/font) downloads fonts at build time.
+    ^fonts\.googleapis\.com$
+    ^fonts\.gstatic\.com$
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: egress-proxy
+  namespace: egress-proxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: egress-proxy}
+  template:
+    metadata:
+      labels: {app: egress-proxy}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65534
+        seccompProfile: {type: RuntimeDefault}
+      containers:
+        - name: tinyproxy
+          image: podded.local/spike-egress-proxy:1
+          imagePullPolicy: Never
+          ports: [{containerPort: 8888, name: proxy}]
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities: {drop: [ALL]}
+          resources:
+            requests: {cpu: 20m, memory: 16Mi}
+            limits: {memory: 128Mi}
+          volumeMounts:
+            - {name: filter, mountPath: /etc/tinyproxy/filter, readOnly: true}
+      volumes:
+        - name: filter
+          configMap: {name: egress-allowlist}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: egress-proxy
+  namespace: egress-proxy
+spec:
+  selector: {app: egress-proxy}
+  ports: [{name: proxy, port: 8888, targetPort: proxy}]
+---
+# Only workspace namespaces may use the proxy. The proxy's own egress is left open (it is the
+# component that talks to the internet).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: only-workspaces
+  namespace: egress-proxy
+spec:
+  podSelector: {matchLabels: {app: egress-proxy}}
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - namespaceSelector: {matchLabels: {podded.io/workspace: "true"}}
+      ports: [{port: 8888, protocol: TCP}]

@@ -1,0 +1,98 @@
+import type { Metadata } from "next";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+
+import { ChatAppBlock } from "@/components/installations/chat-app-block";
+import { PodsBlock } from "@/components/installations/pods-block";
+import { ReleaseBlock } from "@/components/installations/release-block";
+import { SelfcheckTable } from "@/components/installations/selfcheck-table";
+import { StatusTiles } from "@/components/installations/status-tiles";
+import { StatusTimeline } from "@/components/installations/status-timeline";
+import { PageHeader } from "@/components/shell/page-header";
+import { getDisplayState } from "@/lib/installation-state";
+import { formatLastSeen, formatMode } from "@/lib/installations/format";
+import { loadInstallationDetail } from "@/lib/installations/load-detail";
+import { installationRelease } from "@/lib/installations/release";
+import { readInstallScriptConfig } from "@/lib/install-script/build";
+import { requireUser } from "@/lib/supabase/require-user";
+
+import { RevokeButton } from "./revoke-button";
+
+export const metadata: Metadata = { title: "Installation" };
+
+// Route params and the session are request-time data, so they are read inside Suspense
+// (cacheComponents).
+async function DetailContent({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  await requireUser();
+
+  const detail = await loadInstallationDetail(id);
+  if (!detail) notFound();
+  // After the data: reading the clock earlier would make the page time-dependent while prerendering.
+  const now = new Date();
+
+  const { installation, timeline } = detail;
+  const display = getDisplayState(installation, now);
+  const newest = timeline[0];
+  // The release this dashboard offers is the same one /install.sh serves, read at request time.
+  const release = installationRelease({
+    running: installation.release_version,
+    offered: readInstallScriptConfig(process.env)?.version ?? null,
+    target: installation.target_release_version,
+    targetAt: installation.target_release_at,
+  });
+
+  return (
+    <>
+      <PageHeader
+        title={installation.name}
+        actions={<RevokeButton installationId={installation.id} name={installation.name} />}
+      />
+      <div className="space-y-8">
+        <StatusTiles
+          state={display}
+          mode={formatMode(installation.mode)}
+          lastSeen={formatLastSeen(installation.last_seen_at, now)}
+          lastSeenAt={installation.last_seen_at}
+          apply={{
+            desiredVersion: detail.desiredVersion,
+            appliedVersion: installation.applied_version,
+            state: display === "offline" ? "offline" : installation.state,
+            error: newest?.state === "error" ? newest.error : null,
+          }}
+          applyMessage={
+            display !== "offline" && installation.state === "error"
+              ? (newest?.error?.message ?? null)
+              : null
+          }
+          release={release}
+          agentVersion={installation.agent_version}
+          chartVersion={installation.chart_version}
+          selfcheck={detail.selfcheck}
+        />
+        {/* Workspace mode has pods instead of the chat app. */}
+        {installation.mode === "workspaces" ? (
+          <PodsBlock pods={installation.pods} />
+        ) : (
+          <ChatAppBlock chatUrl={installation.chat_url} />
+        )}
+        <ReleaseBlock
+          installationId={installation.id}
+          name={installation.name}
+          release={release}
+          now={now}
+        />
+        <SelfcheckTable selfcheck={detail.selfcheck} />
+        <StatusTimeline reports={timeline} />
+      </div>
+    </>
+  );
+}
+
+export default function InstallationPage({ params }: PageProps<"/installations/[id]">) {
+  return (
+    <Suspense fallback={null}>
+      <DetailContent params={params} />
+    </Suspense>
+  );
+}

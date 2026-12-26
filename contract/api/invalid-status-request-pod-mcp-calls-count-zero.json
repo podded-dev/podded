@@ -1,0 +1,88 @@
+{
+  "applied_version": 4,
+  "state": "ok",
+  "error": null,
+  "agent_version": "0.1.0",
+  "chart_version": "0.1.0",
+  "selfcheck": {
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0,
+    "lockdown_enabled": true,
+    "checks": []
+  },
+  "mode": "workspaces",
+  "hardware": {
+    "ram_mb": 16384,
+    "disk_free_mb": 120000,
+    "cpu_cores": 8,
+    "gpu_count": 0,
+    "gpu_memory_mb": 0
+  },
+  "pods": [
+    {
+      "id": "alice-backend",
+      "state": "creating",
+      "reason": null,
+      "ssh": null,
+      "actions": {
+        "count": 1000000,
+        "last": "2026-12-29T09:59:59Z",
+        "tool": "mcp__github__create_issue"
+      }
+    },
+    {
+      "id": "bob-data",
+      "state": "stopped",
+      "reason": null,
+      "ssh": {
+        "host": "192.168.1.20",
+        "port": 30101,
+        "fingerprint": "SHA256:M5ofN+qCDyFKFsZQ3eEHOzJbd1z0UZTOvp3VG3aJ1ZE"
+      },
+      "actions": {
+        "count": 1,
+        "last": "2026-12-24T17:42:05Z",
+        "tool": null
+      }
+    },
+    {
+      "id": "carol-web",
+      "state": "failed",
+      "reason": "An image could not be pulled.",
+      "ssh": null
+    },
+    {
+      "id": "dan-api",
+      "state": "ready",
+      "reason": null,
+      "ssh": {
+        "host": "192.168.1.20",
+        "port": 30100,
+        "fingerprint": "SHA256:uNiVztksCsDhcc0u9e8BujQXVUpKZIDTMczCvj3tD2s"
+      },
+      "actions": {
+        "count": 2,
+        "last": "2026-12-29T09:00:01Z",
+        "tool": "Write"
+      },
+      "mcp": {
+        "count": 0,
+        "blocked": 0,
+        "last": "2026-12-29T09:00:01Z",
+        "server": "linear",
+        "tool": "list_issues"
+      }
+    }
+  ],
+  "repos": [
+    {
+      "url": "https://github.com/acme/api.git",
+      "key_present": true
+    },
+    {
+      "url": "https://github.com/acme/shared-lib",
+      "key_present": false
+    }
+  ]
+}

@@ -1,0 +1,171 @@
+#!/usr/bin/env bash
+# Runs on the server. Replaces the dashboard container with a given image and rolls back if the new
+# one does not become healthy. Installed as /usr/local/bin/deploy-dashboard by setup-server.sh.
+#
+#   deploy-dashboard deploy <sha>              pull ghcr image <repo>:<sha> and switch to it
+#   deploy-dashboard rollback                  put the previous image back
+#   deploy-dashboard set-release <ver> <sha256> [base-url]
+#                                              update the /install.sh release variables, recreate
+#
+# Over SSH the deploy key is restricted to this script (authorized_keys `command=`), and only
+# `deploy` is accepted: the rest is for a person logged in as `deploy`.
+# `deploy` reads a registry token on the first line of stdin (the workflow's short-lived
+# GITHUB_TOKEN), so no long-lived registry credential is stored on the server.
+#
+# Config (/etc/dashboard/deploy.conf, overridable with DASHBOARD_CONF):
+#   IMAGE_REPO=ghcr.io/<owner>/<repo>/dashboard   fixed here so the key cannot run any other image
+#   ENV_FILE=/home/deploy/dashboard.env
+#   HEALTH_URL=https://app.podded.dev/api/health
+#   STATE_DIR=/var/lib/dashboard-deploy
+set -euo pipefail
+
+CONF="${DASHBOARD_CONF:-/etc/dashboard/deploy.conf}"
+# shellcheck disable=SC1090
+[ -f "$CONF" ] && . "$CONF"
+: "${IMAGE_REPO:?IMAGE_REPO is not set in $CONF}"
+: "${ENV_FILE:?ENV_FILE is not set in $CONF}"
+: "${HEALTH_URL:?HEALTH_URL is not set in $CONF}"
+: "${STATE_DIR:=/var/lib/dashboard-deploy}"
+: "${HEALTH_WAIT_SECONDS:=60}"
+NAME=dashboard
+
+log() { echo "deploy-dashboard: $*" >&2; }
+die() { log "$*"; exit 1; }
+
+valid_sha() { [[ "$1" =~ ^[0-9a-f]{40}$ ]]; }
+
+healthy() {
+  curl -fsS --max-time 5 http://127.0.0.1:3000/api/health >/dev/null 2>&1 &&
+    curl -fsS --max-time 5 "$HEALTH_URL" >/dev/null 2>&1
+}
+
+wait_healthy() {
+  local i
+  for ((i = 0; i < HEALTH_WAIT_SECONDS; i += 2)); do
+    healthy && return 0
+    sleep 2
+  done
+  return 1
+}
+
+# Exactly one container: the login rate limiter keeps its counts in memory (see docs/deploy.md).
+# The port is bound to 127.0.0.1: Docker opens published ports around the firewall.
+start_container() {
+  docker rm -f "$NAME" >/dev/null 2>&1 || true
+  docker run -d --name "$NAME" --restart unless-stopped \
+    -p 127.0.0.1:3000:3000 \
+    --env-file "$ENV_FILE" \
+    --log-driver local --log-opt max-size=10m --log-opt max-file=3 \
+    "$IMAGE_REPO:$1" >/dev/null
+}
+
+read_state() { cat "$STATE_DIR/$1" 2>/dev/null || true; }
+
+# Switch to $1; on failure put $2 (if any) back. Returns non-zero when the switch failed.
+switch_to() {
+  local new="$1" old="$2"
+  # set -e is off inside a function used in `if`, so a failed `docker run` is checked by hand.
+  if start_container "$new" && wait_healthy; then return 0; fi
+  log "$new did not become healthy; last logs (names of variables only, never values):"
+  docker logs --tail 20 "$NAME" >&2 || true
+  if [ -n "$old" ]; then
+    log "rolling back to $old"
+    start_container "$old"
+    if wait_healthy; then log "rolled back: $old is serving"; else log "ROLLBACK ALSO UNHEALTHY, check docker logs $NAME"; fi
+  else
+    log "no previous image to roll back to"
+  fi
+  return 1
+}
+
+record() { # $1 = new current, $2 = previous
+  mkdir -p "$STATE_DIR"
+  echo "$1" > "$STATE_DIR/current"
+  if [ -n "$2" ] && [ "$2" != "$1" ]; then echo "$2" > "$STATE_DIR/previous"; fi
+}
+
+prune_images() { # keep the current and previous images, drop older ones of this repo
+  local keep_a="$1" keep_b="$2" ref
+  while read -r ref; do
+    [ "$ref" = "$IMAGE_REPO:$keep_a" ] || [ "$ref" = "$IMAGE_REPO:$keep_b" ] || docker rmi "$ref" >/dev/null 2>&1 || true
+  done < <(docker images --format '{{.Repository}}:{{.Tag}}' "$IMAGE_REPO")
+}
+
+cmd_deploy() {
+  local sha="${1:-}" token user=github-actions
+  valid_sha "$sha" || die "deploy needs a 40-character lowercase commit sha"
+  [ -t 0 ] || IFS= read -r token || true
+  if [ -n "$token" ]; then
+    printf '%s' "$token" | docker login ghcr.io -u "$user" --password-stdin >/dev/null
+    trap 'docker logout ghcr.io >/dev/null 2>&1 || true' EXIT
+  fi
+  docker pull "$IMAGE_REPO:$sha" >/dev/null || die "cannot pull $IMAGE_REPO:$sha"
+  local current; current="$(read_state current)"
+  if switch_to "$sha" "$current"; then
+    record "$sha" "$current"
+    prune_images "$sha" "$current"
+    log "deployed $sha"
+  else
+    exit 1
+  fi
+}
+
+cmd_rollback() {
+  local previous current
+  previous="$(read_state previous)"; current="$(read_state current)"
+  [ -n "$previous" ] || die "no previous image recorded"
+  docker image inspect "$IMAGE_REPO:$previous" >/dev/null 2>&1 || die "previous image $previous is no longer on this server"
+  switch_to "$previous" "$current" || exit 1
+  # Swapping current and previous makes a second `rollback` go forward again.
+  record "$previous" "$current"
+  log "rolled back to $previous"
+}
+
+cmd_set_release() {
+  local version="${1:-}" sha256="${2:-}" base="${3:-}" current backup
+  [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?$ ]] || die "version looks like 1.2.3 (no leading v)"
+  [[ "$sha256" =~ ^[0-9a-f]{64}$ ]] || die "sha256 must be 64 lowercase hex characters"
+  [ -z "$base" ] || [[ "$base" =~ ^https://[^[:space:]]+$ ]] || die "base url must be https://..."
+  current="$(read_state current)"
+  [ -n "$current" ] || die "no deployed image recorded; deploy first"
+  backup="$(mktemp)"; cp -p "$ENV_FILE" "$backup"
+  set_var() { # replace or append NAME=value, keeping the file mode
+    if grep -q "^$1=" "$ENV_FILE"; then
+      # ENVIRON, not -v: awk -v would process backslash escapes in the value.
+      NEW_VALUE="$2" awk -v k="$1" 'BEGIN{FS=OFS="="} $1==k{print k "=" ENVIRON["NEW_VALUE"]; next} {print}' "$ENV_FILE" > "$ENV_FILE.new"
+      cat "$ENV_FILE.new" > "$ENV_FILE"; rm -f "$ENV_FILE.new"
+    else
+      echo "$1=$2" >> "$ENV_FILE"
+    fi
+  }
+  set_var PRIVATE_AI_RELEASE_VERSION "$version"
+  set_var PRIVATE_AI_RELEASE_SHA256 "$sha256"
+  [ -z "$base" ] || set_var PRIVATE_AI_RELEASE_BASE_URL "$base"
+  if switch_to "$current" ""; then
+    rm -f "$backup"; log "release set to $version"
+  else
+    cat "$backup" > "$ENV_FILE"; rm -f "$backup"
+    start_container "$current"
+    die "the container did not start with the new values; the env file was restored"
+  fi
+}
+
+# Over SSH, only `deploy <sha>` is accepted.
+if [ -n "${SSH_ORIGINAL_COMMAND:-}" ]; then
+  read -r -a original <<< "$SSH_ORIGINAL_COMMAND"
+  if [ "${original[0]:-}" != deploy ] || [ "${#original[@]}" -ne 2 ]; then die "only 'deploy <sha>' is allowed over SSH"; fi
+  set -- "${original[@]}"
+fi
+
+# One deploy at a time.
+command -v flock >/dev/null 2>&1 || die "flock is missing (apt install util-linux)"
+mkdir -p "$STATE_DIR" || die "cannot create $STATE_DIR"
+exec 9>"$STATE_DIR/lock" || die "cannot write $STATE_DIR/lock"
+flock -w 300 9 || die "another deploy is running"
+
+case "${1:-}" in
+  deploy) shift; cmd_deploy "$@" ;;
+  rollback) cmd_rollback ;;
+  set-release) shift; cmd_set_release "$@" ;;
+  *) die "usage: deploy-dashboard deploy <sha> | rollback | set-release <version> <sha256> [base-url]" ;;
+esac

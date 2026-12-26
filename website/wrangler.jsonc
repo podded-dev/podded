@@ -1,0 +1,9 @@
+{
+  // Workers static assets: Cloudflare's recommended way to host a static site (see README).
+  "name": "podded-website",
+  "compatibility_date": "2026-11-10",
+  "assets": {
+    "directory": "./out",
+    "not_found_handling": "404-page",
+  },
+}

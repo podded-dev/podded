@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Calls the dashboard's periodic sweep (POST /api/internal/sweep, docs/deploy.md "The sweep"): it
+# retries GitHub events and deployment calls that failed, marks closed and expired previews'
+# deployments inactive, and deletes old webhook deliveries. Run every minute by dashboard-sweep.timer,
+# installed by setup-server.sh.
+#
+# SWEEP_SECRET is read from the env file at each run and given to curl on stdin, so it is in no unit
+# file and on no command line (which any user of the server can see). Without it, nothing is called.
+set -euo pipefail
+
+ENV_FILE="${DASHBOARD_ENV_FILE:-/home/deploy/dashboard.env}"
+URL="http://127.0.0.1:3000/api/internal/sweep"
+
+secret="$(grep -m1 '^SWEEP_SECRET=' "$ENV_FILE" | cut -d= -f2- || true)"
+if [ -z "$secret" ]; then
+  echo "SWEEP_SECRET is not set in $ENV_FILE: nothing to sweep" >&2
+  exit 0
+fi
+
+printf 'header = "Authorization: Bearer %s"\n' "$secret" |
+  curl --config - -fsS --max-time 50 -X POST "$URL"

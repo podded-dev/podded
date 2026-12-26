@@ -1,0 +1,20 @@
+{
+  "previews": [
+    {
+      "id": "pv3k9q2m7x",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 42,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-42-api.acme-previews.com"
+    },
+    {
+      "id": "pv0b1c2d3e4f",
+      "repo": "https://github.com/acme/web.git",
+      "pr": 7,
+      "sha": "0123456789abcdef0123456789abcdef01234567",
+      "generation": 1,
+      "hostname": "pr-7-web.acme-previews.com"
+    }
+  ]
+}

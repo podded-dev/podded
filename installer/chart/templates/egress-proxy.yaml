@@ -1,0 +1,143 @@
+{{- if eq .Values.stack "workspaces" }}
+# Workspace mode: the egress proxy (#148, ADR 6). Pods reach the internet only through it, by
+# hostname: Squid lets each pod (known by its own credentials) reach its role's hosts and nothing
+# else, and logs every connection on stdout. The agent writes, in this namespace, the role files
+# (ConfigMap egress-proxy-roles) and the pods' token hashes (Secret egress-proxy-tokens). The chart
+# never creates those two, so an upgrade never resets them. The self-check writes a pair of its own
+# (ConfigMap and Secret egress-proxy-selfcheck) while it runs. Its policies are in lockdown.yaml.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.workspaces.egressProxy.namespace }}
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: egress-proxy-config
+  namespace: {{ .Values.workspaces.egressProxy.namespace }}
+data:
+{{ (.Files.Glob "files/egress-proxy/*").AsConfig | indent 2 }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: egress-proxy
+  namespace: {{ .Values.workspaces.egressProxy.namespace }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: egress-proxy
+  template:
+    metadata:
+      labels:
+        app: egress-proxy
+      annotations:
+        # squid.conf is read at start: a new config restarts the proxy. The role files do not (run-proxy
+        # reloads Squid when they change).
+        checksum/config: {{ (.Files.Glob "files/egress-proxy/*").AsConfig | sha256sum }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 13  # the image's proxy user
+        runAsGroup: 13
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: squid
+          image: {{ .Values.images.egressProxy }}
+          command: ["/etc/squid/podded/run-proxy"]
+          ports:
+            - name: proxy
+              containerPort: 3128
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          # Not a TCP probe: each one would be an empty line in the connection log.
+          readinessProbe:
+            exec:
+              command: ["squid", "-f", "/etc/squid/podded/squid.conf", "-k", "check"]
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/squid/podded
+              readOnly: true
+            - name: roles
+              mountPath: /etc/squid/podded-roles
+              readOnly: true
+            - name: tokens
+              mountPath: /etc/squid/podded-tokens
+              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: egress-proxy-config
+            defaultMode: 0555
+        # _base.conf from the chart, plus one file per role from the agent once it has written them,
+        # plus the self-check's own file while it runs (selfcheck.sh; a role alias can never start
+        # with "_", so it can never take that name).
+        - name: roles
+          projected:
+            sources:
+              - configMap:
+                  name: egress-proxy-config
+                  items:
+                    - key: _base.conf
+                      path: _base.conf
+              - configMap:
+                  name: egress-proxy-roles
+                  optional: true
+              - configMap:
+                  name: egress-proxy-selfcheck
+                  optional: true
+        # One tokens file per writer, in a directory check-pod-token reads whole: the agent's, and
+        # the self-check's while it runs. Neither can overwrite the other's.
+        - name: tokens
+          projected:
+            sources:
+              - secret:
+                  name: egress-proxy-tokens
+                  optional: true
+                  items:
+                    - key: tokens
+                      path: agent
+              - secret:
+                  name: egress-proxy-selfcheck
+                  optional: true
+                  items:
+                    - key: tokens
+                      path: selfcheck
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: egress-proxy
+  namespace: {{ .Values.workspaces.egressProxy.namespace }}
+spec:
+  selector:
+    app: egress-proxy
+  ports:
+    - name: proxy
+      port: 3128
+      targetPort: proxy
+{{- end }}

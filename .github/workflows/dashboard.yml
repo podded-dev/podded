@@ -1,0 +1,43 @@
+name: Dashboard CI
+
+on:
+  pull_request:
+    paths: ["dashboard/**", ".github/workflows/dashboard.yml"]
+  # A push to main is tested by dashboard-deploy.yml, which calls this workflow before deploying.
+  workflow_call:
+  # Started by catalog-bump.yml on its branch.
+  workflow_dispatch:
+
+jobs:
+  dashboard:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: dashboard
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: dashboard/.nvmrc
+          cache: npm
+          cache-dependency-path: dashboard/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Row level security tests
+        run: dashboard/supabase/tests/run.sh
+
+  deploy-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck dashboard/deploy/*.sh dashboard/deploy/deploy-dashboard dashboard/deploy/dashboard-sweep dashboard/deploy/tests/*.sh
+      - run: dashboard/deploy/tests/deploy-dashboard.test.sh
+      - run: dashboard/deploy/tests/dashboard-sweep.test.sh

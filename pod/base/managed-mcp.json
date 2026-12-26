@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "podded": {
+      "type": "http",
+      "url": "http://mcp-relay.private-ai-mcp.svc.cluster.local:8000/mcp",
+      "headersHelper": "/usr/local/bin/podded-mcp-headers"
+    }
+  }
+}

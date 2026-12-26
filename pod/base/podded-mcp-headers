@@ -1,0 +1,8 @@
+#!/bin/sh
+# Claude Code's headersHelper for its one MCP server, the MCP relay (#346, ADR 19), named by its managed MCP
+# servers (/etc/claude-code/managed-mcp.json), and Codex's http_headers_helper for the same server (#350,
+# /etc/codex/config.toml): prints the header that tells the relay which pod calls, the
+# pod's own token for it, mounted by the agent from a Secret. It is not a service's token: those stay in the
+# relay. The same checks as for the agent actions collector's token; without one it prints nothing and fails.
+set -eu
+exec sh "$(dirname "$0")/podded-otel-headers" "${1:-/etc/pod-mcp/token}"

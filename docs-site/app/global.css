@@ -1,0 +1,27 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+/* Podded's brand blue (website/app/globals.css), darkened for small text on light; lighter on dark. */
+:root {
+  --color-fd-primary: #1f5fcb;
+}
+
+.dark {
+  --color-fd-primary: #6ea3f5;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+/* Fumadocs' template: the search dialog locks scrolling; keep the page from shifting sideways. */
+html > body[data-scroll-locked] {
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}

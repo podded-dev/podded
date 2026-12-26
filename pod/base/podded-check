@@ -1,0 +1,371 @@
+#!/usr/bin/python3
+# The base image's Python, not a tool's (first on a session's PATH): its ssl and openssl are known.
+"""podded-check <host>: whether <host> works through Podded's secret broker from this pod and, if not,
+why (ADR 17, #308): the host is not bound to a secret the pod holds, the egress proxy refuses it, a
+tool's trust setting misses the broker's certificate, or the broker cannot reach the host. When all of
+it works, what still fails is the key itself.
+
+It opens a tunnel to <host> through the egress proxy, as every tool in the pod does, and reads who
+signed the certificate it gets: a host bound to a secret this pod holds is decrypted by the broker, with
+a certificate from that host's own Podded authority; any other host is tunnelled and shows its own. It
+then checks that each trust variable's file trusts that certificate, and sends one GET / without any
+credential or placeholder, to see that the broker reaches the host. It never prints a value: the pod has
+none, only placeholders, and it prints neither those nor the proxy's credentials.
+
+Exit status: 0 when <host> works through the broker, 1 otherwise, 2 for a wrong argument.
+Its messages match docs-site/content/docs/troubleshooting.mdx, "Certificate errors on a bound host".
+"""
+import base64
+import http.client
+import os
+import re
+import socket
+import ssl
+import subprocess
+import sys
+import urllib.parse
+
+# Each variable the entrypoint points at the pod's trust bundle, and what reads it.
+TRUST_VARIABLES = {
+    "SSL_CERT_FILE": "Go, and tools built on OpenSSL such as Python's ssl module",
+    "CURL_CA_BUNDLE": "curl",
+    "NODE_EXTRA_CA_CERTS": "Node.js",
+    "REQUESTS_CA_BUNDLE": "Python's requests",
+    "PIP_CERT": "pip",
+    "GIT_SSL_CAINFO": "git",
+}
+HOME = "/home/dev"
+# The bundle the entrypoint writes at every start, from the system's authorities and the broker's
+# (entrypoint.sh, which makes it read-only).
+BUNDLE = f"{HOME}/.pod/trust.pem"
+SYSTEM_AUTHORITIES = "/etc/ssl/certs/ca-certificates.crt"
+# The public halves of the bound hosts' authorities (the ConfigMap secret-broker-trust).
+AUTHORITIES = "/etc/pod-trust/authorities.pem"
+# The subject of a bound host's authority, as the agent makes it (agent/secret_broker.py).
+BROKER_ISSUER = "CN=Podded secret broker {host}"
+# The start of every answer the broker writes itself (pod/secret-broker/broker.go).
+BROKER_TEXT = ("Blocked by Podded's secret broker", "Podded's secret broker")
+HOSTNAME = re.compile(r"^(?=.{1,253}$)[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)+$")
+TIMEOUT = 15
+USAGE = "usage: podded-check <host>   (for example: podded-check api.stripe.com)"
+
+
+def shown(path):
+    """A path as the developer would type it."""
+    return "~" + path[len(HOME):] if path and path.startswith(HOME + "/") else path
+
+
+# ------------------------------------------------------------------ what it says
+def diagnose(facts):
+    """What `facts` (see probe) mean: (the lines to print, whether the host works through the broker)."""
+    host = facts["host"]
+    lines = []
+
+    def say(mark, text):
+        lines.append(f"{mark:<6}{text}")
+
+    secrets = facts["secrets"]
+    say("--", f"this pod holds {', '.join(secrets)}" if secrets else "this pod holds no application secret")
+    if not proxy_opens(facts, say):
+        return lines, False
+    say("ok", f"the egress proxy lets this pod reach {host}")
+    if "tls_error" in facts:
+        say("FAIL", f"no TLS connection to {host} through the egress proxy: {facts['tls_error']}")
+        return lines, False
+    if not facts["broker"]:
+        say("--", f"{host} is not bound to a secret this pod holds: its requests go through the egress proxy "
+                  "unchanged, not through the secret broker")
+        lines.append(f"{host} is not bound: a placeholder sent there arrives as it is, and the host refuses it. If it "
+                     f"should be, ask an admin to bind to {host} a secret this pod's role holds, and to set its "
+                     "value, on Keys & access.")
+        return lines, False
+    say("ok", f"{host} is bound to a secret this pod holds: its requests go through Podded's secret broker")
+    is_trusted = check_trust(facts, say)
+    upstream = facts["upstream"]
+    if "error" in upstream:
+        say("FAIL", f"no answer to GET / on {host} through the broker: {upstream['error']}")
+    elif upstream["broker_text"]:
+        say("FAIL", upstream["broker_text"])
+        say("", f"The broker's side, not the pod's or the key's: ask an admin to look at {host} from the machine.")
+    else:
+        say("ok", f"the broker reaches {host} and verifies its certificate (GET / answered {upstream['status']})")
+    if "error" in upstream or upstream["broker_text"]:
+        lines.append(f"{host} is bound, but the broker does not send its requests there: see above.")
+        return lines, False
+    if not is_trusted:
+        lines.append(f"{host} is bound and the broker reaches it, but tools in this pod do not trust the broker's "
+                     "certificate: fix it as said above.")
+        return lines, False
+    lines.append(f"{host} works through the secret broker. If a request still gets 401 or 403 from {host}, the host "
+                 "refuses the key itself: ask an admin to check the secret's value on Keys & access.")
+    return lines, True
+
+
+def proxy_opens(facts, say):
+    """Says why the egress proxy did not open the tunnel, if it did not. True when it did."""
+    host, proxy = facts["host"], facts["proxy"]
+    if proxy.get("status") == 200:
+        return True
+    if proxy.get("error") == "unset":
+        say("FAIL", f"this session has no HTTPS_PROXY, so no tool reaches {host}: open a new SSH session, which "
+                    "gets it from the pod")
+    elif "error" in proxy:
+        say("FAIL", proxy["error"])
+        say("", "Ask an admin to check the egress proxy on the machine.")
+    elif proxy["broker_text"]:
+        say("FAIL", proxy["broker_text"])
+    elif proxy["status"] == 407:
+        say("FAIL", "the egress proxy refuses this session's credentials (407): open a new SSH session; if it goes "
+                    "on, ask an admin to check the pod")
+    elif proxy["status"] == 403:
+        say("FAIL", f"the egress proxy refuses {host}: it is not on the allowed hosts of this pod's role, so no "
+                    "secret this pod holds is bound to it either. Ask an admin to allow it.")
+    else:
+        why = ", ".join(str(part) for part in (proxy["status"], proxy["squid_error"]) if part)
+        say("FAIL", f"the egress proxy could not open a connection to {host} ({why})")
+        # Squid answers 503 for a bound host while the broker is down (never_direct, ADR 17 §2).
+        if facts["secrets"]:
+            say("", f"If {host} is bound to a secret this pod holds, the secret broker does not answer: ask an admin "
+                    "to check it on the machine. Otherwise, check that the host exists and answers HTTPS.")
+        else:
+            say("", "Check that the host exists and answers HTTPS.")
+    return False
+
+
+def check_trust(facts, say):
+    """Says whether each trust variable's file trusts the broker's certificate for the host, and how to
+    fix one that does not. True when they all do."""
+    host, trust, bundle = facts["host"], facts["trust"], facts["bundle"]
+    problems = {name: result for name, result in trust.items() if result[0] != "ok"}
+    if not problems:
+        say("ok", "the broker's certificate is trusted")
+        return True
+    # The bundle itself, missing or written before the host was bound: one line for every variable at it.
+    at_bundle = [name for name, (status, path, *_) in problems.items()
+                 if path == bundle["path"] and status in ("missing", "untrusted")]
+    if at_bundle:
+        why = "is missing" if not bundle["exists"] else "does not trust it"
+        who = ("every trust variable points at it" if len(at_bundle) == len(TRUST_VARIABLES)
+               else f"{', '.join(at_bundle)} point at it")
+        say("FAIL", f"the broker's certificate for {host} is not trusted: the pod's trust bundle "
+                    f"{shown(bundle['path'])} {why}, and {who}")
+        if bundle["authorities"]:
+            path = shown(bundle["path"])
+            say("", "Write it again (the pod's next start does too); if this still says so, ask an admin to restart "
+                    "the pod:")
+            say("", f"  rm -f {path} && cat {SYSTEM_AUTHORITIES} {AUTHORITIES} > {path}")
+        else:
+            say("", f"This pod has no Podded authorities ({AUTHORITIES}), which it gets when it starts: ask an admin "
+                    "to restart it.")
+    # A variable unset, or pointed at another file: what reads it, and how to point it back.
+    for name, (status, path, *detail) in problems.items():
+        if name in at_bundle:
+            continue
+        if status == "error":
+            say("FAIL", f"could not tell whether {name} ({shown(path)}) trusts the broker's certificate for {host}: "
+                        f"{detail[0]}")
+            continue
+        why = {"unset": f"{name} is not set",
+               "missing": f"{name} points at {shown(path)}, which does not exist",
+               "untrusted": f"{name} points at {shown(path)}, which does not trust it"}[status]
+        say("FAIL", f"the broker's certificate for {host} is not trusted by {TRUST_VARIABLES[name]}: {why}")
+        say("", f"Run: export {name}=\"$HOME{bundle['path'].removeprefix(HOME)}\"")
+    ok = [name for name, (status, *_) in trust.items() if status == "ok"]
+    if ok:
+        say("ok", f"the broker's certificate is trusted with {', '.join(ok)}")
+    return False
+
+
+# ------------------------------------------------------------------ what it finds
+def read_head(sock):
+    """An HTTP answer's status and headers, read up to the blank line and no further: after a 200 to a
+    CONNECT, what follows is the tunnel's."""
+    head = b""
+    while not head.endswith(b"\r\n\r\n"):
+        if len(head) > 65536:
+            raise OSError("the egress proxy's answer has no end")
+        byte = sock.recv(1)
+        if not byte:
+            raise OSError("the egress proxy closed the connection")
+        head += byte
+    status_line, *header_lines = head.decode("iso-8859-1").split("\r\n")
+    headers = {}
+    for line in header_lines:
+        if ":" in line:
+            name, value = line.split(":", 1)
+            headers[name.strip().lower()] = value.strip()
+    return int(status_line.split()[1]), headers
+
+
+def read_some(sock, headers, limit=4096):
+    """The start of an answer's body: enough to recognize the broker's own text."""
+    length = int(headers["content-length"]) if headers.get("content-length", "").isdigit() else limit
+    length = min(length, limit)
+    body = b""
+    try:
+        while len(body) < length:
+            chunk = sock.recv(length - len(body))
+            if not chunk:
+                break
+            body += chunk
+    except OSError:
+        pass
+    return body
+
+
+def broker_text(body):
+    """The broker's own text, when it wrote the answer: never a value (pod/secret-broker/broker.go)."""
+    text = body.decode("utf-8", "replace").strip()
+    return text.splitlines()[0] if text.startswith(BROKER_TEXT) else None
+
+
+def tunnel(host, env):
+    """A connection to host:443 through the egress proxy, as tools make it: (the socket, None), or
+    (None, what the proxy said)."""
+    proxy = env.get("HTTPS_PROXY") or env.get("https_proxy")
+    if not proxy:
+        return None, {"error": "unset"}
+    url = urllib.parse.urlsplit(proxy)
+    address = f"{url.hostname}:{url.port or 3128}"  # never the URL: it holds the pod's token
+    try:
+        sock = socket.create_connection((url.hostname, url.port or 3128), timeout=TIMEOUT)
+    except OSError as error:
+        return None, {"error": f"the egress proxy ({address}) does not answer: {error.strerror or error}"}
+    request = f"CONNECT {host}:443 HTTP/1.1\r\nHost: {host}:443\r\n"
+    if url.username is not None:
+        credentials = f"{urllib.parse.unquote(url.username)}:{urllib.parse.unquote(url.password or '')}"
+        request += f"Proxy-Authorization: Basic {base64.b64encode(credentials.encode()).decode()}\r\n"
+    try:
+        sock.sendall((request + "\r\n").encode())
+        status, headers = read_head(sock)
+    except (OSError, ValueError, IndexError) as error:
+        sock.close()
+        return None, {"error": f"the egress proxy ({address}) did not answer: {error}"}
+    if status == 200:
+        return sock, {"status": 200}
+    answer = {"status": status, "squid_error": (headers.get("x-squid-error") or "").split(" ")[0] or None,
+              "broker_text": broker_text(read_some(sock, headers))}
+    sock.close()
+    return None, answer
+
+
+def issuer(der):
+    """The subject of who signed a certificate, as openssl spells it (RFC 2253); None if openssl cannot
+    tell."""
+    try:
+        out = subprocess.run(["openssl", "x509", "-inform", "DER", "-noout", "-issuer", "-nameopt", "RFC2253"],
+                             input=der, capture_output=True, timeout=TIMEOUT)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    return out.stdout.decode().strip().removeprefix("issuer=") if out.returncode == 0 else None
+
+
+def ask(tls, host):
+    """One GET / without credentials, through the broker: what the host, or the broker, answered."""
+    connection = http.client.HTTPSConnection(host, 443, timeout=TIMEOUT)
+    connection.sock = tls  # the tunnel's, already decrypted by the broker
+    try:
+        connection.request("GET", "/", headers={"User-Agent": "podded-check", "Accept": "*/*"})
+        response = connection.getresponse()
+        return {"status": response.status, "broker_text": broker_text(response.read(4096))}
+    except (OSError, http.client.HTTPException) as error:
+        return {"error": str(error) or error.__class__.__name__}
+    finally:
+        connection.close()
+
+
+def trusted(host, env, path):
+    """Whether the file at `path` trusts the certificate the host shows through the proxy: ok,
+    untrusted, or why it could not be told."""
+    sock, answer = tunnel(host, env)
+    if sock is None:
+        return "error", f"the egress proxy answered {answer.get('status') or answer.get('error')}"
+    try:
+        context = ssl.create_default_context(cafile=path)
+    except (OSError, ssl.SSLError):
+        sock.close()
+        return "untrusted", None
+    try:
+        with context.wrap_socket(sock, server_hostname=host):
+            return "ok", None  # closed without a request: the broker logs nothing
+    except ssl.SSLCertVerificationError:
+        return "untrusted", None
+    except (OSError, ssl.SSLError) as error:
+        return "error", str(error)
+    finally:
+        sock.close()
+
+
+def probe(host, env):
+    """What podded-check finds about `host` from this session (`env`), for diagnose."""
+    names = env.get("PODDED_APPLICATION_SECRETS") or ""
+    facts = {"host": host, "secrets": [name for name in names.split(",") if name],
+             "bundle": {"path": BUNDLE, "exists": os.path.isfile(BUNDLE),
+                        "authorities": os.path.isfile(AUTHORITIES)}}
+    sock, facts["proxy"] = tunnel(host, env)
+    if sock is None:
+        return facts
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.check_hostname = False
+    context.verify_mode = ssl.CERT_NONE  # only to read who signed it; nothing secret is sent
+    try:
+        tls = context.wrap_socket(sock, server_hostname=host)
+    except (OSError, ssl.SSLError) as error:
+        sock.close()
+        facts["tls_error"] = str(error)
+        return facts
+    signer = issuer(tls.getpeercert(binary_form=True))
+    if signer is None:
+        tls.close()
+        facts["tls_error"] = f"openssl could not read the certificate {host} shows"
+        return facts
+    facts["broker"] = signer == BROKER_ISSUER.format(host=host)
+    if not facts["broker"]:
+        tls.close()  # tunnelled: nothing is sent to a host the broker does not see
+        return facts
+    facts["upstream"] = ask(tls, host)
+    facts["trust"] = {}
+    checked = {}
+    for name in TRUST_VARIABLES:
+        path = env.get(name)
+        if not path:
+            facts["trust"][name] = ("unset", None)
+        elif not os.path.isfile(path):
+            facts["trust"][name] = ("missing", path)
+        else:
+            if path not in checked:
+                checked[path] = trusted(host, env, path)
+            status, detail = checked[path]
+            facts["trust"][name] = (status, path) if status != "error" else (status, path, detail)
+    return facts
+
+
+def parse_host(text):
+    """The host of `host`, `host:443` or `https://host/…`, lowercased; None if it is not one."""
+    url = urllib.parse.urlsplit(text if "://" in text else f"https://{text}")
+    try:
+        port = url.port
+    except ValueError:
+        return None
+    host = (url.hostname or "").rstrip(".")
+    if url.scheme != "https" or port not in (None, 443) or not HOSTNAME.match(host):
+        return None
+    return host
+
+
+def main(argv):
+    if len(argv) != 2 or argv[1] in ("-h", "--help"):
+        print(USAGE, file=sys.stderr)
+        return 2
+    host = parse_host(argv[1].lower())
+    if host is None:
+        print(f"podded-check: {argv[1]!r} is not a host reached over HTTPS on port 443, which is all a secret "
+              f"can be bound to.\n{USAGE}", file=sys.stderr)
+        return 2
+    lines, works = diagnose(probe(host, os.environ))
+    print("\n".join(lines))
+    return 0 if works else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv))

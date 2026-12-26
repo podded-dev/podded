@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "installation": "0b8f6a3e-2c1d-4f7a-9e55-3d2a1c4b6e70",
+  "kind": "mcp_token",
+  "name": "linear__alice",
+  "destination": "mcp.linear.app",
+  "value": "lin_api_0123456789abcdef0123456789abcdef",
+  "version": 1
+}

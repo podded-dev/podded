@@ -1,0 +1,11 @@
+# What Codex in a pod must keep to (#350, ADR 19), installed as /etc/codex/requirements.toml, root's: no
+# configuration of the developer's, of a project's or of the command line lifts it.
+# Its MCP servers are the MCP relay only: a server is enabled when its name and its address are both these,
+# and disabled otherwise. The address is compared as text: keep it as /etc/codex/config.toml writes it.
+[mcp_servers.podded]
+identity = { url = "http://mcp-relay.private-ai-mcp.svc.cluster.local:8000/mcp" }
+
+# What that list does not hold: the MCP servers a plugin brings, and the connectors' own server.
+[features]
+plugins = false
+apps = false

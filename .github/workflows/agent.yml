@@ -1,0 +1,22 @@
+name: Agent CI
+
+on:
+  pull_request:
+    paths: ["agent/**", "contract/**", "release/**", "dashboard/lib/tool-catalog.data.json", ".github/workflows/agent.yml"]
+  push:
+    branches: [main]
+    paths: ["agent/**", "contract/**", "release/**", "dashboard/lib/tool-catalog.data.json", ".github/workflows/agent.yml"]
+  # Started by catalog-bump.yml on its branch.
+  workflow_dispatch:
+
+jobs:
+  agent:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      # The machine key's tests also run against the real age-keygen (ADR 16), as on a machine.
+      - run: sudo apt-get install -y age
+      - run: python3 -m unittest discover -s agent

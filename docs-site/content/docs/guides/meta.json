@@ -1,0 +1,11 @@
+{
+  "title": "Guides",
+  "pages": [
+    "index",
+    "model-gateway",
+    "application-secrets",
+    "mcp-servers",
+    "language-versions",
+    "connecting-your-editor"
+  ]
+}

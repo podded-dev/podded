@@ -1,0 +1,211 @@
+---
+title: Get started
+description: From an empty server to an AI coding agent running in a developer's pod.
+---
+
+This page takes you from nothing to Claude Code or Codex running in a pod. Steps 1 to 6 are for
+the administrator, step 7 for the developer. Plan for about half an hour, most of it the install.
+
+## 1. Prepare a server
+
+Podded runs on one machine you control: a cloud server or one of your own.
+
+- **Ubuntu 24.04**, on `x86_64` or `aarch64` (arm64). No other system is supported.
+- **4 GB of RAM and 20 GB of free disk** at least, for the system and a few pods. Each pod may use up
+  to 4 GB of memory unless its role sets another limit, and gets a 10 GB home volume, so size the
+  machine for the pods you plan to run.
+- **Internet access** during the install (to fetch k3s and the images), and afterwards to reach the
+  dashboard, the hosts your roles allow and your model provider.
+- `curl`, `openssl`, `python3` and `ssh-keygen` (package `openssh-client`). Ubuntu server images
+  have them. The installer adds `age` (from Ubuntu's `universe` component, which server images
+  enable).
+- Developers must be able to reach the machine's **node ports (30000 to 32767, TCP)**: each pod gets
+  its own SSH port in that range. Open them in your cloud provider's firewall for the developers'
+  addresses.
+
+Use a fresh server: the installer sets up a single-node Kubernetes (k3s) and owns it.
+
+## 2. Create your account
+
+1. Sign up on the dashboard with your email and a password (at least 8 characters), or with Google.
+2. Open the link in the confirmation email, then log in.
+3. Create your organization: it holds your installations and your team. You are its owner.
+
+## 3. Add an installation
+
+An installation is one machine registered in the dashboard.
+
+1. In the dashboard, **Add installation**. Give it a name that tells you which machine it is.
+2. The dashboard shows the install command, with a one-time **enrollment token** (`enr_…`):
+
+   ```sh
+   curl -fsSL https://<dashboard>/install.sh | sudo bash -s -- --agent-token enr_...
+   ```
+
+   Copy it now: it is shown only once, works one time and expires after 24 hours. If you lose it,
+   add the installation again for a new token.
+
+3. On the server, run the command. To read the script first, download it, read it, then run it:
+
+   ```sh
+   curl -fsSL https://<dashboard>/install.sh -o install.sh
+   sudo bash install.sh --agent-token enr_...
+   ```
+
+The command installs **workspace mode**, the mode that runs developers' pods: it is the default, so
+you add nothing to choose it. (The other mode, chat mode, is a private chat app with its own models;
+it is not covered here.) An installation has one mode for good: switching means uninstalling first.
+
+The installer sets up k3s, the egress proxy, the git relay, the model gateway and the agent, turns
+the lockdown on and runs its self-checks. When the agent has enrolled, the dashboard page says
+**Connected**, and the installation's overview shows its mode as **Workspaces**.
+
+From now on the agent polls the dashboard about once a minute: anything you save in the dashboard
+reaches the machine within a minute or so.
+
+### Confirm the machine key
+
+The install ends with the **machine key**'s fingerprint, eight groups of four characters. The machine
+made this key itself and keeps its private half, so that secrets you enter for the machine can be
+sealed to it and only the machine can open them. Open the installation's **Keys & access** page: it
+shows the fingerprint the
+machine reported. Check that every group is the same as at the end of the install, then **Confirm**.
+Only a confirmed key is used to seal secrets for this machine. To print the fingerprint again, on the
+machine:
+
+```sh
+sudo python3 /opt/private-ai/agent/private_ai_agent.py machine-key
+```
+
+## 4. Create a role
+
+A role is what you define once: the repositories, tools and allowed hosts of the pods made from it.
+
+1. Open the installation, then **Roles**. Pick a preset in **Start from** (**Backend** or
+   **Frontend**) or **Blank**, then **New role**.
+2. Fill in the role:
+   - **Name**, such as `backend`.
+   - **Repositories**: the `https://` address you clone (`https://github.com/acme/api.git`), with
+     **Read** or **Read and write**.
+   - **Tools**: tick **Claude Code**, **Codex** or **OpenCode**, and the language runtimes you need.
+   - **Allowed hosts**: one hostname per line. Pods reach these and nothing else. For Claude Code
+     keep `api.anthropic.com` and `platform.claude.com` (the presets have them); add your package
+     registries (`registry.npmjs.org`, `pypi.org`...).
+   - **Memory limit per pod**: 4Gi unless you change it.
+3. **Review and save**, then **Confirm and save**. Each save is a new numbered version of the
+   installation's settings.
+
+Codex and OpenCode run on an open model through the model gateway, which you set up separately: see
+[the model gateway guide](/guides/model-gateway). Claude Code needs no gateway: each developer signs
+in with their own Claude account.
+
+### Give the role access to its repositories
+
+A pod never holds a git credential. The machine keeps one **deploy key** per repository and a git
+relay uses it on the pod's behalf ([How it works](/how-it-works#git-relay-and-deploy-keys-adr-8)). The agent
+makes the key on the machine on its next poll after you save the role; you register its public half
+on the repository's host. The dashboard does not show it yet, so print it on the machine:
+
+```sh
+sudo python3 /opt/private-ai/agent/private_ai_agent.py git-key generate https://github.com/acme/api.git
+```
+
+It keeps an existing key and prints the public key. On GitHub, add it under the repository's
+**Settings → Deploy keys**, and tick **Allow write access** for a **Read and write** repository.
+Then check that the host accepts it, on the machine:
+
+```sh
+journalctl -u private-ai-agent | grep 'git relay: verified'
+```
+
+`ok` means the key works; `unauthorized` means it is not registered on that repository yet. The
+check runs again when keys change and every hour, so a key you just registered may take a while to
+show `ok`; cloning in step 7 is the quickest test.
+
+## 5. Create a pod
+
+A pod is one developer's sealed environment, made from a role. A developer may have several.
+
+1. Open **Pods**, then **New pod**.
+2. Fill in:
+   - **Pod id**: names the pod everywhere, including in the `ssh` command, and cannot be changed
+     (`alice-backend`).
+   - **Developer**: their name.
+   - **Role**: the role from step 4.
+   - **Developer keys**: the developer's SSH public key, one per line, such as the content of their
+     `~/.ssh/id_ed25519.pub`. These keys and nothing else open the pod.
+3. **Review and save**, then **Confirm and save**.
+
+The machine creates the pod on its next poll. Its status goes from **Creating** to **Ready**. If it
+says **Failed**, the reason is shown under the status.
+
+## 6. Send the developer how to connect
+
+When the pod is ready, the installation's overview lists it with three things to send the developer:
+
+- the command to connect, `ssh -p <port> dev@<host>`;
+- the pod's **host key fingerprint** (`SHA256:…`), to check on the first connection;
+- an `~/.ssh/config` entry for editors.
+
+The dashboard shows these only when the machine's address is on a private network (`10.x`,
+`172.16-31.x`, `192.168.x`): it never sends developers to an address it cannot trust. A cloud server
+whose own address is public shows "No SSH address yet". Then read the port and the fingerprint on the
+machine, and use the server's public address as the host:
+
+```sh
+sudo kubectl -n private-ai-pods get service pod-<pod id> -o jsonpath='{.spec.ports[0].nodePort}{"\n"}'
+sudo kubectl -n private-ai-pods get secret pod-<pod id>-host-key \
+  -o jsonpath='{.data.ssh_host_ed25519_key\.pub}' | base64 -d | ssh-keygen -lf -
+```
+
+The first prints the port, the second the fingerprint (`SHA256:…`).
+
+On a cloud server whose own address is private (as on AWS or GCP), the dashboard shows that private
+address: developers outside its network use the server's public address with the same port.
+
+## 7. Connect and run an agent
+
+As the developer, from your own computer:
+
+1. Connect with the command you were given:
+
+   ```sh
+   ssh -p <port> dev@<host>
+   ```
+
+2. On the first connection `ssh` shows the host key fingerprint. Check that it is exactly the one
+   from the dashboard before you answer `yes`. It stays the same when the pod restarts; a warning
+   later means you are not talking to the same pod.
+
+3. Clone a repository of your role, with the `https://` address the role lists:
+
+   ```sh
+   git clone https://github.com/acme/api.git
+   cd api
+   ```
+
+   Git goes through the git relay without asking you for anything. A push works only for a
+   **Read and write** repository.
+
+4. Run an agent:
+   - **Claude Code**: `claude`. Sign in with your own Claude account; the sign-in page opens in the
+     browser on your computer.
+   - **Codex**: `codex`, once the model gateway is set up. Never sign in to OpenAI: Codex is already
+     set up for the gateway. Run it inside a clone, or it refuses to start.
+   - **OpenCode**: `opencode`, also through the model gateway.
+
+Your home folder (`/home/dev`) is kept when the pod stops or restarts, and deleted with the pod.
+Long tasks survive a dropped connection inside `tmux`, which every pod has.
+
+To work from an editor instead of the terminal, see
+[Connecting your editor](/guides/connecting-your-editor).
+
+## If a step fails
+
+- **The agent never connects**: the token expired or was already used. Add the installation again
+  and run the new command.
+- **`git clone` fails**: the deploy key is not registered on the repository yet (step 4).
+- **A host your work needs is refused**: add it to the role's **Allowed hosts**. See
+  [`curl` prints `000` from a pod](/troubleshooting#curl-prints-000-from-a-pod).
+- **Codex asks for an OpenAI sign-in** or refuses to start: see
+  [Troubleshooting](/troubleshooting#codex-asks-for-an-openai-sign-in).

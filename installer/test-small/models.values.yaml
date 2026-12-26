@@ -1,0 +1,9 @@
+# TEST ONLY: the smallest set that still exercises everything (one chat model, one embedding model).
+# About 0.7 GB of models instead of 1.7 GB. Use with test-small/groups.txt.
+models:
+  chat:
+    - alias: qwen-0.5b
+      ollama: qwen2.5:0.5b
+  embedding:
+    alias: embed
+    ollama: nomic-embed-text

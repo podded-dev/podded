@@ -1,0 +1,36 @@
+{
+  "applied_version": 3,
+  "state": "ok",
+  "error": null,
+  "agent_version": "0.1.0",
+  "chart_version": "0.1.0",
+  "selfcheck": {
+    "passed": 2,
+    "failed": 0,
+    "skipped": 1,
+    "lockdown_enabled": true,
+    "checks": [
+      {
+        "name": "gateway answers",
+        "result": "pass"
+      },
+      {
+        "name": "lockdown blocks egress",
+        "result": "pass"
+      },
+      {
+        "name": "embedding model",
+        "result": "skip"
+      }
+    ]
+  },
+  "mode": "chat",
+  "hardware": {
+    "ram_mb": 16384,
+    "disk_free_mb": 120000,
+    "cpu_cores": 8,
+    "gpu_count": 0,
+    "gpu_memory_mb": 0
+  },
+  "chat_url": "http://192.168.252.19:30080"
+}

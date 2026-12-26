@@ -1,0 +1,9 @@
+{
+  "v": 1,
+  "installation": "0B8F6A3E-2C1D-4F7A-9E55-3D2A1C4B6E70",
+  "kind": "provider_key",
+  "name": "gateway",
+  "destination": "api.together.xyz",
+  "value": "tok-0123456789abcdef0123456789abcdef",
+  "version": 3
+}

@@ -1,0 +1,29 @@
+{{- if eq .Values.stack "workspaces" }}
+# Workspace mode: the agent actions collector (#316, ADR 18). Claude Code in each pod sends it, over
+# OpenTelemetry, what it did of each tool call; the collector knows the pod by its own token and prints one
+# line per call, which the agent reads into the machine's audit log. The agent deploys the collector itself
+# (its image is pinned in the tool catalog) and writes the pods it accepts (Secret agent-actions-pods). The
+# chart never creates those, so an upgrade never resets them. Its policies are in lockdown.yaml.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.workspaces.agentActions.namespace }}
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: agent-actions
+  namespace: {{ .Values.workspaces.agentActions.namespace }}
+spec:
+  selector:
+    app: agent-actions
+  ports:
+    - name: otlp
+      port: 4318
+      targetPort: otlp
+{{- end }}

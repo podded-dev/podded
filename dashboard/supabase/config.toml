@@ -1,0 +1,11 @@
+# Supabase CLI configuration.
+#
+# The dashboard uses a hosted Supabase project, so this stays minimal: the CLI needs it to link to
+# the project and to apply the files in supabase/migrations (see README, "Supabase project").
+# Auth settings (site URL, redirect URLs, email confirmation, password length) are set in the
+# Supabase dashboard, not here.
+project_id = "dashboard"
+
+[db]
+# Same major version as the hosted project.
+major_version = 17

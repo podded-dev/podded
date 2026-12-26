@@ -1,0 +1,12 @@
+{
+  "roles": [
+    {
+      "alias": "scratch",
+      "repos": [],
+      "tools": [],
+      "egressHosts": [],
+      "mounts": []
+    }
+  ],
+  "pods": []
+}

@@ -1,0 +1,9 @@
+models:
+  chat:
+    - alias: qwen-1.5b
+      ollama: qwen2.5:1.5b
+    - alias: qwen-0.5b
+      ollama: qwen2.5:0.5b
+  embedding:
+    alias: embed
+    ollama: nomic-embed-text

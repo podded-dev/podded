@@ -1,0 +1,21 @@
+#!/usr/bin/env python3
+# Fake curl: the chat app and gateway answer; a key k-<alias> may use the models listed
+# for <alias> in $FAKE_GROUPS (a request for any other model gets HTTP 403).
+import json, os, sys
+a = sys.argv[1:]
+url = next(x for x in a if x.startswith("http"))
+if url.endswith("/health/liveliness"): sys.exit(0)
+if url.endswith(":30080"): print("200", end=""); sys.exit(0)
+# Has this machine itself any internet? $FAKE_INTERNET=1 says yes.
+if url.startswith("https://1.1.1.1"): sys.exit(0 if os.environ.get("FAKE_INTERNET") else 1)
+if url.startswith("https://"): sys.exit(1)
+key = a[a.index("-H") + 1].split("Bearer ")[1]
+body = json.loads(a[a.index("-d") + 1])
+allowed = {}
+for line in open(os.environ["FAKE_GROUPS"]):
+    f = line.split("#")[0].split()
+    if len(f) >= 2: allowed[f[0]] = f[1].split(",")
+if body["model"] in allowed.get(key[2:], []):
+    print('{"data":[{"embedding":[0.1]}]}\n200')
+else:
+    print('{"error":"denied"}\n403')

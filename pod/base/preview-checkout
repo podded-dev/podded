@@ -1,0 +1,233 @@
+#!/usr/bin/python3
+"""The `checkout` init container of a preview (docs/specs/previews.md §6.2, §7).
+
+Fetches the pull request's head at depth 1 through the git relay into /workspace, checks out the
+commit the agent asked for, then reads and checks podded.yaml. The file is data, never run: it is parsed
+here, strictly, and only what the schema allows comes out.
+
+From the agent: PODDED_PREVIEW_REPO (the role's https:// address, sent to the relay by /etc/gitconfig),
+PODDED_PREVIEW_PR, PODDED_PREVIEW_SHA, and the relay identity (PODDED_POD_ID=pv.<id>, GIT_RELAY_TOKEN).
+
+The result is the termination message, JSON the agent reads: {"port": 3000, "postgres": true, "steps": 3},
+or {"reason": "no_config" | "invalid_config" | "clone_failed" | "not_in_role"}. Only those words and
+numbers: nothing the repository holds ever goes there. Why it failed goes to the preview's log, which
+reviewers read. The whole config, commands included, goes to $PODDED_RUN_DIR/preview.json for preview-run.
+"""
+import json
+import os
+import re
+import shutil
+import stat
+import subprocess
+import sys
+from pathlib import Path
+
+import yaml
+
+MAX_SIZE = 64 * 1024
+MAX_STEPS = 20
+MAX_COMMAND = 1000
+# Taken by the pod itself: SSH in a pod (2222), PostgreSQL in the preview (5432), the logs server (8081).
+RESERVED_PORTS = {2222, 5432, 8081}
+HEALTHCHECK = re.compile(r"/[A-Za-z0-9/._~-]{0,199}")
+FIELDS = {"setup", "start", "port", "healthcheck", "postgres"}
+# The YAML types a scalar resolved to.
+STR, INT, BOOL, NULL = ("tag:yaml.org,2002:" + name for name in ("str", "int", "bool", "null"))
+# Decimal, as written: YAML 1.1 would read 03000 as octal and allows 3_000.
+PORT = re.compile(r"[1-9][0-9]{3,4}")
+
+
+class Invalid(Exception):
+    """podded.yaml breaks a rule. The message is for the preview's log, never its termination message."""
+
+
+def validate(data):
+    """(config, None) for a valid podded.yaml, else (None, why). The config has every field, defaults
+    filled in: {"setup": [...], "start": ..., "port": ..., "healthcheck": ..., "postgres": ...}."""
+    try:
+        return _validate(data), None
+    except Invalid as error:
+        return None, str(error)
+
+
+def _validate(data):
+    if len(data) > MAX_SIZE:
+        raise Invalid("podded.yaml is over 64 KiB")
+    try:
+        text = data.decode("utf-8")
+    except UnicodeDecodeError:
+        raise Invalid("podded.yaml is not UTF-8 text") from None
+    try:
+        # Plain YAML only: an anchor, alias or tag (and so a merge key's usual `<<: *base`) is refused
+        # before anything is built from the file.
+        for event in yaml.parse(text, Loader=yaml.SafeLoader):
+            if isinstance(event, yaml.AliasEvent) or getattr(event, "anchor", None) is not None:
+                raise Invalid("podded.yaml may not use anchors or aliases (& and *)")
+            if getattr(event, "tag", None) is not None:
+                raise Invalid("podded.yaml may not use tags (!)")
+        documents = list(yaml.compose_all(text, Loader=yaml.SafeLoader))
+    except yaml.YAMLError as error:
+        where = getattr(error, "problem_mark", None)
+        raise Invalid("podded.yaml is not valid YAML" + (f" (line {where.line + 1})" if where else "")) from None
+    if len(documents) > 1:
+        raise Invalid("podded.yaml must be one YAML document")
+    if not documents:
+        raise Invalid("podded.yaml has no `preview` section")
+    root = _mapping(documents[0], "the file", {"preview"})
+    if "preview" not in root:
+        raise Invalid("podded.yaml has no `preview` section")
+    preview = _mapping(root["preview"], "preview", FIELDS)
+    for field in ("start", "port"):
+        if field not in preview:
+            raise Invalid(f"preview.{field} is required")
+
+    setup = preview.get("setup")
+    if setup is None or _is(setup, NULL):
+        steps = []
+    elif isinstance(setup, yaml.SequenceNode) and len(setup.value) <= MAX_STEPS:
+        steps = [_command(item, f"preview.setup[{n}]") for n, item in enumerate(setup.value, 1)]
+    else:
+        raise Invalid(f"preview.setup must be a list of at most {MAX_STEPS} commands")
+
+    port = preview["port"]
+    if not (_is(port, INT) and PORT.fullmatch(port.value) and 1024 <= int(port.value) <= 65535
+            and int(port.value) not in RESERVED_PORTS):
+        raise Invalid("preview.port must be a number from 1024 to 65535, other than 2222, 5432 and 8081")
+
+    healthcheck = "/"
+    if "healthcheck" in preview:
+        node = preview["healthcheck"]
+        if not (_is(node, STR) and HEALTHCHECK.fullmatch(node.value)):
+            raise Invalid("preview.healthcheck must be a path starting with /, at most 200 characters "
+                          "of A-Z a-z 0-9 / . _ ~ -")
+        healthcheck = node.value
+
+    postgres = False
+    if "postgres" in preview:
+        node = preview["postgres"]
+        if not _is(node, BOOL):
+            raise Invalid("preview.postgres must be true or false")
+        postgres = yaml.SafeLoader("").construct_yaml_bool(node)
+
+    return {"setup": steps, "start": _command(preview["start"], "preview.start"), "port": int(port.value),
+            "healthcheck": healthcheck, "postgres": postgres}
+
+
+def _is(node, tag):
+    return isinstance(node, yaml.ScalarNode) and node.tag == tag
+
+
+def _mapping(node, what, allowed):
+    """A mapping's values by key, checking every key is allowed and given once."""
+    if not isinstance(node, yaml.MappingNode):
+        raise Invalid(f"{what} must be a mapping")
+    found = {}
+    for key, value in node.value:
+        if not _is(key, STR) or key.value not in allowed:
+            name = key.value if isinstance(key, yaml.ScalarNode) else "?"
+            raise Invalid(f"unknown field '{name[:40]}' in {what}")
+        if key.value in found:
+            raise Invalid(f"'{key.value}' is given twice in {what}")
+        found[key.value] = value
+    return found
+
+
+def _command(node, what):
+    if not (_is(node, STR) and 1 <= len(node.value) <= MAX_COMMAND
+            and "\n" not in node.value and "\0" not in node.value):
+        raise Invalid(f"{what} must be a command of 1 to {MAX_COMMAND} characters on one line")
+    return node.value
+
+
+# Where things are in the pod; moved by the tests.
+WORKSPACE = Path(os.environ.get("PODDED_WORKSPACE", "/workspace"))
+RUN_DIR = Path(os.environ.get("PODDED_RUN_DIR", "/run/podded"))
+LOG = Path(os.environ.get("PODDED_LOG", "/var/log/podded/preview.log"))
+TERMINATION_MESSAGE = Path(os.environ.get("PODDED_TERMINATION_MESSAGE", "/dev/termination-log"))
+# The relay's refusal for a repository outside the role, as git prints it (pod/git-relay/relay.py, NOT_IN_ROLE).
+NOT_IN_ROLE = "not a repository of this pod's role"
+
+
+class Failed(Exception):
+    """The checkout stops with this reason; the details are already in the log."""
+
+
+def log(line):
+    print(f"checkout: {line}", flush=True)
+    LOG.parent.mkdir(parents=True, exist_ok=True)
+    with LOG.open("a", encoding="utf-8") as file:
+        file.write(f"checkout: {line}\n")
+
+
+def git(*args):
+    return subprocess.run(["git", "-C", str(WORKSPACE), *args], stdin=subprocess.DEVNULL,
+                          capture_output=True, text=True, errors="replace", timeout=600)
+
+
+def fetch(repo, pr, sha):
+    """The pull request's commit, alone, checked out in an empty /workspace."""
+    # A restarted init container finds the last attempt in the emptyDir.
+    for entry in WORKSPACE.iterdir():
+        if entry.is_dir() and not entry.is_symlink():
+            shutil.rmtree(entry)
+        else:
+            entry.unlink()
+    git("init", "-q")
+    log(f"fetching pull request #{pr} from {repo}")
+    result = git("fetch", "-q", "--depth", "1", "--no-tags", repo, f"refs/pull/{pr}/head")
+    if result.returncode != 0:
+        log(result.stderr.strip())
+        raise Failed("not_in_role" if NOT_IN_ROLE in result.stderr else "clone_failed")
+    head = git("rev-parse", "FETCH_HEAD").stdout.strip()
+    if head != sha:
+        log(f"the pull request moved on to {head}, not {sha}: a new preview is coming")
+        raise Failed("clone_failed")
+    result = git("-c", "advice.detachedHead=false", "checkout", "-q", "--detach", sha)
+    if result.returncode != 0:
+        log(result.stderr.strip())
+        raise Failed("clone_failed")
+    log(f"checked out {sha}")
+
+
+def read_config():
+    path = WORKSPACE / "podded.yaml"
+    try:
+        mode = path.lstat().st_mode
+    except FileNotFoundError:
+        log("no podded.yaml at the repository's root: see the template on the Previews page")
+        raise Failed("no_config") from None
+    if not stat.S_ISREG(mode):
+        log("podded.yaml must be a plain file, not a link or a folder")
+        raise Failed("invalid_config")
+    with path.open("rb") as file:
+        data = file.read(MAX_SIZE + 1)
+    config, why = validate(data)
+    if config is None:
+        log(why)
+        raise Failed("invalid_config")
+    return config
+
+
+def main():
+    try:
+        try:
+            fetch(os.environ["PODDED_PREVIEW_REPO"], int(os.environ["PODDED_PREVIEW_PR"]),
+                  os.environ["PODDED_PREVIEW_SHA"])
+        except subprocess.TimeoutExpired:
+            log("git took over 10 minutes")
+            raise Failed("clone_failed") from None
+        config = read_config()
+    except Failed as failure:
+        TERMINATION_MESSAGE.write_text(json.dumps({"reason": str(failure)}))
+        return 1
+    RUN_DIR.mkdir(parents=True, exist_ok=True)
+    (RUN_DIR / "preview.json").write_text(json.dumps(config))
+    TERMINATION_MESSAGE.write_text(json.dumps(
+        {"port": config["port"], "postgres": config["postgres"], "steps": len(config["setup"])}))
+    log(f"podded.yaml: port {config['port']}, {len(config['setup'])} setup step(s), "
+        f"PostgreSQL {'yes' if config['postgres'] else 'no'}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

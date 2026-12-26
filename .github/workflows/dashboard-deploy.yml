@@ -1,0 +1,95 @@
+name: Dashboard deploy
+
+# test -> build image (linux/amd64) -> push to ghcr.io -> [manual approval] -> deploy to the VPS -> smoke test
+# Every merge to main that touches the dashboard deploys, with no approval step (a deliberate choice:
+# the gate is review and branch protection on main, and a failed health check rolls back by itself).
+# Also startable by hand: Actions > Dashboard deploy > Run workflow.
+# To require approval later, add Required reviewers to the `production` environment (paid plan on a
+# private repo).
+# Setup and the secrets this needs: dashboard/docs/deploy.md ("Automatic deploys").
+on:
+  push:
+    branches: [main]
+    paths: ["dashboard/**", ".github/workflows/dashboard.yml", ".github/workflows/dashboard-deploy.yml"]
+  workflow_dispatch:
+
+# One deploy at a time, and never cancel one halfway.
+concurrency:
+  group: dashboard-deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    uses: ./.github/workflows/dashboard.yml
+
+  image:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      repo: ${{ steps.name.outputs.repo }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: name
+        # Registry names must be lowercase.
+        run: echo "repo=ghcr.io/${GITHUB_REPOSITORY,,}/dashboard" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - uses: docker/build-push-action@v6
+        with:
+          context: dashboard
+          platforms: linux/amd64
+          push: true
+          # The commit tag is immutable (what gets deployed); `latest` only says what is current.
+          tags: |
+            ${{ steps.name.outputs.repo }}:${{ github.sha }}
+            ${{ steps.name.outputs.repo }}:latest
+          # Public by design (repository variables, not secrets); see dashboard/docs/deploy.md.
+          build-args: |
+            NEXT_PUBLIC_SUPABASE_URL=${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+            NEXT_PUBLIC_SUPABASE_ANON_KEY=${{ vars.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+            NEXT_PUBLIC_SITE_URL=${{ vars.NEXT_PUBLIC_SITE_URL }}
+            NEXT_PUBLIC_LANDING_URL=${{ vars.NEXT_PUBLIC_LANDING_URL }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: image
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+    permissions:
+      contents: read
+      # The token is sent to the server so it can pull the image; without this the pull is denied.
+      packages: read
+    steps:
+      - uses: actions/checkout@v4
+      - name: Deploy over SSH (restricted key, can only run deploy-dashboard)
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key && chmod 600 ~/.ssh/deploy_key
+          # The server's host key is pinned in a secret: no trust-on-first-use.
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # The short-lived workflow token goes over stdin (not the command line, not the log) so the
+          # server can pull; it is logged out again when the script ends.
+          printf '%s\n' "$REGISTRY_TOKEN" | ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
+            "deploy@$DEPLOY_HOST" "deploy $GITHUB_SHA"
+      - name: Smoke test
+        env:
+          SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL }}
+        run: dashboard/deploy/smoke-test.sh "$SITE_URL"

@@ -1,0 +1,89 @@
+import { readFileSync } from "node:fs";
+import { describe, expect, it } from "vitest";
+import * as content from "./content";
+
+const everything = JSON.stringify(content);
+
+describe("page content", () => {
+  it("does not lead with EU hosting or make claims the product cannot back", () => {
+    for (const banned of [/european/i, /\bEU\b/, /certif/i, /testimonial/i, /GDPR/i]) {
+      expect(everything).not.toMatch(banned);
+    }
+  });
+
+  it("states the current limits plainly", () => {
+    const limits = content.limits.join(" ");
+    expect(limits).toMatch(/Ubuntu 24\.04/);
+    expect(limits).toMatch(/backups/);
+    expect(limits).toMatch(/[Gg]ateway mode is not released/);
+  });
+
+  it("does not mention the dashboard in the hero", () => {
+    expect(JSON.stringify(content.hero)).not.toMatch(/dashboard/i);
+  });
+
+  it("explains what the agent never sends, without overclaiming", () => {
+    const never = content.itTeams.neverSends.join(" ");
+    expect(never).toMatch(/code/i);
+    expect(never).toMatch(/conversations/i);
+    expect(everything).not.toMatch(/nothing leaves/i);
+    expect(everything).not.toMatch(/cannot touch/i);
+  });
+
+  it("names only the agents the tool catalog offers", () => {
+    const catalog = JSON.parse(
+      readFileSync(new URL("../../dashboard/lib/tool-catalog.data.json", import.meta.url), "utf8"),
+    ) as { tools: { name: string; kind: string; previousOf?: string }[] };
+    // A previous version (`<alias>-previous`) is the same agent.
+    const agents = catalog.tools
+      .filter((t) => t.kind === "agent" && !t.previousOf)
+      .map((t) => t.name);
+    expect([...content.hero.agents].sort()).toEqual(agents.sort());
+  });
+
+  it("draws the role form with tools the catalog offers", () => {
+    const catalog = JSON.parse(
+      readFileSync(new URL("../../dashboard/lib/tool-catalog.data.json", import.meta.url), "utf8"),
+    ) as { tools: { name: string }[] };
+    const names = catalog.tools.map((t) => t.name);
+    for (const tool of content.shots.role.tools) expect(names).toContain(tool.name);
+  });
+
+  it("prices plans honestly: unbuilt features marked as coming", () => {
+    const planned = /SSO|SIEM|retention|organization-wide/i;
+    for (const plan of content.pricing.plans) {
+      for (const feature of plan.features) {
+        if (planned.test(feature.text)) expect(feature).toHaveProperty("coming", true);
+      }
+    }
+  });
+
+  it("lists the header's links in the order the sections appear on the page", () => {
+    const page = readFileSync(new URL("../app/page.tsx", import.meta.url), "utf8");
+    const at = content.nav.map((link) => page.indexOf(`id="${link.href.slice(1)}"`));
+    expect(at.every((i) => i >= 0)).toBe(true);
+    expect([...at].sort((a, b) => a - b)).toEqual(at);
+  });
+
+  it("keeps the diagram's log in step with its hosts", () => {
+    const log = content.diagram.log.join(" ");
+    expect(log).toContain(content.diagram.allowedHost);
+    expect(log).toContain(content.diagram.blockedHost);
+    expect(log).toMatch(/allowed/);
+    expect(log).toMatch(/blocked/);
+  });
+});
+
+describe("security headers", () => {
+  const headers = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
+
+  it.each([
+    "Content-Security-Policy",
+    "Strict-Transport-Security",
+    "X-Content-Type-Options",
+    "Referrer-Policy",
+    "frame-ancestors 'none'",
+  ])("sets %s", (name) => {
+    expect(headers).toContain(name);
+  });
+});

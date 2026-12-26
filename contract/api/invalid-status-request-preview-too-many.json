@@ -1,0 +1,330 @@
+{
+  "applied_version": 4,
+  "state": "ok",
+  "error": null,
+  "agent_version": "0.1.0",
+  "chart_version": "0.1.0",
+  "selfcheck": {
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0,
+    "lockdown_enabled": true,
+    "checks": []
+  },
+  "mode": "workspaces",
+  "hardware": {
+    "ram_mb": 16384,
+    "disk_free_mb": 120000,
+    "cpu_cores": 8,
+    "gpu_count": 0,
+    "gpu_memory_mb": 0
+  },
+  "previews": [
+    {
+      "id": "pv0000000000",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000001",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000002",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000003",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000004",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000005",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000006",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000007",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000008",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000009",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000010",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000011",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000012",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000013",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000014",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000015",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000016",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000017",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000018",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000019",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000020",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000021",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000022",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000023",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000024",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000025",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000026",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000027",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000028",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000029",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000030",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000031",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000032",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000033",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000034",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000035",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000036",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000037",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000038",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000039",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000040",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000041",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000042",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000043",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000044",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000045",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000046",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000047",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000048",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000049",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv0000000050",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    }
+  ]
+}

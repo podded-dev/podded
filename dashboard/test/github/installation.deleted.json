@@ -1,0 +1,12 @@
+{
+  "action": "deleted",
+  "installation": {
+    "id": 4242,
+    "account": { "login": "Acme", "id": 9000, "type": "Organization" },
+    "repository_selection": "selected",
+    "permissions": { "metadata": "read", "pull_requests": "read", "deployments": "write" },
+    "events": ["pull_request"]
+  },
+  "repositories": [{ "id": 700001, "name": "API", "full_name": "Acme/API", "private": true }],
+  "sender": { "login": "jane-dev", "id": 5551234, "type": "User" }
+}

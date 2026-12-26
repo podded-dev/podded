@@ -1,0 +1,30 @@
+{{- if eq .Values.stack "workspaces" }}
+# Workspace mode: the git relay (#150, ADR 8). Pods reach their role's repositories only through it:
+# it holds the deploy keys, checks each pod's request and talks to the repository's host over SSH.
+# The agent deploys the relay itself (its image is pinned in the tool catalog) and writes its objects
+# in this namespace: the keys (Secret git-keys, from `private_ai_agent.py git-key add`) and the pods
+# it serves (Secret git-relay-pods). The chart never creates those, so an upgrade never resets them.
+# Its policies are in lockdown.yaml.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .Values.workspaces.gitRelay.namespace }}
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: git-relay
+  namespace: {{ .Values.workspaces.gitRelay.namespace }}
+spec:
+  selector:
+    app: git-relay
+  ports:
+    - name: git
+      port: 9419
+      targetPort: git
+{{- end }}

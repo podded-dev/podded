@@ -1,0 +1,172 @@
+{
+  "previews": [
+    {
+      "id": "pv0000000000",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 1,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-0-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000001",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 2,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-1-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000002",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 3,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-2-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000003",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 4,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-3-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000004",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 5,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-4-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000005",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 6,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-5-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000006",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 7,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-6-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000007",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 8,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-7-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000008",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 9,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-8-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000009",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 10,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-9-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000010",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 11,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-10-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000011",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 12,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-11-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000012",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 13,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-12-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000013",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 14,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-13-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000014",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 15,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-14-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000015",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 16,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-15-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000016",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 17,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-16-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000017",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 18,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-17-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000018",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 19,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-18-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000019",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 20,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-19-api.acme-previews.com"
+    },
+    {
+      "id": "pv0000000020",
+      "repo": "https://github.com/acme/api.git",
+      "pr": 21,
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "generation": 3,
+      "hostname": "pr-20-api.acme-previews.com"
+    }
+  ]
+}

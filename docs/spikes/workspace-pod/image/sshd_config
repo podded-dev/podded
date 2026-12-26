@@ -1,0 +1,28 @@
+# sshd running as the developer user (no root, no capabilities): it can only log in as itself.
+Port 2222
+HostKey /home/dev/.pod/ssh_host_ed25519_key
+PidFile /home/dev/.pod/sshd.pid
+# The host key is in the developer's home (sshd runs as them), so they can read or replace it: it
+# proves the pod to the developer, nothing more.
+# The developer keys come from a ConfigMap the agent writes, not from the home directory the developer controls.
+AuthorizedKeysFile /etc/pod-keys/authorized_keys
+# A ConfigMap mount looks group-writable to sshd (fsGroup), so StrictModes refuses it. The mount is
+# read-only and the container has one user, so StrictModes protects nothing here.
+StrictModes no
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+UsePAM no
+PermitRootLogin no
+AllowUsers dev
+# Editors over SSH (VS Code Remote, Orca) need port forwarding to their server on localhost.
+AllowTcpForwarding local
+GatewayPorts no
+X11Forwarding no
+PermitTunnel no
+PermitUserEnvironment no
+# Pass the egress proxy variables to login shells. NODE_USE_ENV_PROXY: Node's built-in fetch ignores
+# HTTPS_PROXY without it (Orca's server, and any Node tool using fetch).
+SetEnv HTTPS_PROXY=http://egress-proxy.egress-proxy.svc.cluster.local:8888 HTTP_PROXY=http://egress-proxy.egress-proxy.svc.cluster.local:8888 https_proxy=http://egress-proxy.egress-proxy.svc.cluster.local:8888 http_proxy=http://egress-proxy.egress-proxy.svc.cluster.local:8888 NO_PROXY=localhost,127.0.0.1 no_proxy=localhost,127.0.0.1 NODE_USE_ENV_PROXY=1
+Subsystem sftp internal-sftp
+LogLevel INFO

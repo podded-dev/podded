@@ -1,0 +1,333 @@
+---
+title: Troubleshooting
+description: Error messages you may see, what causes them and how to fix them.
+---
+
+Each entry starts with what you see, then the cause, the fix, and how to check that it worked.
+"On the machine" means on the installation's host; other commands run inside a pod or on your own
+computer, as each entry says. "The gateway" is the model gateway: the one way from a pod to your
+model provider.
+
+## "Enter the key again" on the provider key
+
+Shown on the installation's Keys & access page, and on its Model gateway page, under **Provider key**.
+
+**Cause.** What is stored cannot be used by the machine, and the page says which:
+
+- it was saved before keys were sealed in the browser, so Podded could read it;
+- it was sealed to a machine key that is no longer the confirmed one (a reinstalled machine, or a key
+  file lost from `/etc/private-ai`);
+- the machine reported a new key that waits for a decision;
+- the machine reports that it cannot open it.
+
+**Fix.** Under **Machine key**, confirm the key the machine prints, or dismiss one it does not print
+(see the page). Then, under **Provider key**, paste the key and **Seal and save**.
+
+**Check.** Within a minute the line reads **Saved, in use, tested valid**. On the machine, the agent's
+log names the state (`applied`, `cannot_be_opened`, …) without the key:
+
+```sh
+journalctl -u private-ai-agent --since '-5 min' | grep 'sealed secret'
+```
+
+## "Destination changed: enter the key again"
+
+Shown under **Provider key**, after the model gateway's address was changed.
+
+**Cause.** The key is sealed together with the host it may be sent to, the host of the gateway's
+address when it was saved. The gateway now points at another host, so the machine does not give it
+the key: the gateway offers no model until it has one. This is on purpose: changing the address in
+Podded can never send your key somewhere else.
+
+**Fix.** If the new address is right, enter the key for that provider on Keys & access and **Seal and
+save**. If not, set the address back on the Model gateway page.
+
+**Check.** Within a minute the line reads **Saved, in use, tested valid**, with the new host.
+
+## "Refused by the provider" on the provider key
+
+Shown under **Provider key**, with the HTTP status the provider answered and its error code, if it
+gave one.
+
+**Cause.** Once the machine gives a key to the gateway, it tries it at the provider, from the machine:
+it asks for the provider's model list (`<gateway address>/models`) with the key. Anything but a success
+is a refusal, and the line says what to check:
+
+- `401`, `403` or `invalid_api_key`: the provider does not accept the key (see
+  [The provider answers `invalid_api_key`](#the-provider-answers-invalid_api_key));
+- `404`: the provider has no model list at the gateway's address, which usually lacks its version
+  part (`https://api.together.xyz/v1`, not `https://api.together.xyz`);
+- a redirect (`301`, `302`, …): the address sends the machine elsewhere. The machine does not follow
+  it, since the key would go to another address than the one it was sealed for.
+
+A `429` or a `5xx` says nothing about the key: the line reads **Saved, in use, not tested**, and the
+machine tries again 10 minutes later. Only the status and the code leave the machine, never the key or
+what the provider wrote.
+
+**Fix.** For the key, create a secret key on the provider's API Keys page and seal and save it on
+Keys & access. For the address, correct it on the Model gateway page; the key stays usable if the host
+is the same.
+
+**Check.** Within a minute the line reads **Saved, in use, tested valid**.
+
+## "Provider unreachable" on the provider key
+
+Shown under **Provider key**, once the machine has applied the key.
+
+**Cause.** The machine tried the key at the provider and got no answer at all: its address does not
+resolve, the machine cannot reach the internet, a firewall blocks it, its TLS certificate does not
+verify, or the provider is down.
+
+**Fix.** Check from the machine that the provider's host answers. Any HTTP status, `401` included,
+means it is reachable; `000` means it is not:
+
+```sh
+curl -s -o /dev/null -w '%{http_code}\n' https://<provider API>/v1/models
+```
+
+Then check the gateway's address on the Model gateway page.
+
+**Check.** The machine tries again every 10 minutes: the line then reads **Saved, in use, tested
+valid**.
+
+## "Set on the machine. Destination changed: set it again there"
+
+Shown under **Provider key** when the key was
+[set on the machine](/guides/model-gateway#or-set-the-key-on-the-machine), after the model gateway's
+address was changed, or when it was set with another `--destination` than the address's host.
+
+**Cause.** A key set on the machine goes only to the host it was set for, like a sealed one. The
+gateway points at another host, so it has no key, and offers no model. A key saved on Keys & access
+does not take its place: the one set on the machine wins.
+
+**Fix.** On the machine, set the key again for the gateway's host, the one the line names:
+
+```sh
+sudo python3 /opt/private-ai/agent/private_ai_agent.py secret set provider_key gateway --destination <host>
+```
+
+Or take it off with `secret remove provider_key gateway` to use the key saved on Keys & access.
+
+**Check.** Within a minute the line reads **Set on the machine.** and names the gateway's host.
+
+## The gateway answers `token_not_found_in_db`
+
+Codex or OpenCode in a pod fails, and the gateway's answer contains `token_not_found_in_db`.
+
+**Cause.** The pod's virtual key, its own key for the model gateway, does not exist yet. The agent makes
+it on its next poll after the pod or the gateway was set up.
+
+**Fix.** Wait for a poll (the agent polls every 30 to 60 seconds), then try again.
+
+**Check.** On the machine, the agent's log says it made the key:
+
+```sh
+journalctl -u private-ai-agent | grep gateway
+```
+
+A line `gateway: made the key of pod <pod id>` names the pod.
+
+## `gateway_failed` right after saving a key
+
+The installation's pods report `gateway_failed` ("Could not update the model gateway.") just after
+you sealed a provider key or changed the gateway.
+
+**Cause.** The model gateway was restarting to take the new settings when the agent tried to update
+it.
+
+**Fix.** Nothing to do: the agent tries again at its next poll.
+
+**Check.** Within a minute or two the error is gone from the dashboard.
+
+## Codex asks for an OpenAI sign-in
+
+Codex opens with a sign-in screen instead of a prompt.
+
+**Cause.** Codex is not reading the configuration Podded wrote. This happens inside Orca, which sets
+its own `CODEX_HOME`, so Codex looks for its configuration elsewhere.
+
+**Fix.** Run Codex from a plain SSH session into the pod, or point it at Podded's configuration:
+
+```sh
+CODEX_HOME=/var/lib/podded/codex codex
+```
+
+**Never sign in.** A signed-in Codex talks to OpenAI directly and bypasses the gateway.
+
+**Check.** Codex starts on a prompt. In a plain SSH session, `echo $CODEX_HOME` prints
+`/var/lib/podded/codex`.
+
+## `wire_api = "chat" is no longer supported`
+
+Codex refuses to start with this message about its configuration.
+
+**Cause.** The installation runs an older release, whose agent wrote a configuration that newer
+versions of Codex reject.
+
+**Fix.** Update the installation from the dashboard, then restart the pod: its Codex configuration
+is copied when the pod starts, so a running pod keeps the old one.
+
+**Check.** In the pod, the configuration says `responses`:
+
+```sh
+grep wire_api /var/lib/podded/codex/config.toml
+```
+
+## Codex retries, then `429 Too Many Requests`
+
+Codex retries a request several times, then stops with `429 Too Many Requests`.
+
+**Cause.** After earlier failures with that model, the gateway put it in cooldown and refuses it for
+a while. The 429 hides the real error.
+
+**Fix.** Read the real error on the machine, and fix that:
+
+```sh
+kubectl -n private-ai-gateway logs deploy/gateway
+```
+
+**Check.** Once the cause is fixed and the cooldown is over, the same request goes through.
+
+## The provider answers `invalid_api_key`
+
+The provider key's line reads **Refused by the provider** with `invalid_api_key`, or the gateway
+passes on the provider's `invalid_api_key` to Codex.
+
+**Cause.** What was pasted as the provider key is not a secret key: usually the organization's ID or
+a key's ID, copied from the wrong page.
+
+**Fix.** Create a secret key on the provider's API Keys page (on Together: **API Keys**), and seal and
+save that one on Keys & access.
+
+**Check.** Within a minute the line reads **Saved, in use, tested valid**, and the pod's next request
+goes through.
+
+## The provider answers with "third-party data sharing"
+
+The provider refuses the request and mentions third-party data sharing.
+
+**Cause.** The model is a passthrough model: the provider forwards it to another company, and
+passthrough is turned off for your provider account.
+
+**Fix.** Pick a model the provider hosts itself, and change the model in the dashboard.
+
+**Check.** A request to the new model goes through.
+
+## `Invalid model name passed in model=…`
+
+The gateway rejects the model name Codex sends.
+
+**Cause.** The model's alias was renamed in the dashboard, but the running pod still uses the old
+one: its Codex configuration was copied when it started.
+
+**Fix.** Restart the pod, or name the new alias for this run:
+
+```sh
+codex -m <new alias>
+```
+
+**Check.** The request goes through.
+
+## `curl` prints `000` from a pod
+
+`curl -w '%{http_code}'` prints `000` when run inside a pod.
+
+**Cause.** The pod cannot reach that host: it is not on the role's egress allowlist, so the
+connection is blocked. This is the lockdown doing its job, including for the model provider: only
+the gateway reaches it.
+
+**Fix.** Test providers from your own computer. If the pod needs that host for its work, add it to
+the role's allowed hosts in the dashboard.
+
+**Check.** From your own computer the same `curl` prints an HTTP status.
+
+## `podded: Node.js 20 … is not installed`
+
+`node`, `python` or `go` prints this, then runs the catalog's version.
+
+**Cause.** The project asks for a version the pod does not have yet, and mise could not download it.
+When the message names hosts, the role does not allow them. When it says the version is not among those
+released at least 14 days ago, it is too recent, or does not exist.
+
+**Fix.** For a version that is too recent, name an older one. For a Python build without an attestation,
+ask for the minor version alone (`3.11`). For hosts, an owner or admin adds those the message names to
+the role's allowed hosts ([Language versions](/guides/language-versions#hosts-to-allow)). Then wait 10
+minutes for Podded to try again, or run `rm -r ~/.cache/podded/language-versions` and the command.
+
+**Check.** `node --version` in the project prints the version the project asks for, and no message.
+
+## Certificate errors on a bound host
+
+A tool in a pod fails on a host bound to one of the pod's
+[application secrets](/guides/application-secrets) with a certificate error, and works on every other
+host. For example `self-signed certificate in certificate chain` (curl, after `curl: (60)`; git;
+Node.js), `CERTIFICATE_VERIFY_FAILED` (Python), `x509: certificate signed by unknown authority` (Go) or
+`Could not verify Stripe's SSL certificate` (the Stripe SDK for Python).
+
+**Cause.** Requests from the pod to a host bound to a secret it holds go through Podded's secret
+broker, which swaps the secret's placeholder for its value. The broker shows a certificate from that
+host's own Podded authority, which the pod trusts through its trust bundle, `~/.pod/trust.pem`: the
+system's authorities plus Podded's, written at every start of the pod. Each tool finds the bundle
+through a variable, and does not trust the broker when its variable is not set, points at another
+file, or the bundle is missing. Nothing was sent to the host; on the machine, the broker logs
+`outcome=broker_untrusted` for that pod and host:
+
+| Variable              | Read by                                                    |
+| --------------------- | ---------------------------------------------------------- |
+| `SSL_CERT_FILE`       | Go, and tools built on OpenSSL such as Python's ssl module |
+| `CURL_CA_BUNDLE`      | curl                                                       |
+| `NODE_EXTRA_CA_CERTS` | Node.js                                                    |
+| `REQUESTS_CA_BUNDLE`  | Python's requests                                          |
+| `PIP_CERT`            | pip                                                        |
+| `GIT_SSL_CAINFO`      | git                                                        |
+
+**Fix.** In the pod, run:
+
+```sh
+podded-check <host>
+```
+
+It says whether the host is bound to a secret this pod holds, whether its requests go through the
+secret broker, whether the broker's certificate is trusted, and whether the broker reaches the host.
+It sends the host one `GET /` without any credential, and never prints a value. Then do what it says:
+
+- **"not trusted by Node.js: NODE_EXTRA_CA_CERTS is not set"**, or a variable that "points at" another
+  file: point that variable back at the bundle, in the shell or the tool's own environment:
+  `export NODE_EXTRA_CA_CERTS="$HOME/.pod/trust.pem"`.
+- **"the pod's trust bundle ~/.pod/trust.pem is missing"**, or "does not trust it": write it again (the
+  pod's next start does too):
+  `rm -f ~/.pod/trust.pem && cat /etc/ssl/certs/ca-certificates.crt /etc/pod-trust/authorities.pem > ~/.pod/trust.pem`.
+  If `podded-check` still says so, ask an admin to restart the pod.
+- **"This pod has no Podded authorities"**: the pod gets them when it starts. Ask an admin to restart
+  it.
+- **"is not bound to a secret this pod holds"**: the request is not decrypted, so a certificate error
+  there is the host's own, not Podded's. A placeholder sent to that host arrives as it is: an admin
+  binds a secret the pod's role holds to it, and sets its value, on Keys & access.
+- **"Podded's secret broker did not send this request: the certificate of … does not verify"**: the
+  host's real certificate fails on the machine. That is the broker's side, not the pod's or the key's:
+  an admin checks the host from the machine, for example with
+  `curl -s -o /dev/null -w '%{http_code}\n' https://<host>/`.
+- **"the egress proxy refuses" a host**, **"this session has no HTTPS_PROXY"**, **"the egress proxy
+  refuses this session's credentials"** or **"the secret broker does not answer"**: the request does
+  not get as far as a certificate. The first is the role's allowlist (see [`curl` prints `000` from a
+  pod](#curl-prints-000-from-a-pod)); the next two are fixed by a new SSH session; the last is for an
+  admin, on the machine.
+
+A tool with its own list of authorities or certificate pinning ignores these variables: point it at
+`~/.pod/trust.pem` in its own settings if it has one. The Stripe SDK for Python is one:
+`stripe.ca_bundle_path = os.environ.get("SSL_CERT_FILE", stripe.ca_bundle_path)`. Otherwise it cannot use
+a bound host ([Application secrets](/guides/application-secrets#not-supported) lists the tools tested).
+
+**Check.** `podded-check <host>` ends with `<host> works through the secret broker`. If a request
+still gets `401` or `403` from the host, the host refuses the key itself: an admin checks the
+secret's value on Keys & access.
+
+## Codex: `Not inside a trusted directory and --skip-git-repo-check was not specified`
+
+Codex refuses to start.
+
+**Cause.** Codex only runs inside a git repository by default, and the current folder is not one.
+
+**Fix.** `cd` into one of the pod's clones, or pass `--skip-git-repo-check`.
+
+**Check.** Codex starts on a prompt.

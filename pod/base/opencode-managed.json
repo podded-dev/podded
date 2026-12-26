@@ -1,0 +1,18 @@
+{
+  "mcp": {
+    "servers": {
+      "podded": {
+        "type": "remote",
+        "url": "http://mcp-relay.private-ai-mcp.svc.cluster.local:8000/mcp",
+        "oauth": false,
+        "headers": {
+          "Authorization": "Bearer {file:/etc/pod-mcp/token}"
+        }
+      }
+    }
+  },
+  "policies": [
+    {"action": "mcp.use", "resource": "*", "effect": "deny"},
+    {"action": "mcp.use", "resource": "podded", "effect": "allow"}
+  ]
+}

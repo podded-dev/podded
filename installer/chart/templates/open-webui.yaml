@@ -1,0 +1,133 @@
+{{- if eq .Values.stack "chat" }}
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: webui-data
+  namespace: {{ .Release.Namespace }}
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: {{ .Values.openWebui.storage }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: open-webui
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: open-webui
+  template:
+    metadata:
+      labels:
+        app: open-webui
+      {{- if .Values.openWebui.branding.enabled }}
+      annotations:
+        # Files mounted with subPath are not updated in a running pod: new branding restarts it.
+        checksum/branding: {{ include (print $.Template.BasePath "/open-webui-branding.yaml") . | sha256sum }}
+      {{- end }}
+    spec:
+      containers:
+        - name: open-webui
+          image: {{ .Values.images.openWebui }}
+          ports:
+            - containerPort: 8080
+          env:
+            # false = no login at all. Only takes effect on a fresh data volume.
+            - name: WEBUI_AUTH
+              value: {{ ternary "True" "False" .Values.openWebui.auth | quote }}
+            {{- if .Values.openWebui.auth }}
+            # First administrator: created at first start from the webui-admin secret, so
+            # nobody can claim it by signing up. Ignored once any account exists.
+            - name: WEBUI_ADMIN_EMAIL
+              valueFrom:
+                secretKeyRef:
+                  name: webui-admin
+                  key: email
+            - name: WEBUI_ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: webui-admin
+                  key: password
+            # Nobody signs up: the administrator adds people in the Admin Panel.
+            # Should signup ever be re-enabled, new accounts wait for approval.
+            - name: ENABLE_SIGNUP
+              value: "False"
+            - name: DEFAULT_USER_ROLE
+              value: "pending"
+            {{- end }}
+            # Chat models go through the gateway, never directly to the model server
+            - name: ENABLE_OLLAMA_API
+              value: "False"
+            - name: OPENAI_API_BASE_URL
+              value: "http://litellm:4000/v1"
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: key-webui
+                  key: api-key
+            # Document search (RAG): the embedding model is served through the gateway too
+            - name: RAG_EMBEDDING_ENGINE
+              value: "openai"
+            - name: RAG_OPENAI_API_BASE_URL
+              value: "http://litellm:4000/v1"
+            - name: RAG_OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: key-webui
+                  key: api-key
+            - name: RAG_EMBEDDING_MODEL
+              value: {{ .Values.models.embedding.alias | quote }}
+            {{- if .Values.openWebui.branding.enabled }}
+            # Podded's name. The chat app adds " (Open WebUI)" after any other name: that credit
+            # stays. Logo and icons: see the volume mounts.
+            - name: WEBUI_NAME
+              value: {{ .Values.openWebui.branding.name | quote }}
+            {{- end }}
+            # Turn off telemetry
+            - name: ANONYMIZED_TELEMETRY
+              value: "False"
+            - name: SCARF_NO_ANALYTICS
+              value: "true"
+            - name: DO_NOT_TRACK
+              value: "true"
+          volumeMounts:
+            - name: data
+              mountPath: /app/backend/data
+            {{- if .Values.openWebui.branding.enabled }}
+            {{- range $path, $_ := .Files.Glob "branding/*" }}
+            - name: branding
+              mountPath: /app/backend/open_webui/static/{{ base $path }}
+              subPath: {{ base $path }}
+              readOnly: true
+            {{- end }}
+            {{- end }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: webui-data
+        {{- if .Values.openWebui.branding.enabled }}
+        - name: branding
+          configMap:
+            name: webui-branding
+        {{- end }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: open-webui
+  namespace: {{ .Release.Namespace }}
+spec:
+  type: NodePort
+  selector:
+    app: open-webui
+  ports:
+    - port: 8080
+      targetPort: 8080
+      nodePort: {{ .Values.openWebui.nodePort }}
+{{- end }}

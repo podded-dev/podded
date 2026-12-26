@@ -1,0 +1,95 @@
+{
+  "applied_version": 4,
+  "state": "ok",
+  "error": null,
+  "agent_version": "0.1.0",
+  "chart_version": "0.1.0",
+  "selfcheck": {
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0,
+    "lockdown_enabled": true,
+    "checks": []
+  },
+  "mode": "workspaces",
+  "hardware": {
+    "ram_mb": 16384,
+    "disk_free_mb": 120000,
+    "cpu_cores": 8,
+    "gpu_count": 0,
+    "gpu_memory_mb": 0
+  },
+  "pods": [
+    {
+      "id": "alice-backend",
+      "state": "creating",
+      "reason": null,
+      "ssh": null
+    },
+    {
+      "id": "bob-data",
+      "state": "stopped",
+      "reason": null,
+      "ssh": {
+        "host": "192.168.1.20",
+        "port": 30101,
+        "fingerprint": "SHA256:M5ofN+qCDyFKFsZQ3eEHOzJbd1z0UZTOvp3VG3aJ1ZE"
+      }
+    },
+    {
+      "id": "carol-web",
+      "state": "failed",
+      "reason": "An image could not be pulled.",
+      "ssh": null
+    },
+    {
+      "id": "dan-api",
+      "state": "ready",
+      "reason": null,
+      "ssh": {
+        "host": "192.168.1.20",
+        "port": 30100,
+        "fingerprint": "SHA256:uNiVztksCsDhcc0u9e8BujQXVUpKZIDTMczCvj3tD2s"
+      }
+    }
+  ],
+  "repos": [
+    {
+      "url": "https://github.com/acme/api.git",
+      "key_present": true
+    },
+    {
+      "url": "https://github.com/acme/shared-lib",
+      "key_present": false
+    }
+  ],
+  "usage": [
+    {
+      "day": "2026-11-18",
+      "pod": "alice-backend",
+      "role": "backend",
+      "model": "qwen3-coder",
+      "requests": 42,
+      "input_tokens": 812345,
+      "output_tokens": 54321
+    },
+    {
+      "day": "2026-11-18",
+      "pod": "bob-data",
+      "role": "data",
+      "model": "llama-70b",
+      "requests": 7,
+      "input_tokens": 90210,
+      "output_tokens": 6100
+    },
+    {
+      "day": "2026-11-19",
+      "pod": "alice-backend",
+      "role": null,
+      "model": "qwen3-coder",
+      "requests": 0,
+      "input_tokens": 0,
+      "output_tokens": 0
+    }
+  ]
+}

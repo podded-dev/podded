@@ -1,0 +1,298 @@
+#!/usr/bin/env python3
+"""Fake kubectl for agent/test_pods.py. The cluster is a folder ($FAKE_KUBE):
+
+  objects.json   what was applied: a list of objects (Deployments get a status from status.json;
+                 a Service gets a node port when first applied and keeps it, as in Kubernetes)
+  calls.log      one line per call that changes something: "apply Kind/name", "delete <selector>"
+  status.json    optional, set by a test: {pod id: {"available": true} | {"waiting": "<reason>"}
+                 | {"replica_failure": true}}; for a preview id also {"pod": <a Pod's status, as is>},
+                 and {"replica_failure": "<the condition's message>"}
+  refuse         optional: pod or preview ids whose objects `apply` refuses, one per line
+  refuse-relay   when present, `apply` refuses the git relay's objects
+  refuse-actions when present, `apply` refuses the agent actions collector's objects
+  refuse-mcp     when present, `apply` refuses the MCP relay's objects
+  refuse-patch   when present, `patch` fails as if the API server had a problem
+  no-gateway-namespace  when present, `get namespace` says the gateway's namespace does not exist
+  no-tunnel-namespace   when present, `get namespace private-ai-tunnel` says it does not exist
+  patches.json   every merge patch applied, in order: {"name", "patch"}
+  verify.json    optional, set by a test: {repository URL: what `git-relay verify` prints} (default "ok")
+  verify.log     one line per `exec ... git-relay verify URL`
+  broker-stats.json  optional, set by a test: what `exec deploy/secret-broker ... secret-broker stats`
+                 prints; while absent, that exec fails as if the broker were not running
+  proxy.log      optional, set by a test: the egress proxy's log as `logs -l app=egress-proxy --timestamps`
+                 prints it (each line after the kubelet's RFC 3339 time); while absent, `logs` fails as if
+                 the proxy were not running
+  proxy-previous.log  optional: the same for the container before a restart (`--previous`); while
+                 absent, `logs --previous` fails as kubectl does when no container was restarted
+  down           when present, every call fails as if the cluster were unreachable
+  argv.log       every call's arguments, one JSON list per line (stdin is never logged)
+
+Understands only what the agent runs: `-n NS apply -f -` (a JSON List on stdin),
+`-n NS get KINDS -l SELECTOR -o json`, `-n NS delete KINDS -l SELECTOR --wait=false`,
+`-n NS get networkpolicy NAME`, `-n NS patch deployment NAME --type=merge -p JSON` (merged into the stored object),
+`-n NS get deployment NAME -o json`, `-n NS delete KIND NAME --ignore-not-found`, and for one
+Secret: `-n NS get secret NAME -o json`, `-n NS get secret NAME -o go-template=...` (its data keys
+one per line, or one field's value for `{{index .data "FIELD"}}`), `-n NS exec deploy/git-relay -c relay -- python3 /usr/local/bin/git-relay verify URL`, `-n NS exec deploy/secret-broker -c broker -- secret-broker stats`,
+`-n NS logs -l app=egress-proxy -c squid --tail=-1 --timestamps [--previous] --since-time=TIME` (the lines
+of proxy.log, or proxy-previous.log, from TIME on, to the second, as the API server reads it), `-n NS create -f -` and
+`-n NS replace -f -` (one object on stdin), `-n NS scale deployment NAME --replicas=N` and `-n NS rollout restart deployment NAME` (logged only:
+the chart's Deployments are not in objects.json). Objects are kept with their namespace.
+"""
+import json
+import os
+import re
+import sys
+from pathlib import Path
+
+STATE = Path(os.environ["FAKE_KUBE"])
+KINDS = {"deployment": "Deployment", "service": "Service", "networkpolicy": "NetworkPolicy",
+         "configmap": "ConfigMap", "persistentvolumeclaim": "PersistentVolumeClaim", "secret": "Secret", "pod": "Pod"}
+FIRST_NODE_PORT = 30100
+POD_ID = "podded/pod-id"
+PREVIEW_ID = "podded/preview-id"
+
+
+def read(name, default):
+    path = STATE / name
+    return json.loads(path.read_text()) if path.exists() else default
+
+
+def log(line):
+    with open(STATE / "calls.log", "a") as handle:
+        handle.write(line + "\n")
+
+
+def matches(obj, selector):
+    labels = obj["metadata"].get("labels", {})
+    return all(labels.get(k) == v for k, v in (term.split("=", 1) for term in selector.split(",")))
+
+
+def with_status(objects):
+    """The objects as `get` shows them: Deployments with a status, plus one Pod per running one."""
+    status = read("status.json", {})
+    shown = []
+    for obj in objects:
+        obj = json.loads(json.dumps(obj))
+        labels = obj["metadata"].get("labels", {})
+        pod_id = labels.get(POD_ID) or labels.get(PREVIEW_ID)
+        wanted = status.get(pod_id, {})
+        if obj["kind"] == "Deployment" and pod_id is None:
+            shown.append(obj)   # something the chart deploys (the gateway): not one of the pods
+            continue
+        if obj["kind"] == "Deployment":
+            running = obj["spec"]["replicas"] > 0
+            obj["status"] = {"availableReplicas": 1} if running and wanted.get("available") else {}
+            if wanted.get("replica_failure"):
+                failure = wanted["replica_failure"]
+                obj["status"]["conditions"] = [{"type": "ReplicaFailure", "status": "True", "reason": "FailedCreate",
+                                                **({"message": failure} if isinstance(failure, str) else {})}]
+            template = obj["spec"]["template"]["metadata"]
+            if running and "pod" in wanted:   # a preview's pod, with the status the test gave
+                shown.append({"kind": "Pod", "metadata": {"name": f"{obj['metadata']['name']}-x1",
+                                                          "labels": template["labels"],
+                                                          "annotations": template.get("annotations", {})},
+                              "status": wanted["pod"]})
+            elif running and not wanted.get("replica_failure"):
+                waiting = wanted.get("waiting")
+                container = {"name": "pod", "state": {"waiting": {"reason": waiting}} if waiting
+                             else {"running": {}}}
+                shown.append({"kind": "Pod", "metadata": {"name": f"{obj['metadata']['name']}-x1",
+                                                          "labels": obj["spec"]["template"]["metadata"]["labels"]},
+                              "status": {"initContainerStatuses": [], "containerStatuses": [container]}})
+        shown.append(obj)
+    return shown
+
+
+def in_namespace(obj, namespace):
+    return namespace is None or obj["metadata"].get("namespace", namespace) == namespace
+
+
+def one_object(args, objects, namespace):
+    """`get secret NAME -o json|go-template=...`, `create -f -` and `replace -f -`."""
+    if args[0] in ("create", "replace"):
+        item = json.load(sys.stdin)
+        item["metadata"].setdefault("namespace", namespace)
+        key = (item["kind"], item["metadata"]["name"], item["metadata"]["namespace"])
+        exists = any((o["kind"], o["metadata"]["name"], o["metadata"].get("namespace")) == key for o in objects)
+        if exists == (args[0] == "create"):
+            print(f"Error from server ({'AlreadyExists' if exists else 'NotFound'})", file=sys.stderr)
+            return 1
+        old = [o for o in objects
+               if (o["kind"], o["metadata"]["name"], o["metadata"].get("namespace")) == key]
+        # As the API server does: the version changes with every write.
+        item["metadata"]["resourceVersion"] = str(int((old[0]["metadata"].get("resourceVersion") or 0)
+                                                      if old else 0) + 1)
+        objects = [o for o in objects
+                   if (o["kind"], o["metadata"]["name"], o["metadata"].get("namespace")) != key] + [item]
+        (STATE / "objects.json").write_text(json.dumps(objects))
+        log(f"{args[0]} {item['kind']}/{item['metadata']['name']}")
+        return 0
+    found = [o for o in objects if o["kind"] == "Secret" and o["metadata"]["name"] == args[2]
+             and in_namespace(o, namespace)]
+    if not found:
+        print(f'Error from server (NotFound): secrets "{args[2]}" not found', file=sys.stderr)
+        return 1
+    output = args[args.index("-o") + 1]
+    if output == "json":
+        print(json.dumps(found[0]))
+        return 0
+    version = found[0]["metadata"].get("resourceVersion", "")
+    if "resourceVersion" in output:  # the version, then the data keys one per line
+        print(version + "\n" + "".join(f"{name}\n" for name in sorted(found[0].get("data", {}))), end="")
+        return 0
+    field = re.search(r'index \.data "([^"]+)"', output)
+    if field:
+        print(found[0].get("data", {}).get(field.group(1), ""), end="")
+    else:
+        print("".join(f"{name}\n" for name in sorted(found[0].get("data", {}))), end="")
+    return 0
+
+
+def patch(args, objects, namespace):
+    """`patch KIND NAME --type=merge -p JSON`: recorded, and merged into the object if it exists."""
+    kind, name = KINDS[args[1]], args[2]
+    found = [o for o in objects if o["kind"] == kind and o["metadata"]["name"] == name
+             and in_namespace(o, namespace)]
+    body = json.loads(args[args.index("-p") + 1])
+    if not found:
+        print(f'Error from server (NotFound): {args[1]}s "{name}" not found', file=sys.stderr)
+        return 1
+    if (STATE / "refuse-patch").exists():
+        print("Error from server (InternalError): try again", file=sys.stderr)
+        return 1
+    patches = read("patches.json", [])
+    patches.append({"name": name, "patch": body})
+    (STATE / "patches.json").write_text(json.dumps(patches))
+    merge(found[0], body)
+    (STATE / "objects.json").write_text(json.dumps(objects))
+    log(f"patch {kind}/{name}")
+    return 0
+
+
+def merge(target, body):
+    """JSON merge patch: dicts merge, anything else replaces."""
+    for key, value in body.items():
+        if isinstance(value, dict) and isinstance(target.get(key), dict):
+            merge(target[key], value)
+        else:
+            target[key] = value
+
+
+def one_deployment(args, objects, namespace):
+    """`get deployment NAME -o json`."""
+    found = [o for o in objects if o["kind"] == "Deployment" and o["metadata"]["name"] == args[2]
+             and in_namespace(o, namespace)]
+    if not found:
+        print(f'Error from server (NotFound): deployments "{args[2]}" not found', file=sys.stderr)
+        return 1
+    print(json.dumps(found[0]))
+    return 0
+
+
+def main(args):
+    with open(STATE / "argv.log", "a") as handle:
+        handle.write(json.dumps(args) + "\n")
+    if (STATE / "down").exists():
+        print("The connection to the server 127.0.0.1:6443 was refused", file=sys.stderr)
+        return 1
+    namespace = None
+    if args[0] == "-n":
+        namespace, args = args[1], args[2:]
+    objects = read("objects.json", [])
+    if args[0] in ("create", "replace") or (args[:2] == ["get", "secret"] and "-l" not in args):
+        return one_object(args, objects, namespace)
+    if args[:3] == ["logs", "-l", "app=egress-proxy"]:
+        log_file = STATE / ("proxy-previous.log" if "--previous" in args else "proxy.log")
+        if not log_file.exists():
+            print('Error from server (BadRequest): previous terminated container "squid" not found'
+                  if "--previous" in args else "No resources found in private-ai-egress namespace.",
+                  file=sys.stderr)
+            return 1
+        since = next(a.split("=", 1)[1] for a in args if a.startswith("--since-time="))
+        # The API server keeps the time to the second: a line of that very second is sent again.
+        print("".join(line + "\n" for line in log_file.read_text().splitlines()
+                      if line[:19] >= since[:19]), end="")
+        return 0
+    if args[:2] == ["exec", "deploy/secret-broker"]:
+        stats = STATE / "broker-stats.json"
+        if not stats.exists():
+            print('error: unable to upgrade connection: container not found ("broker")', file=sys.stderr)
+            return 1
+        print(stats.read_text())
+        return 0
+    if args[0] == "exec":
+        url = args[-1]
+        with open(STATE / "verify.log", "a") as handle:
+            handle.write(url + "\n")
+        print(read("verify.json", {}).get(url, "ok"))
+        return 0
+    if args[:2] == ["get", "namespace"]:
+        if (STATE / "no-gateway-namespace").exists() or (
+                args[2] == "private-ai-tunnel" and (STATE / "no-tunnel-namespace").exists()):
+            print(f'Error from server (NotFound): namespaces "{args[2]}" not found', file=sys.stderr)
+            return 1
+        return 0
+    if args[0] == "patch":
+        return patch(args, objects, namespace)
+    if args[:3] == ["rollout", "restart", "deployment"]:
+        log(f"restart Deployment/{args[3]}")
+        return 0
+    if args[:2] == ["scale", "deployment"]:
+        log(f"scale Deployment/{args[2]} {args[3].removeprefix('--replicas=')}")
+        return 0
+    if args[:2] == ["get", "deployment"] and "-l" not in args:
+        return one_deployment(args, objects, namespace)
+    if args[0] == "delete" and "-l" not in args:   # one object by name
+        key = (KINDS[args[1]], args[2])
+        kept = [o for o in objects if (o["kind"], o["metadata"]["name"]) != key
+                or not in_namespace(o, namespace)]
+        (STATE / "objects.json").write_text(json.dumps(kept))
+        log(f"delete {key[0]}/{key[1]}")
+        return 0
+    if args[:2] == ["apply", "-f"]:
+        items = json.load(sys.stdin)["items"]
+        refused = (STATE / "refuse").read_text().split() if (STATE / "refuse").exists() else []
+        if (STATE / "refuse-relay").exists() and any(i["metadata"]["name"] == "git-relay-pods" for i in items):
+            print('Error from server (NotFound): namespaces "private-ai-git" not found', file=sys.stderr)
+            return 1
+        if (STATE / "refuse-actions").exists() and any(i["metadata"]["name"] == "agent-actions-pods" for i in items):
+            print('Error from server (NotFound): namespaces "private-ai-actions" not found', file=sys.stderr)
+            return 1
+        if (STATE / "refuse-mcp").exists() and any(i["metadata"]["name"] == "mcp-relay-pods" for i in items):
+            print('Error from server (NotFound): namespaces "private-ai-mcp" not found', file=sys.stderr)
+            return 1
+        if any({i["metadata"].get("labels", {}).get(k) for k in (POD_ID, PREVIEW_ID)} & set(refused) for i in items):
+            print('Error from server (Forbidden): pods "x" is forbidden: violates PodSecurity', file=sys.stderr)
+            return 1
+        for item in items:
+            key = (item["kind"], item["metadata"]["name"])
+            if item["kind"] == "Service" and item["spec"].get("type") == "NodePort":
+                ports = [p["spec"]["ports"][0]["nodePort"] for p in objects
+                         if p["kind"] == "Service" and p["spec"].get("type") == "NodePort"]
+                old = [o for o in objects if (o["kind"], o["metadata"]["name"]) == key]
+                port = old[0]["spec"]["ports"][0]["nodePort"] if old else max(ports, default=FIRST_NODE_PORT - 1) + 1
+                item["spec"]["ports"][0]["nodePort"] = port
+            objects = [o for o in objects if (o["kind"], o["metadata"]["name"]) != key] + [item]
+            log(f"apply {item['kind']}/{item['metadata']['name']}")
+        (STATE / "objects.json").write_text(json.dumps(objects))
+        return 0
+    kinds = {KINDS[k] for k in args[1].split(",")}
+    if args[0] == "get" and "-l" not in args:  # one object by name: only the lockdown is asked
+        return 0
+    selector = args[args.index("-l") + 1]
+    if args[0] == "get":
+        print(json.dumps({"kind": "List", "items": [o for o in with_status(objects)
+                                                    if o["kind"] in kinds and matches(o, selector)
+                                                    and in_namespace(o, namespace)]}))
+        return 0
+    if args[0] == "delete":
+        log(f"delete {selector}")
+        kept = [o for o in objects if not (o["kind"] in kinds and matches(o, selector)
+                                           and in_namespace(o, namespace))]
+        (STATE / "objects.json").write_text(json.dumps(kept))
+        return 0
+    print(f"fake kubectl: unexpected call {args}", file=sys.stderr)
+    return 2
+
+
+sys.exit(main(sys.argv[1:]))

@@ -1,0 +1,450 @@
+{
+  "roles": [
+    {
+      "alias": "backend",
+      "repos": [
+        {
+          "url": "https://github.com/acme/repo-0.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-1.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-2.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-3.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-4.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-5.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-6.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-7.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-8.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-9.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-10.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-11.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-12.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-13.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-14.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-15.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-16.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-17.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-18.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-19.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-20.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-21.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-22.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-23.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-24.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-25.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-26.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-27.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-28.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-29.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-30.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-31.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-32.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-33.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-34.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-35.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-36.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-37.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-38.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-39.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-40.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-41.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-42.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-43.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-44.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-45.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-46.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-47.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-48.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-49.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/repo-50.git",
+          "access": "read"
+        }
+      ],
+      "tools": [
+        "node",
+        "postgres"
+      ],
+      "egressHosts": [
+        "registry.npmjs.org"
+      ],
+      "mounts": []
+    },
+    {
+      "alias": "web",
+      "repos": [
+        {
+          "url": "https://github.com/acme/web.git",
+          "access": "write"
+        }
+      ],
+      "tools": [
+        "node"
+      ],
+      "egressHosts": [
+        "registry.npmjs.org"
+      ],
+      "mounts": [],
+      "runtime": "gvisor"
+    }
+  ],
+  "pods": [],
+  "previews": {
+    "domain": "acme-previews.com",
+    "maxRunning": 3,
+    "ttlDays": 7,
+    "repos": [
+      {
+        "url": "https://github.com/acme/repo-0.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-1.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-2.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-3.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-4.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-5.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-6.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-7.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-8.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-9.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-10.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-11.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-12.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-13.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-14.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-15.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-16.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-17.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-18.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-19.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-20.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-21.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-22.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-23.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-24.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-25.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-26.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-27.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-28.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-29.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-30.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-31.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-32.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-33.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-34.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-35.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-36.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-37.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-38.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-39.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-40.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-41.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-42.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-43.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-44.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-45.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-46.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-47.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-48.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-49.git",
+        "role": "backend"
+      },
+      {
+        "url": "https://github.com/acme/repo-50.git",
+        "role": "backend"
+      }
+    ]
+  }
+}

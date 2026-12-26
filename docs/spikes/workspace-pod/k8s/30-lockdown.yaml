@@ -1,0 +1,40 @@
+# Lockdown for the workspace namespace: deny everything, then allow DNS, the egress proxy and SSH in.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: ws-spike
+spec:
+  podSelector: {}
+  policyTypes: [Ingress, Egress]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns-and-proxy
+  namespace: ws-spike
+spec:
+  podSelector: {}
+  policyTypes: [Egress]
+  egress:
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: kube-system}}
+          podSelector: {matchLabels: {k8s-app: kube-dns}}
+      ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    - to:
+        - namespaceSelector: {matchLabels: {kubernetes.io/metadata.name: egress-proxy}}
+          podSelector: {matchLabels: {app: egress-proxy}}
+      ports: [{port: 8888, protocol: TCP}]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ssh-in
+  namespace: ws-spike
+spec:
+  podSelector: {matchLabels: {app: pod}}
+  policyTypes: [Ingress]
+  ingress:
+    - ports: [{port: 2222, protocol: TCP}]

@@ -1,0 +1,79 @@
+{{- if eq .Values.stack "chat" }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: litellm
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: litellm
+  template:
+    metadata:
+      labels:
+        app: litellm
+      annotations:
+        # Restart the gateway when the model list changes
+        checksum/config: {{ include (print $.Template.BasePath "/litellm-config.yaml") . | sha256sum }}
+    spec:
+      containers:
+        - name: litellm
+          image: {{ .Values.images.litellm }}
+          args: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
+          ports:
+            - containerPort: 4000
+          env:
+            - name: LITELLM_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-secrets
+                  key: LITELLM_MASTER_KEY
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-secrets
+                  key: DATABASE_URL
+            - name: LITELLM_SALT_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: litellm-secrets
+                  key: LITELLM_SALT_KEY
+            # Do not fetch the model price list from the internet at startup
+            - name: LITELLM_LOCAL_MODEL_COST_MAP
+              value: "True"
+          readinessProbe:
+            httpGet:
+              path: /health/liveliness
+              port: 4000
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 30
+          volumeMounts:
+            - name: config
+              mountPath: /etc/litellm
+      volumes:
+        - name: config
+          configMap:
+            name: litellm-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: litellm
+  namespace: {{ .Release.Namespace }}
+spec:
+  {{- if .Values.litellm.expose }}
+  type: NodePort
+  {{- end }}
+  selector:
+    app: litellm
+  ports:
+    - port: 4000
+      targetPort: 4000
+      {{- if .Values.litellm.expose }}
+      nodePort: {{ .Values.litellm.nodePort }}
+      {{- end }}
+{{- end }}

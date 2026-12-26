@@ -1,0 +1,103 @@
+---
+title: Language versions
+description: A project gets the Node.js, Python or Go version it asks for, in the files it already has. A project that asks for nothing gets the catalog's.
+---
+
+The tool catalog has one version of each language (Node.js, Python, Go), built into Podded in
+advance. A project that needs another one says so in the files it already has, and the pod installs
+that version the first time you run `node`, `python` or `go` in the project. Podded uses
+[mise](https://mise.jdx.dev) for this, set up as [Railpack](https://railpack.com) sets it up.
+
+A project that asks for nothing runs the catalog's version: nothing is downloaded, and it works with
+the internet blocked.
+
+## How a project chooses its versions
+
+mise reads these files in the folder you are in, then in each folder above it. In one folder, the
+first of this list that names a version wins:
+
+| File                           | What it holds                                                   |
+| ------------------------------ | --------------------------------------------------------------- |
+| `mise.toml`                    | `[tools]`, for example `node = "20"`                            |
+| `.tool-versions`               | one line per tool, for example `python 3.11`                    |
+| `package.json`                 | Node.js, from `devEngines.runtime`                              |
+| `.nvmrc`, then `.node-version` | Node.js                                                         |
+| `.python-version`              | Python                                                          |
+| `go.mod`, then `.go-version`   | Go (in `go.mod`, the `toolchain` line, or an exact `go 1.24.3`) |
+| `package.json`, again          | Node.js, from `engines.node`, when no other file names one      |
+
+```sh
+echo 20 > .nvmrc
+node --version    # installs Node.js 20 the first time, then prints v20.x
+```
+
+The first command takes a few seconds while mise downloads the version into your home, where it
+stays across restarts and updates. After that there is no wait. `npm`, `npx`, `pip` and `gofmt`
+follow the same version. In another folder, the same commands run what that folder asks for.
+
+Three things differ from what you may expect:
+
+- **`engines` names a range, not a version.** A minimum the catalog's version meets, such as `>=18`,
+  runs the catalog's. Any other range means the major version it starts from: `^20.9` and
+  `>=20 <23` run Node.js 20. To choose a version yourself, put it in `.nvmrc`.
+- **Only projects under `/home` are read.** In any other folder, such as `/tmp`, the commands run the
+  catalog's version, and say so when the folder has one of these files.
+- **The role needs the language's tool for a default.** Without the `node` tool, a project that
+  names a version still gets it; a folder that names none has no `node`.
+
+A project can ask mise for other tools in `mise.toml` (`pnpm`, `bun`, `ruby` and so on). Install them
+with `mise install` in the project; each downloads from its own hosts, which the role must allow.
+
+## Versions released in the last 14 days
+
+A version is installed only if it was released **at least 14 days ago**. One published yesterday may
+have been tampered with, and nobody has noticed yet.
+
+- When the project gives part of a version (`20`, `3.11`, `lts`), mise chooses the newest one that is
+  old enough.
+- When the project names a more recent version exactly, or switches the rule off in its own
+  `mise.toml`, the command runs the catalog's version and says why.
+
+This covers `node`, `python`, `go` and the commands that come with them. When you run `mise install`
+yourself, mise applies its own rule, which lets an exact version through.
+
+## Hosts to allow
+
+Downloads go through the egress proxy like everything else, so the role must allow the hosts mise
+uses. An owner or admin adds them to the role's allowed hosts in the dashboard:
+
+| Language | Hosts                                                                         |
+| -------- | ----------------------------------------------------------------------------- |
+| Node.js  | `nodejs.org`                                                                  |
+| Python   | `mise-versions.jdx.dev`, `github.com`, `release-assets.githubusercontent.com` |
+| Go       | `mise-versions.jdx.dev`, `dl.google.com`                                      |
+
+For Python, also allow `tuf-repo-cdn.sigstore.dev` if you can: mise then checks that the build was
+made by its publisher's own GitHub workflow. Without it, a build that has this proof is still
+installed, and mise prints a warning.
+
+Older Python builds, such as 3.11.9 or 3.13.1, have no such proof and are never installed. Ask for the
+minor version alone (`3.11`) or a later patch version.
+
+`github.com` is a host anyone can write to, and the dashboard warns when you add it: a pod that
+reaches it can send data to any repository there. Python's builds are published there, so there is no
+way around it for Python. Node.js and Go do not need it: mise tries `github.com` once for Go, which may show
+it among the blocked hosts, and works without it.
+
+## Without these hosts
+
+In a project that asks for another version, the command runs the catalog's version and says why on
+its error output (when the role has no tool for that language, the command fails with the same message):
+
+```
+podded: Node.js 20, which ~/app/.nvmrc asks for, is not installed: this pod's role does not allow nodejs.org. An owner or admin can change the role's allowed hosts in the dashboard: https://docs.podded.dev/guides/language-versions
+podded: running the catalog's node instead (/opt/tools/bin/node).
+```
+
+The refused connection also shows on the dashboard's blocked hosts for the pod, where an admin can
+see which host to allow. Podded tries the install again after 10 minutes. To try at once, run
+`rm -r ~/.cache/podded/language-versions`.
+
+## Previews
+
+A preview runs the catalog's versions, whatever the pull request's files ask for, and its log says so.

@@ -1,0 +1,91 @@
+# Secret scan for the files this repository publishes (#262).
+#
+#   git archive HEAD | tar -x -C "$dir"        # exactly the tracked files, outside the repository
+#   gitleaks dir --redact "$dir"               # reads this file from "$dir"
+#
+# Always with --redact; never paste raw output or commit a report.
+#
+# The allowlists below cover the 53 false positives of the default rules on the scan of 2026-12-25
+# (gitleaks 8.30.1): made-up values in tests and fixtures. No value is written here. Every entry is
+# for named rules only, and is bound to a path, to the shape of the line, or to both. Paths have no
+# `^` anchor because `gitleaks dir` sees absolute paths.
+
+title = "Podded secret scan"
+
+[extend]
+useDefault = true
+
+# A trade-off, the only wide entry: the low-confidence rule fires on any long string assigned to a
+# name like `key` or `token`, and tests and contract fixtures are full of made-up ones. It is off
+# there, so a secret with no known provider format would pass in those files. The provider-specific
+# rules (Stripe, GitHub, JWT, private keys, age...) stay on everywhere.
+[[allowlists]]
+description = "generic-api-key: made-up values in tests and contract fixtures"
+targetRules = ["generic-api-key"]
+paths = [
+  '''(^|/)test_[^/]+\.py$''',
+  '''\.test\.(ts|tsx|sh)$''',
+  '''_test\.go$''',
+  '''(^|/)contract/(api|workspace)/.+\.json$''',
+]
+
+[[allowlists]]
+description = "generic-api-key: the SHA-256 of the public PGDG signing key"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''(^|/)pod/tools/postgres/Dockerfile$''']
+regexTarget = "line"
+regexes = ['''ARG KEY_SHA256=[0-9a-f]{64}\b''']
+
+# Test-mode keys that are the digits and letters in order, or a few characters then "realvalue".
+[[allowlists]]
+description = "stripe-access-token: made-up test-mode keys in tests and contract fixtures"
+targetRules = ["stripe-access-token"]
+condition = "AND"
+paths = [
+  '''(^|/)test_[^/]+\.py$''',
+  '''\.test\.(ts|tsx)$''',
+  '''_test\.go$''',
+  '''(^|/)contract/api/.+\.json$''',
+]
+regexTarget = "line"
+regexes = [
+  '''sk_test_0123456789(abcdef)?"''',
+  '''sk_test_[0-9A-Za-z]{1,8}realvalue"''',
+]
+
+# The made-up value in the test that masks secrets in recorded commands.
+[[allowlists]]
+description = "the curl command of the masking test"
+targetRules = ["curl-auth-header"]
+condition = "AND"
+paths = ['''(^|/)pod/test_agent_actions\.py$''']
+regexTarget = "line"
+regexes = ['''Bearer (Fake[0-9]){5}"''']
+
+# A signature of at most 24 characters: the shortest real one (HS256) is 43.
+[[allowlists]]
+description = "jwt: the unsigned example of the redaction test"
+targetRules = ["jwt"]
+condition = "AND"
+paths = ['''(^|/)dashboard/lib/server/redact\.test\.ts$''']
+regexTarget = "line"
+regexes = ['''^\s+"eyJ[\w-]+\.eyJ[\w-]+\.[\w-]{1,24}";$''']
+
+# A body of at most 64 characters: the format's header and no key.
+[[allowlists]]
+description = "private-key: an OpenSSH header with no key in it"
+targetRules = ["private-key"]
+condition = "AND"
+paths = ['''(^|/)agent/test_agent\.py$''']
+regexTarget = "match"
+regexes = ['''^-----BEGIN OPENSSH PRIVATE KEY-----\\n"\s+"[A-Za-z0-9+/=]{1,64}\\n-----END OPENSSH PRIVATE KEY-----$''']
+
+# A working key, made for this test only and used nowhere else: the one constant that holds it.
+[[allowlists]]
+description = "age-secret-key: the throwaway identity of the sealed secrets test"
+targetRules = ["age-secret-key"]
+condition = "AND"
+paths = ['''(^|/)agent/test_sealed_secrets\.py$''']
+regexTarget = "line"
+regexes = ['''(?m)^BROWSER_IDENTITY = "AGE-SECRET-KEY-1[0-9A-Z]+"$''']

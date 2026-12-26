@@ -1,0 +1,199 @@
+{{- if and (eq .Values.stack "workspaces") .Values.workspaces.previews.enabled }}
+{{- with .Values.workspaces.previews }}
+{{- /* The tunnel and the router run only once the token exists: `private_ai_agent.py tunnel set-token`
+       writes it and scales both up; an upgrade keeps them up. Without a cluster (helm template) there is
+       no token. The replica counts must match TUNNEL_REPLICAS in agent/private_ai_agent.py. */}}
+{{- $token := lookup "v1" "Secret" .tunnelNamespace "cloudflare-tunnel" }}
+# Workspace mode, previews (#236, docs/specs/previews.md §6.1, §6.7, §6.8). Each preview is made by
+# the agent in the previews namespace, from its role, like a pod. Reviewers reach it only through
+# the client's Cloudflare tunnel: cloudflared opens it from the machine, and our own router sends
+# each hostname to its preview. Nothing here listens on the machine's ports. Policies in lockdown.yaml.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .namespace }}
+  labels:
+    podded.io/previews: "true"
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+# The tunnel's namespace: cloudflared, the router, the token (Secret cloudflare-tunnel, from
+# `tunnel set-token`) and the routes (ConfigMap preview-routes, from the agent). The chart never
+# creates those two, so an upgrade never resets them.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ .tunnelNamespace }}
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+# Below the pods (which have no priority class: 0). When the machine is full, a developer's pod can
+# preempt a preview, and a preview never preempts anything.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: podded-preview
+value: -100
+preemptionPolicy: Never
+globalDefault: false
+description: "Podded previews: below developers' pods, never preempting."
+---
+# What the machine can spare for previews: a preview that does not fit is not started (the agent
+# reports no_capacity). Every preview sets its memory request and limit (the role's memory limit).
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: previews
+  namespace: {{ .namespace }}
+spec:
+  hard:
+    requests.memory: {{ .quota }}
+    limits.memory: {{ .quota }}
+---
+# The connector of the client's Cloudflare tunnel. Its token comes from the Secret, in the
+# environment: never on the command line, where any process could read it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudflared
+  namespace: {{ .tunnelNamespace }}
+spec:
+  replicas: {{ if $token }}2{{ else }}0{{ end }}
+  selector:
+    matchLabels:
+      app: cloudflared
+  template:
+    metadata:
+      labels:
+        app: cloudflared
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532  # the image's nonroot user
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: cloudflared
+          image: {{ $.Values.images.cloudflared }}
+          command: ["cloudflared", "tunnel", "--no-autoupdate", "--metrics", "0.0.0.0:2000", "run"]
+          env:
+            - name: TUNNEL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: cloudflare-tunnel
+                  key: token
+          ports:
+            - name: metrics
+              containerPort: 2000
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: metrics
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+---
+# The router: a Traefik of our own, not k3s's bundled one (which listens on the machine's ports: a
+# preview must not be reachable by sending the right Host to the machine). It reads only the routes
+# the agent writes (hostname -> preview Service), from a file, so it needs no Kubernetes right and
+# gets no token: Traefik's Kubernetes providers read every Secret of the namespaces they watch.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: preview-router
+  namespace: {{ .tunnelNamespace }}
+spec:
+  replicas: {{ if $token }}1{{ else }}0{{ end }}
+  selector:
+    matchLabels:
+      app: preview-router
+  template:
+    metadata:
+      labels:
+        app: preview-router
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: traefik
+          image: {{ $.Values.images.previewRouter }}
+          command: ["traefik"]
+          args:
+            - --entryPoints.web.address=:8000
+            - --entryPoints.ping.address=:8082
+            - --ping.entryPoint=ping
+            - --providers.file.directory=/etc/traefik/routes
+            - --providers.file.watch=true
+            - --global.checkNewVersion=false
+            - --global.sendAnonymousUsage=false
+          ports:
+            - name: web
+              containerPort: 8000
+            - name: ping
+              containerPort: 8082
+          readinessProbe:
+            httpGet:
+              path: /ping
+              port: ping
+            periodSeconds: 10
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: routes
+              mountPath: /etc/traefik/routes
+              readOnly: true
+      volumes:
+        # Written by the agent once a preview has a port; empty until then.
+        - name: routes
+          configMap:
+            name: preview-routes
+            optional: true
+---
+# Inside the cluster only: cloudflared sends every request here.
+apiVersion: v1
+kind: Service
+metadata:
+  name: preview-router
+  namespace: {{ .tunnelNamespace }}
+spec:
+  type: ClusterIP
+  selector:
+    app: preview-router
+  ports:
+    - name: web
+      port: 80
+      targetPort: web
+{{- end }}
+{{- end }}

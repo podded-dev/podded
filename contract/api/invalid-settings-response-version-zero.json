@@ -1,0 +1,4 @@
+{
+  "version": 0,
+  "settings": { "models": { "chat": [{ "alias": "a", "ollama": "a:1" }], "embedding": { "alias": "embed", "ollama": "nomic-embed-text" } }, "groups": [{ "alias": "hr", "models": ["a"] }] }
+}

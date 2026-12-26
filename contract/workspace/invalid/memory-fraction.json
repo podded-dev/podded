@@ -1,0 +1,15 @@
+{
+  "roles": [
+    {
+      "alias": "backend",
+      "repos": [],
+      "tools": [],
+      "egressHosts": [],
+      "mounts": [],
+      "resources": {
+        "memory": "1.5Gi"
+      }
+    }
+  ],
+  "pods": []
+}

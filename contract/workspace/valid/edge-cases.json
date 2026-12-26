@@ -1,0 +1,42 @@
+{
+  "roles": [
+    {
+      "alias": "r.1",
+      "repos": [
+        {
+          "url": "https://git.example.co.uk:8443/team/sub/repo.git/",
+          "access": "read"
+        }
+      ],
+      "tools": [
+        "codex"
+      ],
+      "egressHosts": [
+        "xn--bcher-kva.example",
+        "a-b.c0.io"
+      ],
+      "mounts": [
+        {
+          "path": "/data/a/b_c.d",
+          "access": "read-write"
+        }
+      ],
+      "runtime": "standard",
+      "allowedModels": []
+    }
+  ],
+  "pods": [
+    {
+      "id": "z",
+      "role": "r.1",
+      "owner": "Zoë Ångström-Ñúñez",
+      "developerKeys": [
+        "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABgQDYuwsq9SYYD2ww+WcSnI9wW1q7EBwImnjiwEGx6dKg6xI7IJEmXVkl4v1NPhFMWxiMctoPXzm8k2Jmg7K4kEfVVP5+dczA6L2tHEv9RajJugBO3I21jSUBIZShwK8icQ0MQsH0d4sCa9bMNuY4sAGTsKjvlE8RB9fpoEFYi62XY/I/AdDx89TpU0G3l01FnSwbI9udbSA+QUV+Tg7f2TDOZ4JMe+BAqoh2Sgq9VTWZvgYr8kdSxuM+fM7q746JEbHGxoqgS9epsnOwnpE8iyvzl2AvvOjk4w4MEOqaRJ6mzw6e1U490XRfle7bToZ9B6ZyqbpiaMa59VKf2oe3JZwp5HD69JuYmULjgY1btc69OCALGzrbJNvfjSmcT5Q2PqiO3On5L/46umso82vpUJZNgIJO66VMEDRSWrvp5Goqc7w/l3Y/SCAF8igw+RGCYEa5F0ym8hao9riVL+cOh5leM1RIU53APuKdD0Q12bNg4I+FeOupwqCphDXEowgoNTc= work laptop (2026)",
+        "ecdsa-sha2-nistp256 AAAAE2VjZHNhLXNoYTItbmlzdHAyNTYAAAAIbmlzdHAyNTYAAABBBKmDNOIW1PmYeGFxjEZ6D//AauMfQvsxO37wrHywk4IXVaMGT53Y6cF2E0FUlzxTbhtOyRJG3SqHe5GwS8tJETs=",
+        "sk-ssh-ed25519@openssh.com AAAAGnNrLXNzaC1lZDI1NTE5QG9wZW5zc2guY29tAAAAIKx0qJ3uXZ8pW2bQm9tY4fR7sV1cN6eH0aL5gD3jK8oMAAAABHNzaDo= yubikey"
+      ],
+      "tools": [],
+      "state": "running"
+    }
+  ]
+}

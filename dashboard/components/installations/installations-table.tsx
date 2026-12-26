@@ -1,0 +1,75 @@
+import Link from "next/link";
+
+import { RowActions } from "@/components/installations/row-actions";
+import { StateBadge } from "@/components/installations/state-badge";
+import { formatLastSeen } from "@/lib/installations/format";
+import { getDisplayState } from "@/lib/installation-state";
+import type { InstallationRow } from "@/lib/installations/row";
+
+const formatVersion = (value: number | null) => (value === null ? "–" : `v${value}`);
+
+/** The installations of the organization, in the order given (the page passes newest first). */
+export function InstallationsTable({ rows, now }: { rows: InstallationRow[]; now: Date }) {
+  return (
+    <div className="overflow-x-auto rounded-xl border">
+      <table className="w-full text-left text-sm">
+        <thead className="text-muted-foreground border-b text-xs">
+          <tr>
+            <th scope="col" className="px-4 py-2.5 font-medium">
+              Name
+            </th>
+            <th scope="col" className="px-4 py-2.5 font-medium">
+              State
+            </th>
+            <th scope="col" className="px-4 py-2.5 font-medium">
+              Last seen
+            </th>
+            <th scope="col" className="px-4 py-2.5 font-medium">
+              Applied / saved
+            </th>
+            <th scope="col" className="px-4 py-2.5 font-medium">
+              Agent
+            </th>
+            <th scope="col" className="w-12 px-2 py-2.5">
+              <span className="sr-only">Actions</span>
+            </th>
+          </tr>
+        </thead>
+        <tbody className="divide-y">
+          {rows.map((row) => (
+            <tr key={row.id}>
+              <th scope="row" className="px-4 py-3 font-medium whitespace-nowrap">
+                <Link
+                  href={`/installations/${row.id}`}
+                  className="underline-offset-4 hover:underline focus-visible:underline"
+                >
+                  {row.name}
+                </Link>
+              </th>
+              <td className="px-4 py-3">
+                <StateBadge state={getDisplayState(row, now)} />
+              </td>
+              <td className="text-muted-foreground px-4 py-3 whitespace-nowrap">
+                <time
+                  dateTime={row.last_seen_at ?? undefined}
+                  title={row.last_seen_at ?? undefined}
+                >
+                  {formatLastSeen(row.last_seen_at, now)}
+                </time>
+              </td>
+              <td className="px-4 py-3 whitespace-nowrap tabular-nums">
+                {formatVersion(row.applied_version)} / {formatVersion(row.desired_version)}
+              </td>
+              <td className="text-muted-foreground px-4 py-3 whitespace-nowrap">
+                {row.agent_version ?? "–"}
+              </td>
+              <td className="px-2 py-2 text-right">
+                <RowActions installationId={row.id} name={row.name} />
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

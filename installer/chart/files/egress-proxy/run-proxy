@@ -1,0 +1,27 @@
+#!/bin/sh
+# Runs Squid in the foreground and reconfigures it when the agent changes the role files: a ConfigMap
+# update reaches the mount within about a minute, and Squid only reads its config at start.
+set -eu
+conf=/etc/squid/podded/squid.conf
+roles=/etc/squid/podded-roles
+
+roles_sum() { cat "$roles"/*.conf 2>/dev/null | sha256sum; }
+
+squid -f "$conf" -N &
+pid=$!
+trap 'kill -TERM "$pid" 2>/dev/null; wait "$pid"; exit 0' TERM INT
+last=$(roles_sum)
+while kill -0 "$pid" 2>/dev/null; do
+  sleep 10 &
+  wait $! || true
+  now=$(roles_sum)
+  [ "$now" = "$last" ] && continue
+  # A file Squid cannot parse would stop it on reconfigure: keep the running rules instead.
+  if ! squid -f "$conf" -k parse >/dev/null 2>&1; then
+    echo "egress proxy: the new role files do not parse; keeping the previous rules" >&2
+  elif squid -f "$conf" -k reconfigure; then
+    echo "egress proxy: role files changed, reconfigured" >&2
+  fi
+  last=$now
+done
+wait "$pid"

@@ -1,0 +1,348 @@
+{
+  "version": "2026-11-16",
+  "registry": "ghcr.io/jeremy-marcillaud/ai-setup-vm",
+  "base": {
+    "image": "pod-base",
+    "version": "trixie",
+    "tag": "trixie-ed9e51a7722c",
+    "digest": null
+  },
+  "gitRelay": {
+    "image": "pod-git-relay",
+    "version": "trixie",
+    "tag": "trixie-21f150920eab",
+    "digest": "sha256:e1fdf55964a4797b37335f9dab1dfc0ce70de0799ab97b92b091c3583e9dfbcb"
+  },
+  "previewLogs": {
+    "image": "pod-preview-logs",
+    "version": "trixie",
+    "tag": "trixie-734cb49f4f9e",
+    "digest": "sha256:66bbc2c1af23c8f8e5745fc1fd9b8529fc93de41337c7937b3ba053ed56532f7"
+  },
+  "secretBroker": {
+    "image": "pod-secret-broker",
+    "version": "trixie",
+    "tag": "trixie-e2f577a619a8",
+    "digest": "sha256:850020bfff728c35f3e2c6b587ae119bbdef3e713c841e2b3589de0a4b5ef8f3"
+  },
+  "agentActions": {
+    "image": "pod-agent-actions",
+    "version": "trixie",
+    "tag": "trixie-c160070e0fec",
+    "digest": "sha256:af701a0a4c82da2ce9c05d709514a6379bf77ffd5c6b473c5e22ca36226da3a8"
+  },
+  "mcpRelay": {
+    "image": "pod-mcp-relay",
+    "version": "trixie",
+    "tag": "trixie-37939ca66dd1",
+    "digest": "sha256:1c1f4a2a0416e0e0066d6577ee3b438905f44c1d71f23295e8abb8a284fbb3db"
+  },
+  "mcpServers": [
+    {
+      "name": "linear",
+      "title": "Linear",
+      "url": "https://mcp.linear.app/mcp",
+      "host": "mcp.linear.app",
+      "token": {
+        "label": "Personal API key",
+        "createUrl": "https://linear.app/settings/account/security",
+        "rights": "Give it what your agent should be able to do as you: Read, and Write only if it should create or change issues. Limit it to the teams it needs."
+      },
+      "tools": {
+        "default": "block",
+        "known": [
+          {
+            "name": "list_issues",
+            "suggested": "allow"
+          },
+          {
+            "name": "get_issue",
+            "suggested": "allow"
+          },
+          {
+            "name": "list_my_issues",
+            "suggested": "allow"
+          },
+          {
+            "name": "list_comments",
+            "suggested": "allow"
+          },
+          {
+            "name": "list_cycles",
+            "suggested": "allow"
+          },
+          {
+            "name": "list_documents",
+            "suggested": "allow"
+          },
+          {
+            "name": "get_document",
+            "suggested": "allow"
+          },
+          {
+            "name": "list_issue_labels",
+            "suggested": "allow"
+          },
+          {
+            "name": "list_issue_statuses",
+            "suggested": "allow"
+          },
+          {
+            "name": "get_issue_status",
+            "suggested": "allow"
+          },
+          {
+            "name": "list_projects",
+            "suggested": "allow"
+          },
+          {
+            "name": "get_project",
+            "suggested": "allow"
+          },
+          {
+            "name": "list_project_labels",
+            "suggested": "allow"
+          },
+          {
+            "name": "list_teams",
+            "suggested": "allow"
+          },
+          {
+            "name": "get_team",
+            "suggested": "allow"
+          },
+          {
+            "name": "list_users",
+            "suggested": "allow"
+          },
+          {
+            "name": "get_user",
+            "suggested": "allow"
+          },
+          {
+            "name": "search_documentation",
+            "suggested": "allow"
+          },
+          {
+            "name": "create_issue",
+            "suggested": "allow"
+          },
+          {
+            "name": "update_issue",
+            "suggested": "allow"
+          },
+          {
+            "name": "create_comment",
+            "suggested": "allow"
+          },
+          {
+            "name": "create_issue_label",
+            "suggested": "block"
+          },
+          {
+            "name": "create_project",
+            "suggested": "block"
+          },
+          {
+            "name": "update_project",
+            "suggested": "block"
+          }
+        ]
+      }
+    }
+  ],
+  "tools": [
+    {
+      "alias": "claude-code",
+      "name": "Claude Code",
+      "kind": "agent",
+      "version": "2.1.358",
+      "image": "pod-tool-claude-code",
+      "tag": "2.1.358-79106bcce2b1",
+      "digest": null,
+      "sizeMb": 348,
+      "commands": [
+        "claude"
+      ],
+      "check": "claude --version",
+      "license": "Proprietary (Anthropic)",
+      "licenseUrl": "https://code.claude.com/docs/en/legal-and-compliance",
+      "licenseCheckedOn": "2026-11-16",
+      "licenseVerified": false
+    },
+    {
+      "alias": "claude-code-previous",
+      "name": "Claude Code",
+      "kind": "agent",
+      "version": "2.1.325",
+      "image": "pod-tool-claude-code",
+      "tag": "2.1.325-e9a9ab4686aa",
+      "digest": "sha256:b9092f85fc2df7eb27cde757efc2a0610de9f66f235d4c23d9560de470bcfa11",
+      "sizeMb": 348,
+      "commands": [
+        "claude"
+      ],
+      "check": "claude --version",
+      "license": "Proprietary (Anthropic)",
+      "licenseUrl": "https://code.claude.com/docs/en/legal-and-compliance",
+      "licenseCheckedOn": "2026-11-16",
+      "licenseVerified": false,
+      "previousOf": "claude-code"
+    },
+    {
+      "alias": "codex",
+      "name": "Codex",
+      "kind": "agent",
+      "version": "0.180.0",
+      "image": "pod-tool-codex",
+      "tag": "0.180.0-a01dd9b6ba96",
+      "digest": null,
+      "sizeMb": 403,
+      "commands": [
+        "codex"
+      ],
+      "check": "codex --version",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+      "licenseCheckedOn": "2026-11-16",
+      "licenseVerified": true
+    },
+    {
+      "alias": "codex-previous",
+      "name": "Codex",
+      "kind": "agent",
+      "version": "0.169.0",
+      "image": "pod-tool-codex",
+      "tag": "0.169.0-24409b50e083",
+      "digest": "sha256:ff984c584d4c0617d1ea2f1705d5615056342c03fe5ae54280a6f3e0dd0c446e",
+      "sizeMb": 403,
+      "commands": [
+        "codex"
+      ],
+      "check": "codex --version",
+      "license": "Apache-2.0",
+      "licenseUrl": "https://github.com/openai/codex/blob/main/LICENSE",
+      "licenseCheckedOn": "2026-11-16",
+      "licenseVerified": true,
+      "previousOf": "codex"
+    },
+    {
+      "alias": "opencode",
+      "name": "OpenCode",
+      "kind": "agent",
+      "version": "2.6.7",
+      "image": "pod-tool-opencode",
+      "tag": "2.6.7-926e82040ccd",
+      "digest": null,
+      "sizeMb": 256,
+      "commands": [
+        "opencode"
+      ],
+      "check": "opencode --version",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/anomalyco/opencode/blob/dev/LICENSE",
+      "licenseCheckedOn": "2026-12-11",
+      "licenseVerified": true
+    },
+    {
+      "alias": "opencode-previous",
+      "name": "OpenCode",
+      "kind": "agent",
+      "version": "2.5.1",
+      "image": "pod-tool-opencode",
+      "tag": "2.5.1-d3880bb40074",
+      "digest": "sha256:628cc27ed46a12973eba0e3c51a36d01be35bc08cabca6ea9d2a4cc8d3456be5",
+      "sizeMb": 256,
+      "commands": [
+        "opencode"
+      ],
+      "check": "opencode --version",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/anomalyco/opencode/blob/dev/LICENSE",
+      "licenseCheckedOn": "2026-12-11",
+      "licenseVerified": true,
+      "previousOf": "opencode"
+    },
+    {
+      "alias": "node",
+      "name": "Node.js",
+      "kind": "runtime",
+      "version": "26.13.1",
+      "image": "pod-tool-node",
+      "tag": "26.13.1-c4e668d4dd46",
+      "digest": "sha256:3f544a874e8d101261f355fdb824f1fb28150faafdcdf1c2e4f37dd93716fb6f",
+      "sizeMb": 163,
+      "commands": [
+        "node",
+        "npm",
+        "npx"
+      ],
+      "check": "node --version",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/nodejs/node/blob/main/LICENSE",
+      "licenseCheckedOn": "2026-11-16",
+      "licenseVerified": true
+    },
+    {
+      "alias": "python",
+      "name": "Python",
+      "kind": "runtime",
+      "version": "3.14.10",
+      "image": "pod-tool-python",
+      "tag": "3.14.10-ec840ddda7d4",
+      "digest": "sha256:09330d1cd7c852b96a7914d49b02c0fcdaed58f8b78634709b765e024f54cb43",
+      "sizeMb": 89,
+      "commands": [
+        "python",
+        "python3",
+        "pip",
+        "pip3"
+      ],
+      "check": "python3 --version",
+      "license": "PSF-2.0",
+      "licenseUrl": "https://docs.python.org/3/license.html",
+      "licenseCheckedOn": "2026-11-16",
+      "licenseVerified": true
+    },
+    {
+      "alias": "go",
+      "name": "Go",
+      "kind": "runtime",
+      "version": "1.27.4",
+      "image": "pod-tool-go",
+      "tag": "1.27.4-baade4f30ce1",
+      "digest": "sha256:b188a3d5f051e28011f9b95b2c4fda83591eb492cc4ce4bdf8e04370439d35b8",
+      "sizeMb": 278,
+      "commands": [
+        "go",
+        "gofmt"
+      ],
+      "check": "go version",
+      "license": "BSD-3-Clause",
+      "licenseUrl": "https://go.dev/LICENSE",
+      "licenseCheckedOn": "2026-11-16",
+      "licenseVerified": true
+    },
+    {
+      "alias": "postgres",
+      "name": "PostgreSQL",
+      "kind": "runtime",
+      "version": "15.20",
+      "image": "pod-tool-postgres",
+      "tag": "15.20-f619a84a7056",
+      "digest": "sha256:07571679b9a3efceb195d04f3ddbdfa5dbd6594372b2e9c46992b217d63fce28",
+      "sizeMb": 81,
+      "commands": [
+        "pg",
+        "initdb",
+        "pg_ctl",
+        "psql"
+      ],
+      "check": "psql --version",
+      "license": "PostgreSQL",
+      "licenseUrl": "https://www.postgresql.org/about/licence/",
+      "licenseCheckedOn": "2026-11-22",
+      "licenseVerified": true
+    }
+  ]
+}

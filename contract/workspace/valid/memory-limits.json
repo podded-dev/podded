@@ -1,0 +1,72 @@
+{
+  "roles": [
+    {
+      "alias": "default",
+      "repos": [],
+      "tools": [],
+      "egressHosts": [],
+      "mounts": []
+    },
+    {
+      "alias": "mebibytes",
+      "repos": [],
+      "tools": [],
+      "egressHosts": [],
+      "mounts": [],
+      "resources": {
+        "memory": "2048Mi"
+      }
+    },
+    {
+      "alias": "big",
+      "repos": [],
+      "tools": [],
+      "egressHosts": [],
+      "mounts": [],
+      "resources": {
+        "memory": "16Gi"
+      }
+    },
+    {
+      "alias": "smallest",
+      "repos": [],
+      "tools": [],
+      "egressHosts": [],
+      "mounts": [],
+      "resources": {
+        "memory": "1Gi"
+      }
+    },
+    {
+      "alias": "smallest-in-mi",
+      "repos": [],
+      "tools": [],
+      "egressHosts": [],
+      "mounts": [],
+      "resources": {
+        "memory": "1024Mi"
+      }
+    },
+    {
+      "alias": "largest",
+      "repos": [],
+      "tools": [],
+      "egressHosts": [],
+      "mounts": [],
+      "resources": {
+        "memory": "64Gi"
+      }
+    },
+    {
+      "alias": "largest-in-mi",
+      "repos": [],
+      "tools": [],
+      "egressHosts": [],
+      "mounts": [],
+      "resources": {
+        "memory": "65536Mi"
+      }
+    }
+  ],
+  "pods": []
+}

@@ -1,0 +1,291 @@
+#!/bin/bash
+# The version of a language a project asks for (#356). Linked as node, npm, npx, python, python3, pip,
+# pip3, go and gofmt in /usr/local/lib/podded/shims, first on a session's PATH: each of these commands
+# comes here, and mise (/etc/mise/config.toml) says what the current folder asks for.
+#
+# - `engines.node` in package.json, which mise does not read, counts when no other file names a Node.js
+#   version, as in Railpack. A minimum (`>=18`) that the catalog's version meets asks for nothing more.
+# - Nothing asked for: the catalog's version (the next such command on PATH, /opt/tools/bin). mise only
+#   reads files for this: no download, so it works with the internet blocked.
+# - A version mise has installed: mise runs it.
+# - A version not installed yet: `mise install <tool>@<version>` first, through the egress proxy, if it
+#   was released at least 14 days ago. This is checked here because mise's own rule covers only the
+#   versions it chooses, not one a project names exactly, and a project's mise.toml can switch it off.
+#   When that fails, or mise cannot even fetch the list of versions, the catalog's version runs instead
+#   and this says why on stderr: the hosts the pod's role does not allow, when the proxy refused them. A failed
+#   install of a version is tried again after 10 minutes, not at every command; until then the same
+#   reason is repeated.
+#
+# Nothing but the command itself writes to stdout. mise acts as a shim when it is run under a command's
+# name: /usr/local/lib/podded/mise has it under each of these names, off PATH. Its own fallback to the
+# next command on PATH cannot be used: it would find this script again.
+set -u
+: "${HOME:=/home/dev}"
+export HOME
+
+name=${0##*/}
+case $name in
+  node | npm | npx) tool=node title="Node.js" hosts="nodejs.org" ;;
+  python | python3 | pip | pip3)
+    tool=python title="Python" hosts="mise-versions.jdx.dev github.com release-assets.githubusercontent.com" ;;
+  go | gofmt) tool=go title="Go" hosts="mise-versions.jdx.dev dl.google.com" ;;
+  *) echo "podded: $name is not a command Podded chooses a version of" >&2; exit 127 ;;
+esac
+# `hosts`: what mise lists and downloads the language's versions from, as pod/tests/smoke.py (Node.js)
+# and a filtering proxy (Python, Go) showed. The docs' "Language versions" guide has the same list.
+docs=https://docs.podded.dev/guides/language-versions
+retry_minutes=10
+minimum_age_days=14
+
+python=${PODDED_PYTHON:-/usr/bin/python3}  # the base image's, not the catalog's
+mise=${PODDED_MISE:-/usr/local/bin/mise}
+as_shim=${PODDED_MISE_SHIMS:-/usr/local/lib/podded/mise}/$name
+own=$(dirname "$0")
+mise_shims=${MISE_SHIMS_DIR:-${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/shims}
+failures=${XDG_CACHE_HOME:-$HOME/.cache}/podded/language-versions
+
+say() { printf 'podded: %s\n' "$*" >&2; }
+
+# The catalog's command: the next one of this name on PATH, past this folder and mise's own shims.
+catalog() {
+  local dir IFS=:
+  for dir in $PATH; do
+    [ -n "$dir" ] || continue
+    if [ "$dir" -ef "$own" ] || [ "$dir" -ef "$mise_shims" ]; then continue; fi
+    if [ -f "$dir/$name" ] && [ -x "$dir/$name" ]; then
+      printf '%s\n' "$dir/$name"
+      return 0
+    fi
+  done
+  return 1
+}
+
+# $1: what to say when the pod has no such command.
+run_catalog() {
+  local path
+  if path=$(catalog); then
+    exec "$path" "${@:2}"
+  fi
+  say "$name: $1"
+  exit 127
+}
+
+# A field of the first version asked for: the one its commands run, when a project names several.
+field() { printf '%s\n' "$asked" | sed -n "s/.*\"$1\": *\"\{0,1\}\\([^\",]*\\).*/\\1/p" | head -n 1; }
+
+# The hosts the egress proxy refuses this pod, among those mise downloads this language from.
+refused_hosts() {
+  local host code refused=
+  if [ -z "${HTTPS_PROXY:-${https_proxy:-}}" ]; then return; fi
+  for host in $hosts; do
+    code=$(curl -s -o /dev/null --max-time 5 -w '%{http_connect}' "https://$host/" 2>/dev/null)
+    if [ "$code" = 403 ]; then refused="${refused:+$refused, }$host"; fi
+  done
+  printf '%s' "$refused"
+}
+
+# The language's versions released long enough ago, as mise lists them.
+released() { "$mise" ls-remote --json --minimum-release-age "${minimum_age_days}d" "$tool" 2>/dev/null; }
+
+# Whether $1 was released long enough ago: "yes", "no" (mise leaves it out of the list, or there is no
+# such version), or "unknown" (no list, or a version without its date). The option comes before what a
+# project's mise.toml says.
+old_enough() {
+  local list entry
+  list=$(released | tr -d ' \n')
+  case $list in "" | "[]") echo unknown; return ;; esac
+  entry=$(printf '%s\n' "$list" | tr '{' '\n' | grep -F "\"version\":\"$1\"" | head -n 1)
+  case $entry in
+    "") echo no ;;
+    *'"created_at":"'*) echo yes ;;
+    *) echo unknown ;;
+  esac
+}
+
+# The Node.js version `engines` asks for in the nearest package.json that has it, on three lines: the
+# version to ask mise for (empty when the range names none), the file, and the range itself; then, for
+# a minimum alone, that minimum. Nothing when no file has it, or any version will do. A dependency's own
+# package.json (in node_modules, where npm runs its install scripts) is not the project's.
+engines() {
+  local dir=${PWD%%/node_modules*} files=()
+  while :; do
+    if [ -f "$dir/package.json" ] && grep -q '"engines"' "$dir/package.json"; then files+=("$dir/package.json"); fi
+    [ -n "$dir" ] || break
+    dir=${dir%/*}
+  done
+  [ ${#files[@]} -gt 0 ] || return 0
+  "$python" -I -S - "${files[@]}" <<'PYTHON'
+import json, re, sys
+
+for path in sys.argv[1:]:
+    try:
+        with open(path, encoding="utf-8") as f:
+            wanted = json.load(f)["engines"]["node"]
+    except (OSError, ValueError, KeyError, TypeError):
+        continue
+    if not isinstance(wanted, str) or not wanted.strip():
+        continue
+    wanted = " ".join(wanted.split())
+    # Of several alternatives, the last: the newest, as they are written.
+    last = wanted.split("||")[-1].strip()
+    if last in ("", "*", "x", "latest"):
+        break
+    number = r"v?(\d+(?:\.\d+){0,2})"
+    version = minimum = ""
+    if last.startswith("lts"):
+        version = "lts" if last == "lts/*" else last if re.fullmatch(r"lts(/[a-z]+)?", last) else ""
+    elif at_least := re.search(r">=\s*" + number, last):
+        # Railpack's reading of a range: the major version it starts from.
+        version = at_least[1].split(".")[0]
+        if re.fullmatch(r">=\s*" + number + r"(?:\.[x*])*", last):
+            minimum = at_least[1]
+    elif caret := re.fullmatch(r"\^\s*" + number + r"(?:\.x)*", last):
+        version = caret[1].split(".")[0]
+    elif plain := re.fullmatch(r"[~=]?\s*" + number + r"(?:\.[x*])*", last):
+        version = plain[1]
+    print(version, path, wanted, minimum, sep="\n")
+    break
+PYTHON
+}
+
+# Whether the catalog's version is $1 or newer.
+catalog_meets() {
+  local path have
+  path=$(catalog) && have=$("$path" --version 2>/dev/null) || return 1
+  case $have in v[0-9]*) ;; *) return 1 ;; esac
+  [ "$(printf '%s\n' "$1" "${have#v}" | sort -V | head -n 1)" = "$1" ]
+}
+
+# Where the reason why $1 (`20`, `lts/iron`) could not be installed is kept.
+marker_of() { printf '%s/%s@%s\n' "$failures" "$tool" "${1//\//_}"; }
+
+# Whether installing $1 failed less than $retry_minutes minutes ago.
+failed_recently() { [ -n "$(find "$(marker_of "$1")" -mmin "-$retry_minutes" 2>/dev/null)" ]; }
+
+# The version in mise's warning that it cannot look one up:
+# "... for node: [~/app/.nvmrc] node@20: <why>".
+unresolved_version() { printf '%s\n' "$unresolved" | sed -n "s/.*\] $tool@\([^: ]*\).*/\1/p"; }
+
+# What mise says of this folder (`asked`), or of Node.js $1. A version it cannot look up is only a
+# warning (`unresolved`). `mise ls` asks github.com for Go's versions, and `mise ls-remote`
+# mise-versions.jdx.dev, which a role allows more easily; mise keeps that list, so it is asked again.
+warnings=${TMPDIR:-/tmp}/podded-language-version.$$
+ask() {
+  if [ $# -gt 0 ]; then local -x MISE_NODE_VERSION=$1; fi
+  asked=$("$mise" ls --current --json "$tool" 2>"$warnings") || return 1
+  unresolved=$(grep -m 1 'Failed to resolve tool version' "$warnings")
+  if [ -n "$unresolved" ] && ! failed_recently "$(unresolved_version)" && [ -n "$(released)" ]; then
+    asked=$("$mise" ls --current --json "$tool" 2>"$warnings") || return 1
+    unresolved=$(grep -m 1 'Failed to resolve tool version' "$warnings")
+  fi
+  return 0
+}
+
+if ! ask; then
+  if grep -q 'not trusted' "$warnings"; then
+    rm -f "$warnings"
+    say "only projects under /home choose their versions, so this is the catalog's $name."
+    run_catalog "this pod's role has no $title to run instead." "$@"
+  fi
+  cat "$warnings" >&2
+  rm -f "$warnings"
+  say "mise could not read which $title this folder asks for (above), so this is the catalog's $name."
+  run_catalog "this pod's role has no $title to run instead." "$@"
+fi
+
+# No other file names a Node.js version: `engines`, asked of mise as the version it stands for. Only that
+# question gets MISE_NODE_VERSION: a command started from here may run in another project.
+engines_file=
+if [ "$tool" = node ] && [ -z "$(field version)$unresolved" ]; then
+  { read -r engines_version; read -r engines_file; read -r range; read -r minimum; } < <(engines)
+  if [ -n "$engines_file" ]; then
+    case $engines_file in "$HOME"/*) engines_file="~${engines_file#"$HOME"}" ;; esac
+    if [ -z "$engines_version" ]; then
+      say "\`engines\` in $engines_file asks for Node.js \`$range\`, which names no version to install, so this is the catalog's $name: $docs"
+      run_catalog "this pod's role has no $title to run instead." "$@"
+    fi
+    if [ -n "$minimum" ] && catalog_meets "$minimum"; then
+      run_catalog "" "$@"
+    fi
+    ask "$engines_version"
+  fi
+fi
+rm -f "$warnings"
+
+# Runs the version asked for, once installed. mise does not know what `engines` asks for, so that one's
+# own files are run.
+run_asked() {
+  local marker
+  marker=$(marker_of "${requested:-$(field requested_version)}")
+  if [ -e "$marker" ]; then rm -f "$marker"; fi  # a failed install is over, perhaps by hand since
+  if [ -n "$engines_file" ]; then exec "$(field install_path)/bin/$name" "$@"; fi
+  exec "$as_shim" "$@"
+}
+
+install=yes
+requested=
+version=$(field version)
+case $version:$(field installed) in
+  system:*) run_catalog "this pod's role has no $title, which this folder asks for as \`system\`." "$@" ;;
+  ?*:false)
+    requested=$(field requested_version)
+    source=$(field path)
+    # As mise writes it in its own messages: ~/app/.nvmrc.
+    case $source in "$HOME"/*) source="~${source#"$HOME"}" ;; esac ;;
+  ?*:*) run_asked "$@" ;;
+  *)
+    if [ -z "$unresolved$engines_file" ]; then
+      run_catalog "this pod's role has no $title, and this folder asks for no version of it." "$@"
+    fi
+    # Asked for, but mise could not fetch the list of versions to know which one it is.
+    install=no
+    requested=$(unresolved_version)
+    source=$(printf '%s\n' "$unresolved" | sed -n 's/.*\[\([^]]*\)\].*/\1/p') ;;
+esac
+if [ -n "$engines_file" ]; then requested=$engines_version source=$engines_file; fi
+
+# Asked for, and not installed.
+what="$title${requested:+ $requested}${source:+, which $source asks for,}"
+
+if failed_recently "$requested"; then
+  reason=$(cat "$(marker_of "$requested")")
+else
+  age=""
+  attested=yes
+  if [ "$install" = yes ]; then
+    age=$(old_enough "$version")
+    if [ "$age" = yes ]; then
+      "$mise" install "$tool@$version" 2>&1 | tee "$warnings" >&2
+      if [ "${PIPESTATUS[0]}" = 0 ]; then
+        rm -f "$warnings"
+        run_asked "$@"
+      fi
+      # mise refuses a build whose origin it cannot check: older Python builds have no attestation.
+      if [ "$tool" = python ] && grep -q 'attestations' "$warnings"; then attested=no; fi
+      rm -f "$warnings"
+    fi
+  else
+    printf '%s\n' "$unresolved" >&2
+  fi
+  refused=
+  if [ "$age" != no ]; then refused=$(refused_hosts); fi
+  if [ "$age" = no ]; then
+    reason="$version is not among the versions released at least $minimum_age_days days ago: it is too recent, or does not exist. $docs"
+  elif [ -n "$refused" ]; then
+    reason="this pod's role does not allow $refused. An owner or admin can change the role's allowed hosts in the dashboard: $docs"
+  elif [ "$attested" = no ]; then
+    reason="the build of $version has no attestation of its origin, which Podded requires. Ask for a later patch version, or for the minor version alone. $docs"
+  elif [ "$age" = unknown ]; then
+    reason="mise could not tell when $version was released, and Podded installs only versions at least $minimum_age_days days old: $docs"
+  else
+    reason="mise could not install it (\`mise install\` shows why). What it needs: $docs"
+  fi
+  mkdir -p "$failures" && printf '%s\n' "$reason" > "$(marker_of "$requested")"
+fi
+say "$what is not installed: $reason"
+if path=$(catalog); then
+  say "running the catalog's $name instead ($path)."
+  exec "$path" "$@"
+fi
+say "$name: this pod's role has no $title to run instead."
+exit 127

@@ -1,0 +1,13 @@
+#!/bin/sh
+# Claude Code's otelHeadersHelper (#316, ADR 18), named by its managed settings
+# (/etc/claude-code/managed-settings.json): prints the header that tells the agent actions collector which
+# pod sends its events, the pod's own token, mounted by the agent from a Secret. A file, not a variable, so
+# a session cannot change it. Without a token it prints nothing and fails: Claude Code then sends nothing,
+# rather than events the collector would refuse.
+set -eu
+token=$(cat "${1:-/etc/pod-actions/token}" 2>/dev/null) || { echo "podded-otel-headers: no token" >&2; exit 1; }
+case $token in
+  *[!0-9a-f]* | "") echo "podded-otel-headers: the token is not one" >&2; exit 1 ;;
+esac
+[ ${#token} -eq 64 ] || { echo "podded-otel-headers: the token is not one" >&2; exit 1; }
+printf '{"Authorization": "Bearer %s"}\n' "$token"

@@ -1,0 +1,145 @@
+# Settings for the private AI stack.
+# Everything a client could reasonably change lives here.
+# The release namespace is chosen at install time (install.sh uses "private-ai").
+
+# What this installation runs (install.sh --mode):
+#   chat        the private chat app with its models (Ollama, LiteLLM, Open WebUI, Postgres)
+#   workspaces  developers' pods: no model hosted on the machine and no chat service, only the pods
+#               namespace, the egress proxy, the git relay, the model gateway and their lockdown
+stack: chat
+
+# Workspace mode only.
+workspaces:
+  # Where the pods run, with Pod Security "restricted".
+  namespace: private-ai-pods
+  # The egress proxy (#148, ADR 6): pods reach the internet only through it, each to its role's hosts.
+  egressProxy:
+    namespace: private-ai-egress
+    # What the proxy itself may never connect to, even for an allowlisted name: every private range
+    # (the cluster's pod and service networks, the machine and its local network), shared address
+    # space and link-local addresses (cloud metadata). A role that must reach a host inside the
+    # company's network needs its range taken out of this list.
+    blockedCidrs:
+      - 10.0.0.0/8
+      - 172.16.0.0/12
+      - 192.168.0.0/16
+      - 100.64.0.0/10
+      - 169.254.0.0/16
+  # The model gateway (#186, ADR 11): LiteLLM and its database, in their own namespace with their
+  # own lockdown. Pods reach it; it reaches the client's provider (Together, Fireworks, any
+  # OpenAI-compatible service) with the client's key, which the agent writes into a Secret here.
+  # On by default in workspace mode, like the egress proxy and the git relay: until a client
+  # configures a provider in the dashboard it has no model and answers nothing. Set enabled to
+  # false (helm --set workspaces.gateway.enabled=false) on a machine that should not run it at all.
+  # The namespace must match agent/gateway.py.
+  gateway:
+    enabled: true
+    namespace: private-ai-gateway
+    dbStorage: 5Gi
+  # The git relay (#150, ADR 8): pods reach their role's repositories only through it, and it alone
+  # holds the deploy keys. It may only open SSH (TCP 22), and never to the ranges in
+  # egressProxy.blockedCidrs above. The agent deploys it; the namespace must match agent/git_access.py.
+  gitRelay:
+    namespace: private-ai-git
+  # The secret broker (#299, ADR 17): swaps application secrets' placeholders for their values in
+  # requests to their bound hosts. Only the egress proxy reaches it, and it only opens HTTPS, never to
+  # the ranges in egressProxy.blockedCidrs above. The agent deploys it, with no replica while no value
+  # is applied; the namespace must match agent/secret_broker.py.
+  secretBroker:
+    namespace: private-ai-broker
+  # The agent actions collector (#316, ADR 18): receives each tool call a pod's AI agent reports and
+  # prints it for the machine's audit log. Only the pods reach it, and it reaches nothing. The agent
+  # deploys it; the namespace must match agent/agent_actions.py and pod/base/claude-managed-settings.json.
+  agentActions:
+    namespace: private-ai-actions
+  # The MCP relay (#346, ADR 19): the one MCP server of every pod, which calls the team's services' MCP
+  # servers (the tool catalog's) with the tokens set on the machine. Only the pods reach it, and it only
+  # opens HTTPS, never to the ranges in egressProxy.blockedCidrs above. The agent deploys it; the namespace
+  # must match agent/mcp_relay.py and pod/base/managed-mcp.json.
+  mcpRelay:
+    namespace: private-ai-mcp
+  # Previews (#236, docs/specs/previews.md): a pull request running on this machine for review, made
+  # from a role like a pod, reached by reviewers through the client's Cloudflare tunnel only. The
+  # chart makes the two namespaces, their lockdown, the priority and quota of previews, the tunnel
+  # (cloudflared) and the router that sends each preview's hostname to it; the agent makes each
+  # preview's objects. Until `private_ai_agent.py tunnel set-token` is run, the tunnel and the
+  # router run no replica. Set enabled to false for a machine that should have none of it. The
+  # namespaces must match agent/private_ai_agent.py (TUNNEL_NAMESPACE) and the agent's previews.
+  previews:
+    enabled: true
+    namespace: private-ai-previews
+    tunnelNamespace: private-ai-tunnel
+    # The most memory all previews together may use (requests and limits). install.sh sets it to a
+    # quarter of the machine's memory; this is the fallback for a chart installed by hand.
+    quota: 4Gi
+
+# Container images, pinned to an exact version AND its multi-architecture index digest
+# (works on x86_64 and aarch64). To bump one, see "Bump a version" in installer/README.md.
+images:
+  ollama: ollama/ollama:0.40.15@sha256:0e59999e0e8f9fd4e704bd788a89b7e4cad399367fb1365f8c102ac662288761
+  openWebui: ghcr.io/open-webui/open-webui:v0.13.3@sha256:46b59158e6558eeb980bc828e0f1b30238ad24d82ed84d5e5eda1dab2a082f14
+  litellm: ghcr.io/berriai/litellm-database:v1.108.3@sha256:aecfcc459b5af208f04b8e916c9912cc3001798e013b4874be1831c20e4a2c26
+  postgres: postgres:16.15@sha256:f9a7b9ebf6f56201f949db745e47bc423c0f0f8294bafe991cc10bf74b029657
+  # Workspace mode: the egress proxy. Squid, built and kept up to date by Canonical (Ubuntu 24.04 LTS).
+  egressProxy: ubuntu/squid:6.6-24.04_edge@sha256:8a3baed477e2c282ab8aa5edad442f69873246964f225c5c2ae8364b6610963c
+  # Workspace mode, previews: the Cloudflare tunnel's connector, and our own router (Traefik).
+  cloudflared: cloudflare/cloudflared:2026.11.2@sha256:55c7e3e8d89d5e8d20b75a82f3602cbf98e06db406e73e282073cfdc5a9a3af6
+  previewRouter: traefik:v3.7.20@sha256:8301d6f60957a422f98918aacf2b01482abde3e74ead3719aabdb7c64045fe28
+
+# Network lockdown: block ALL outgoing traffic from the pods, and only allow
+#   chat mode:       chat app -> gateway -> model server (and gateway -> its database)
+#   workspace mode:  name lookups, and per pod the egress proxy, the git relay and the model gateway
+#                    (the agent adds them); incoming traffic is blocked too; the git relay only opens
+#                    SSH connections; the egress proxy, the gateway and the MCP relay only take the
+#                    pods' connections and only open HTTPS ones
+# install.sh turns this off only while it downloads models (chat mode), then back on.
+lockdown:
+  enabled: true
+
+# Model server
+ollama:
+  # Room for the default model and one or two of the bigger ones of the dashboard's library.
+  storage: 60Gi
+  # Name of an existing PVC to keep downloaded models across reinstalls.
+  # install.sh creates "ollama-models" and passes it here. Leave empty to let
+  # the chart create (and later delete) its own volume.
+  existingClaim: ""
+  # Request one NVIDIA GPU for the model server. UNTESTED: needs the NVIDIA
+  # drivers and the Kubernetes GPU device plugin on the node.
+  gpu: false
+
+# Chat app
+openWebui:
+  storage: 5Gi
+  nodePort: 30080
+  # true = login required. The first administrator is created by install.sh
+  # (secret "webui-admin") and signup is closed. false = no login at all.
+  auth: true
+  # Podded's look in the chat app: its name, logo and icons (files of chart/branding/). The chat
+  # app keeps its own credit after the name ("Podded (Open WebUI)"). On for Podded installs; set
+  # enabled to false (helm --set openWebui.branding.enabled=false) for the original look.
+  # Open WebUI's licence has a branding condition tied to the size of a deployment: see
+  # "Chat app branding" in installer/README.md.
+  branding:
+    enabled: true
+    name: Podded
+
+# Gateway
+litellm:
+  # true = also open the gateway on the machine's network (nodePort below).
+  # Keep false: the scripts reach the gateway through a private tunnel instead.
+  expose: false
+  nodePort: 30400
+  dbStorage: 5Gi
+
+# Models. "alias" is the name users and keys see; "ollama" is the model name
+# that gets downloaded. install.sh reads this list to know what to download.
+# Check each model's license before offering it to a client.
+# The default is Qwen 3.5 9B: a download of at most 7.6 GB that needs about 10 GB of RAM and runs on the CPU.
+models:
+  chat:
+    - alias: qwen3.5-9b
+      ollama: qwen3.5:9b
+  embedding:
+    alias: embed
+    ollama: nomic-embed-text

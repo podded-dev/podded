@@ -1,0 +1,155 @@
+---
+title: Model gateway
+description: Run Codex and OpenCode on an open model, with your provider's key kept out of the pods.
+---
+
+The model gateway lets Codex and OpenCode in your pods run on an open model served by a provider you
+pay directly. Pods reach the gateway on your machine, never the provider, and your provider key
+never enters a pod. How it fits together is in [How it works](/how-it-works#model-gateway-adr-11).
+
+Claude Code is not affected: it keeps using each developer's own Claude subscription.
+
+You need an installation in workspace mode with at least one role, and to be an owner or admin of
+the organization.
+
+## 1. Choose a provider
+
+Any service that speaks the OpenAI API works: Together, Fireworks, or another OpenAI-compatible
+provider. You need its **address**, the base URL of its OpenAI-compatible API, such as:
+
+| Provider  | Address                                 |
+| --------- | --------------------------------------- |
+| Together  | `https://api.together.xyz/v1`           |
+| Fireworks | `https://api.fireworks.ai/inference/v1` |
+
+Check the address in your provider's documentation. It must start with `https://` and must not end
+with a slash.
+
+## 2. Choose the models
+
+For each model you give two names:
+
+- **Model name**: the short name your pods see and Codex asks for, such as `qwen3-coder`.
+- **Provider's name for it**: what the provider calls it, copied from its model list, such as
+  `Qwen/Qwen3-Coder-480B-A35B-Instruct` on Together.
+
+Up to 20 models. **The first one is what Codex and OpenCode use** unless a developer asks for another.
+
+Pick coding models **that the provider hosts itself**. Some providers also list "passthrough"
+models, which they forward to another company. If passthrough is turned off for your provider
+account (often the default), those are refused with a message about third-party data sharing
+([Troubleshooting](/troubleshooting#the-provider-answers-with-third-party-data-sharing)). The
+provider's model page says who serves the model.
+
+## 3. Save the gateway
+
+1. Open the installation, then **Model gateway**.
+2. Under **Open model**, enter the **Provider address** and the models, using **Add a model** for
+   each one after the first.
+3. **Review and save**, then **Confirm and save**. Like a role, it is saved as a new version of the
+   installation's settings.
+
+## 4. Save the provider key
+
+The key is entered on the installation's **Keys & access** page, not on the Model gateway page,
+which only shows whether one is saved. Your browser seals it there for your machine: Podded stores it
+but cannot read it.
+
+1. Confirm the **machine key** first, if it is not confirmed yet: compare its fingerprint with what
+   the machine prints (the page shows the command). Keys are sealed to it.
+2. Under **Provider key**, check that the fingerprint shown is the one the machine prints. If this
+   browser sealed a key for this installation before, and the machine key changed since, the page
+   says so and asks you to check it again first.
+3. **Paste a secret API key**: the long secret the provider shows once, when you create a key on its
+   **API keys** page. Not your organization's ID, not a key's ID or name: those are not secrets and
+   the provider answers `invalid_api_key`
+   ([Troubleshooting](/troubleshooting#the-provider-answers-invalid_api_key)).
+4. **Seal and save**. Within a minute the page shows **Saved, in use, tested valid**: the machine
+   opened it, gave it to the gateway, and tried it at the provider, which accepts it. **Refused by the
+   provider** or **Provider unreachable** say what to check
+   ([Troubleshooting](/troubleshooting#refused-by-the-provider-on-the-provider-key)).
+
+The key is sealed together with where it may be sent: the host of the gateway's address. The
+machine gives it to the gateway only while the gateway points there, so changing the address in the
+settings never sends your key to the new host; the page then asks you to enter it again. To change the
+key, seal a new one. **Remove the key** takes it off the gateway at the machine's next poll; it does
+not revoke it at the provider, so if it leaked, revoke it there too.
+
+### Or set the key on the machine
+
+For the strictest setups, set the key on the machine itself instead. It then never passes through a
+browser or Podded, which can neither read it nor replace it, and it wins over a key saved on Keys &
+access. On the machine, as root, with the host of the gateway's provider address:
+
+```sh
+sudo python3 /opt/private-ai/agent/private_ai_agent.py secret set provider_key gateway --destination api.together.xyz
+```
+
+Paste the key when asked: it is not shown, and it is never part of the command, so never in your
+shell's history. Within a minute Keys & access shows **Set on the machine**, with no form: the key is
+changed on the machine only. A key saved there before is not used while it is set; **Remove the key
+saved here** takes off that one only. Running the same command again replaces the machine's.
+`secret list` shows what is set, never the key. `secret remove provider_key gateway` takes it off: at
+the machine's next poll the gateway uses the key saved on Keys & access, if there is one, and
+otherwise has none.
+
+Like a sealed key, it goes only to the host it was set for: if the gateway's address moves to
+another host, the gateway has no key until you set it again for the new one.
+
+## 5. Use it in a pod
+
+Within a minute or so, the agent gives each pod its own key for the gateway and configures Codex
+(and OpenCode, in a pod that has it). Then, in the pod:
+
+```sh
+cd api          # Codex runs inside a git repository
+codex           # the first model of the gateway, or of the role's allowed models
+codex -m <model name>   # another model the role allows
+```
+
+- **Never sign in to OpenAI in Codex.** A signed-in Codex talks to OpenAI directly and bypasses
+  the gateway. If Codex asks for a sign-in, see
+  [Troubleshooting](/troubleshooting#codex-asks-for-an-openai-sign-in).
+- **Restart the pod after renaming a model.** Codex's configuration is copied when the pod starts,
+  so a running pod keeps the old names (**Stop**, then **Start**, on the Pods page).
+- The gateway answers `token_not_found_in_db` until the agent has made the pod's key: wait a minute
+  ([Troubleshooting](/troubleshooting#the-gateway-answers-token_not_found_in_db)).
+
+## Limits per role
+
+When the gateway has models, each role's form has a **Model limits** section. These are limits
+your company sets for its own developers, applied by the gateway to each pod's key, so nothing in
+the pod can lift them:
+
+- **Models this role may use**: tick the models the role's pods may ask for. None ticked means
+  every model the gateway offers. Codex starts on the first model the role allows.
+- **Spend limit per pod, in US dollars**, per day, week or month (rolling windows of 1, 7 and 30
+  days). It limits **each pod** of the role, not the role's pods together.
+
+When a pod reaches its limit, the gateway refuses its requests until the period renews, and the
+installation's overview marks the pod "Spend limit reached". A developer who asks for a model their
+role does not allow gets the gateway's refusal, which names the models they may use. A change of
+limits applies to the pod's next request, with no restart.
+
+## The Cost page
+
+**Cost** shows what your team's work on the open model costs, next to what your Claude seats cost.
+
+- **Open model prices**: for each model, what your provider charges in US dollars per million
+  **Input** and **Output** tokens, from the provider's pricing page. The page multiplies the tokens
+  your gateway measured by these prices, when the page is shown, so a corrected price corrects every
+  past day. A model with no price is named in a warning and left out of the cost, never counted as
+  free.
+- **Your Claude seats**: how many seats you pay for and the price per seat per month.
+- Periods: last 7 days, last 30 days, this month and last month. Days are counted in UTC.
+
+Results are broken down by role, by pod and by model. The two figures are shown side by side and
+are not a saving: the seats cover everything else Claude does for your team.
+
+Usage reaches the dashboard as counts only (requests and tokens per day, pod and model), at most
+every 15 minutes. Never a prompt or a completion.
+
+## Turning it off
+
+**Remove the gateway** on the **Model gateway** page. At the next poll the agent revokes every pod's key and
+removes their Codex and OpenCode configuration. The usage already reported stays on the Cost page.

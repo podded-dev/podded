@@ -1,0 +1,6 @@
+# Codex's MCP servers (#350, ADR 19), installed as /etc/codex/config.toml, root's: the MCP relay, outside the
+# pod, which holds the services' tokens. The helper prints the pod's own token for it, from the file the agent
+# mounts, at each connection. /etc/codex/requirements.toml refuses any other server.
+[mcp_servers.podded]
+url = "http://mcp-relay.private-ai-mcp.svc.cluster.local:8000/mcp"
+http_headers_helper = "/usr/local/bin/podded-mcp-headers"

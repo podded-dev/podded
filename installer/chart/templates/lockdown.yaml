@@ -1,0 +1,777 @@
+{{- if and .Values.lockdown.enabled (eq .Values.stack "chat") }}
+{{- /* Chat mode: the stack's internal traffic, fixed. */}}
+# 1) Block all outgoing traffic by default
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-egress
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+---
+# 2) Allow internal name lookups (DNS)
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+---
+# 3) The chat app may only talk to the gateway
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: webui-to-litellm
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: open-webui
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: litellm
+      ports:
+        - protocol: TCP
+          port: 4000
+---
+# 4) The gateway may only talk to the model server and its database
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: litellm-to-backends
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: litellm
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector:
+            matchLabels:
+              app: ollama
+      ports:
+        - protocol: TCP
+          port: 11434
+    - to:
+        - podSelector:
+            matchLabels:
+              app: litellm-db
+      ports:
+        - protocol: TCP
+          port: 5432
+---
+# 5) The model server only accepts connections from the gateway
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: ollama-only-from-litellm
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: ollama
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: litellm
+      ports:
+        - protocol: TCP
+          port: 11434
+---
+# 6) The gateway's database only accepts connections from the gateway
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: db-only-from-litellm
+  namespace: {{ .Release.Namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: litellm-db
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: litellm
+      ports:
+        - protocol: TCP
+          port: 5432
+{{- end }}
+
+{{- if and .Values.lockdown.enabled (eq .Values.stack "workspaces") }}
+# Workspace mode: deny everything to and from every pod of the pods namespace, except name lookups.
+# What a pod may reach is added per pod by the agent (the egress proxy, which applies the role's
+# egress allowlist), never by loosening these.
+# 1) Block all outgoing traffic by default
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-egress
+  namespace: {{ .Values.workspaces.namespace }}
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+---
+# 2) Block all incoming traffic by default
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  namespace: {{ .Values.workspaces.namespace }}
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+---
+# 3) Allow name lookups (DNS), to the cluster's DNS server only
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  namespace: {{ .Values.workspaces.namespace }}
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+{{- with .Values.workspaces.egressProxy }}
+# The egress proxy's namespace (egress-proxy.yaml): each pod's own policy, written by the agent, lets it
+# reach the proxy. The proxy is the only thing that reaches the internet, and only on port 443.
+---
+# 4) Block everything to and from the proxy's namespace by default
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: {{ .namespace }}
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+# 5) The proxy accepts connections from the pods only
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: proxy-from-pods
+  namespace: {{ .namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: egress-proxy
+  policyTypes: ["Ingress"]
+  ingress:
+    # A pod of the pods namespace, by either label: `podded/pod-id` is what the agent puts on a real
+    # pod (agent/pods.py), `podded.io/pod` what the self-check puts on the pod it makes for itself,
+    # which must stay outside what the agent manages (the agent deletes by its own label). Allowing
+    # only the second is what kept every real pod from reaching the proxy.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $.Values.workspaces.namespace }}
+          podSelector:
+            matchExpressions:
+              - key: podded/pod-id
+                operator: Exists
+      ports:
+        - protocol: TCP
+          port: 3128
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $.Values.workspaces.namespace }}
+          podSelector:
+            matchExpressions:
+              - key: podded.io/pod
+                operator: Exists
+      ports:
+        - protocol: TCP
+          port: 3128
+    {{- if $.Values.workspaces.previews.enabled }}
+    # A preview (#236), by the label the agent gives it, and the self-check's own test preview.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $.Values.workspaces.previews.namespace }}
+          podSelector:
+            matchExpressions:
+              - key: podded/preview-id
+                operator: Exists
+      ports:
+        - protocol: TCP
+          port: 3128
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $.Values.workspaces.previews.namespace }}
+          podSelector:
+            matchExpressions:
+              - key: podded.io/pod
+                operator: Exists
+      ports:
+        - protocol: TCP
+          port: 3128
+    {{- end }}
+---
+# 6) The proxy may look up names and open HTTPS connections, never into the cluster or to metadata
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: proxy-to-internet
+  namespace: {{ .namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: egress-proxy
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              {{- range .blockedCidrs }}
+              - {{ . }}
+              {{- end }}
+      ports:
+        - protocol: TCP
+          port: 443
+{{- end }}
+{{- if .Values.workspaces.gateway.enabled }}
+{{- with .Values.workspaces.gateway }}
+# The model gateway's namespace (gateway.yaml): each pod's own policy, written by the agent, lets it
+# reach the gateway. The gateway is the only thing that reaches the client's provider, and only on
+# port 443; a pod never does.
+---
+# 10) Block everything to and from the gateway's namespace by default
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gateway-default-deny
+  namespace: {{ .namespace }}
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+# 11) The gateway accepts connections from the agent's pods only
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gateway-from-pods
+  namespace: {{ .namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: gateway
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $.Values.workspaces.namespace }}
+          podSelector:
+            matchExpressions:
+              - key: podded/pod-id
+                operator: Exists
+      ports:
+        - protocol: TCP
+          port: 4000
+---
+# 12) The gateway may look up names, reach its database, and open HTTPS connections to the
+#     provider, never into the cluster or to metadata
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gateway-to-provider
+  namespace: {{ .namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: gateway
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app: gateway-db
+      ports:
+        - protocol: TCP
+          port: 5432
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              {{- range $.Values.workspaces.egressProxy.blockedCidrs }}
+              - {{ . }}
+              {{- end }}
+      ports:
+        - protocol: TCP
+          port: 443
+---
+# 13) The gateway's database only accepts connections from the gateway
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: gateway-db-only-from-gateway
+  namespace: {{ .namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: gateway-db
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: gateway
+      ports:
+        - protocol: TCP
+          port: 5432
+{{- end }}
+{{- end }}
+{{- with .Values.workspaces.secretBroker }}
+# The secret broker's namespace (secret-broker.yaml): only the egress proxy reaches it, through a policy
+# the agent writes in the proxy's namespace while the broker runs. Pods never reach it directly. It opens
+# HTTPS to the bound hosts only.
+---
+# 14) Block everything to and from the broker's namespace by default
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: broker-default-deny
+  namespace: {{ .namespace }}
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+# 15) The broker accepts connections from the egress proxy only
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: broker-from-proxy
+  namespace: {{ .namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: secret-broker
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $.Values.workspaces.egressProxy.namespace }}
+          podSelector:
+            matchLabels:
+              app: egress-proxy
+      ports:
+        - protocol: TCP
+          port: 3129
+---
+# 16) The broker may look up names and open HTTPS connections, never into the cluster or to metadata
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: broker-to-hosts
+  namespace: {{ .namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: secret-broker
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              {{- range $.Values.workspaces.egressProxy.blockedCidrs }}
+              - {{ . }}
+              {{- end }}
+      ports:
+        - protocol: TCP
+          port: 443
+{{- end }}
+# The git relay's namespace (git-relay.yaml): each pod's own policy, written by the agent, lets it reach
+# the relay. The relay reaches the repositories' hosts, and only over SSH.
+---
+# 7) Block everything to and from the git relay's namespace by default
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: git-default-deny
+  namespace: {{ .Values.workspaces.gitRelay.namespace }}
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+# 8) The relay accepts connections from the agent's pods only
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: relay-from-pods
+  namespace: {{ .Values.workspaces.gitRelay.namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: git-relay
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.workspaces.namespace }}
+          podSelector:
+            matchExpressions:
+              - key: podded/pod-id
+                operator: Exists
+      ports:
+        - protocol: TCP
+          port: 9419
+    {{- if .Values.workspaces.previews.enabled }}
+    # A preview (#236): the relay serves it its repository, read only (the agent's list).
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .Values.workspaces.previews.namespace }}
+          podSelector:
+            matchExpressions:
+              - key: podded/preview-id
+                operator: Exists
+      ports:
+        - protocol: TCP
+          port: 9419
+    {{- end }}
+---
+# 9) The relay may look up names and open SSH connections, never into the cluster or to metadata
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: relay-to-hosts
+  namespace: {{ .Values.workspaces.gitRelay.namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: git-relay
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              {{- range .Values.workspaces.egressProxy.blockedCidrs }}
+              - {{ . }}
+              {{- end }}
+      ports:
+        - protocol: TCP
+          port: 22
+{{- with .Values.workspaces.agentActions }}
+# The agent actions collector's namespace (agent-actions.yaml): each pod's own policy, written by the agent,
+# lets it send there. The collector opens no connection at all.
+---
+# 10) Block everything to and from the collector's namespace by default
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: actions-default-deny
+  namespace: {{ .namespace }}
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+# 11) The collector accepts connections from the agent's pods only
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: collector-from-pods
+  namespace: {{ .namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: agent-actions
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $.Values.workspaces.namespace }}
+          podSelector:
+            matchExpressions:
+              - key: podded/pod-id
+                operator: Exists
+      ports:
+        - protocol: TCP
+          port: 4318
+{{- end }}
+{{- with .Values.workspaces.mcpRelay }}
+# The MCP relay's namespace (mcp-relay.yaml): each pod's own policy, written by the agent, lets it call there.
+# The relay opens HTTPS to the MCP servers of the tool catalog only (it refuses any other address itself).
+---
+# 12) Block everything to and from the MCP relay's namespace by default
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mcp-default-deny
+  namespace: {{ .namespace }}
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+# 13) The MCP relay accepts connections from the agent's pods only
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mcp-relay-from-pods
+  namespace: {{ .namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: mcp-relay
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ $.Values.workspaces.namespace }}
+          podSelector:
+            matchExpressions:
+              - key: podded/pod-id
+                operator: Exists
+      ports:
+        - protocol: TCP
+          port: 8000
+---
+# 14) The MCP relay may look up names and open HTTPS connections, never into the cluster or to metadata
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: mcp-relay-to-servers
+  namespace: {{ .namespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: mcp-relay
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              {{- range $.Values.workspaces.egressProxy.blockedCidrs }}
+              - {{ . }}
+              {{- end }}
+      ports:
+        - protocol: TCP
+          port: 443
+{{- end }}
+{{- if .Values.workspaces.previews.enabled }}
+{{- with .Values.workspaces.previews }}
+# Previews (#236, docs/specs/previews.md §6.6). Each preview's own policy, written by the agent, lets it
+# reach name lookups, the egress proxy and the git relay, and be reached by the router; nothing else.
+# The pods namespace gains nothing: a preview and a pod never reach each other.
+---
+# 14) Block everything to and from the previews namespace by default
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: previews-default-deny
+  namespace: {{ .namespace }}
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+# 15) Block everything to and from the tunnel's namespace by default
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: tunnel-default-deny
+  namespace: {{ .tunnelNamespace }}
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+# 16) cloudflared may look up names, reach Cloudflare (443, and 7844 over TCP and QUIC), never into
+#     the cluster or to metadata, and send what comes through the tunnel to the router
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cloudflared-out
+  namespace: {{ .tunnelNamespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: cloudflared
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              {{- range $.Values.workspaces.egressProxy.blockedCidrs }}
+              - {{ . }}
+              {{- end }}
+      ports:
+        - protocol: TCP
+          port: 443
+        - protocol: TCP
+          port: 7844
+        - protocol: UDP
+          port: 7844
+    - to:
+        - podSelector:
+            matchLabels:
+              app: preview-router
+      ports:
+        - protocol: TCP
+          port: 8000
+---
+# 17) The router accepts connections from cloudflared only
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: router-from-cloudflared
+  namespace: {{ .tunnelNamespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: preview-router
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app: cloudflared
+      ports:
+        - protocol: TCP
+          port: 8000
+---
+# 18) The router may look up names and reach the previews namespace (each preview's own policy
+#     narrows it to that preview's ports), never the internet
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: router-to-previews
+  namespace: {{ .tunnelNamespace }}
+spec:
+  podSelector:
+    matchLabels:
+      app: preview-router
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: {{ .namespace }}
+{{- end }}
+{{- end }}
+{{- end }}

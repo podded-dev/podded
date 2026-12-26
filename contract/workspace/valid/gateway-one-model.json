@@ -1,0 +1,21 @@
+{
+  "roles": [
+    {
+      "alias": "scratch",
+      "repos": [],
+      "tools": [],
+      "egressHosts": [],
+      "mounts": []
+    }
+  ],
+  "pods": [],
+  "gateway": {
+    "baseUrl": "https://api.fireworks.ai/inference/v1",
+    "models": [
+      {
+        "alias": "qwen3-coder",
+        "model": "accounts/fireworks/models/qwen3-coder-480b"
+      }
+    ]
+  }
+}

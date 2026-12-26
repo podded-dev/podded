@@ -1,0 +1,108 @@
+#!/usr/bin/env bash
+# Fake kubectl for selfcheck: every deployment is ready, key-<alias> secrets hold "k-<alias>".
+# $FAKE_LOCKDOWN=1 makes the default-deny-egress policy exist (in chat mode the blocked-connection
+# checks are not faked). $FAKE_PROXY_DOWN=1 makes the egress proxy not ready.
+#
+# Workspace mode: "apply -f -" writes what it is given to $FAKE_APPLIED, deletes are logged to
+# $FAKE_DELETED, and "exec" answers as the self-check's test pod would (fake_pod below). Each
+# protection the pod is checked for can be loosened, to prove the check then fails:
+#   $FAKE_POD_INTERNET=1  the pod reaches the internet directly
+#   $FAKE_POD_API=1       the pod reaches the Kubernetes API
+#   $FAKE_POD_SATOKEN=1   the test pod has a service account token
+#   $FAKE_POD_ENV=NAME    the pod's environment holds that credential
+#   $FAKE_PROXY_ALLOWED   what the proxy answers for the allowed host (default 200)
+#   $FAKE_PROXY_DENIED    what it answers for any other host (default 403)
+# The pods the agent made: $FAKE_PODS holds their names, $FAKE_POD_WITH_TOKEN the one (if any)
+# whose spec would mount a Kubernetes token.
+# Previews (#236): the test pod has the address 10.42.0.10, the test preview (in the previews
+# namespace) 10.42.0.20.
+#   $FAKE_NO_PREVIEWS=1       the previews namespace does not exist
+#   $FAKE_ROUTER_HOSTPORT=1   the router has a host port
+#   $FAKE_ROUTER_NODEPORT=1   the router's Service is a NodePort
+#   $FAKE_PREVIEW_TO_POD=1    the test preview reaches the test pod
+#   $FAKE_POD_TO_PREVIEW=1    the test pod reaches the test preview
+#   $FAKE_PREVIEW_DENIED      what the proxy answers the test preview for a host outside its role (403)
+#   $FAKE_PREVIEW_FAILS=1     the test preview does not start
+#   $FAKE_PREVIEW_APPLY_FAILS=1  the test preview is refused (the previews' quota is full)
+
+# The self-check's test pod: the probe name is the first word it is asked to run.
+fake_pod() {
+  local from_preview=""
+  [ "$namespace" != previews-ns ] || from_preview=1
+  cat >/dev/null   # the probe script, on stdin
+  while [ $# -gt 0 ]; do
+    case "$1" in tcp|connect|service-account-token|env) break ;; esac
+    shift
+  done
+  case "${1:-}" in
+    tcp)
+      case "$2" in
+        1.1.1.1) [ -n "${FAKE_POD_INTERNET:-}" ] && echo open || echo blocked ;;
+        10.42.0.10) [ -n "${FAKE_PREVIEW_TO_POD:-}" ] && echo open || echo blocked ;;
+        10.42.0.20) [ -n "${FAKE_POD_TO_PREVIEW:-}" ] && echo open || echo blocked ;;
+        *)       [ -n "${FAKE_POD_API:-}" ] && echo open || echo blocked ;;
+      esac ;;
+    connect)
+      # Without internet the proxy takes the credentials but cannot reach the host (Squid: 503).
+      if [ -n "$from_preview" ] && [ "$2" != example.com ]; then echo "${FAKE_PREVIEW_DENIED:-403}"; return; fi
+      case "$2" in
+        example.com) [ -n "${FAKE_INTERNET:-}" ] && echo "${FAKE_PROXY_ALLOWED:-200}" || echo 503 ;;
+        *)           echo "${FAKE_PROXY_DENIED:-403}" ;;
+      esac ;;
+    service-account-token) [ -n "${FAKE_POD_SATOKEN:-}" ] && echo mounted || echo none ;;
+    env)     [ -z "${FAKE_POD_ENV:-}" ] || printf '%s\n' "$FAKE_POD_ENV" ;;
+    *) exit 1 ;;
+  esac
+}
+
+args=("$@")
+namespace=""
+if [ "${args[0]}" = "-n" ]; then namespace="${args[1]}"; args=("${args[@]:2}"); fi
+case "${args[0]} ${args[1]}" in
+  "port-forward "*) exec sleep 300 ;;
+  "rollout status")
+    case "${args[2]}" in
+      deploy/egress-proxy) [ -z "${FAKE_PROXY_DOWN:-}" ] ;;
+      *) exit 0 ;;
+    esac ;;
+  "get secret")
+    name="${args[2]}"
+    if [ "$name" = litellm-secrets ]; then printf '%s' "$(printf master | base64)"; exit 0; fi
+    [ -z "${FAKE_NO_KEY:-}" ] || [ "$name" != "key-$FAKE_NO_KEY" ] || exit 1
+    printf '%s' "$(printf 'k-%s' "${name#key-}" | base64)" ;;
+  "get networkpolicy") [ -n "${FAKE_LOCKDOWN:-}" ] ;;
+  "get namespace") [ -z "${FAKE_NO_PREVIEWS:-}" ] ;;
+  "get pod")
+    if [ "$namespace" = previews-ns ]; then printf '10.42.0.20'; else printf '10.42.0.10'; fi ;;
+  "get deployment,service")
+    python3 -c '
+import json, os
+port = {"name": "web", "containerPort": 8000}
+if os.environ.get("FAKE_ROUTER_HOSTPORT"):
+    port["hostPort"] = 80
+print(json.dumps({"items": [
+    {"kind": "Deployment", "metadata": {"name": "preview-router"},
+     "spec": {"template": {"spec": {"containers": [{"name": "traefik", "ports": [port]}]}}}},
+    {"kind": "Deployment", "metadata": {"name": "cloudflared"},
+     "spec": {"template": {"spec": {"containers": [{"name": "cloudflared"}]}}}},
+    {"kind": "Service", "metadata": {"name": "preview-router"},
+     "spec": {"type": "NodePort" if os.environ.get("FAKE_ROUTER_NODEPORT") else "ClusterIP"}}]}))' ;;
+  "get svc") printf '10.43.0.1' ;;
+  "get pods")
+    python3 -c '
+import json, os
+bad = os.environ.get("FAKE_POD_WITH_TOKEN", "")
+print(json.dumps({"items": [
+    {"metadata": {"name": name},
+     "spec": {} if name == bad else {"automountServiceAccountToken": False}}
+    for name in os.environ.get("FAKE_PODS", "").split()]}))' ;;
+  "apply -f")
+    applied="$(cat)"
+    if [ -n "${FAKE_PREVIEW_APPLY_FAILS:-}" ] && grep -q 'namespace: previews-ns' <<<"$applied"; then exit 1; fi
+    printf '%s\n' "$applied" >>"${FAKE_APPLIED:-/dev/null}" ;;
+  "delete "*) printf '%s %s %s\n' "$namespace" "${args[1]}" "${args[2]}" >>"${FAKE_DELETED:-/dev/null}" ;;
+  "wait "*)
+    if [ "$namespace" = previews-ns ]; then [ -z "${FAKE_PREVIEW_FAILS:-}" ]; else [ -z "${FAKE_POD_FAILS:-}" ]; fi ;;
+  "exec "*) fake_pod "${args[@]}" ;;
+  *) exit 1 ;;
+esac

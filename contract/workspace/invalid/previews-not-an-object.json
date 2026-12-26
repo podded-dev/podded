@@ -1,0 +1,44 @@
+{
+  "roles": [
+    {
+      "alias": "backend",
+      "repos": [
+        {
+          "url": "https://github.com/acme/api.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/worker.git",
+          "access": "write"
+        }
+      ],
+      "tools": [
+        "node",
+        "postgres"
+      ],
+      "egressHosts": [
+        "registry.npmjs.org"
+      ],
+      "mounts": []
+    },
+    {
+      "alias": "web",
+      "repos": [
+        {
+          "url": "https://github.com/acme/web.git",
+          "access": "write"
+        }
+      ],
+      "tools": [
+        "node"
+      ],
+      "egressHosts": [
+        "registry.npmjs.org"
+      ],
+      "mounts": [],
+      "runtime": "gvisor"
+    }
+  ],
+  "pods": [],
+  "previews": []
+}

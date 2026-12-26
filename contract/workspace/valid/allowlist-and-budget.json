@@ -1,0 +1,95 @@
+{
+  "roles": [
+    {
+      "alias": "backend",
+      "repos": [
+        {
+          "url": "https://github.com/acme/api.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/shared-lib",
+          "access": "write"
+        }
+      ],
+      "tools": [
+        "claude-code",
+        "node"
+      ],
+      "egressHosts": [
+        "api.anthropic.com",
+        "platform.claude.com",
+        "registry.npmjs.org",
+        "github.com"
+      ],
+      "mounts": [
+        {
+          "path": "/data/fixtures",
+          "access": "read-only"
+        }
+      ],
+      "runtime": "gvisor",
+      "allowedModels": [
+        "qwen3-coder"
+      ],
+      "budget": {
+        "usd": 25.5,
+        "period": "month"
+      }
+    },
+    {
+      "alias": "data",
+      "repos": [],
+      "tools": [
+        "python"
+      ],
+      "egressHosts": [
+        "pypi.org",
+        "files.pythonhosted.org"
+      ],
+      "mounts": [],
+      "budget": {
+        "usd": 10,
+        "period": "day"
+      }
+    }
+  ],
+  "pods": [
+    {
+      "id": "alice-backend",
+      "role": "backend",
+      "owner": "Alice Martin",
+      "developerKeys": [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGq3b6Zt9g1yC0Qq4bq8cEJ0r2Tz3G7wK1Lw5n9X0aBc alice@laptop",
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIHk2m0b8sQ1tVq3c7Zp4WnR6yL0dE9fJ2aK5uX8iO1Pr"
+      ],
+      "state": "running"
+    },
+    {
+      "id": "bob-data",
+      "role": "data",
+      "owner": "Bob",
+      "developerKeys": [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB7wQ2e9rT4yU6iO8pA1sD3fG5hJ7kL9zX0cV2bN4mQs bob"
+      ],
+      "tools": [
+        "python",
+        "claude-code"
+      ],
+      "state": "stopped"
+    }
+  ],
+  "gateway": {
+    "baseUrl": "https://api.together.xyz/v1",
+    "models": [
+      {
+        "alias": "qwen3-coder",
+        "model": "Qwen/Qwen3-Coder-480B-A35B-Instruct"
+      },
+      {
+        "alias": "llama-70b",
+        "model": "meta-llama/Llama-3.3-70B-Instruct-Turbo"
+      }
+    ]
+  }
+}

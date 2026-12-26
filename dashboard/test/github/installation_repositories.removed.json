@@ -1,0 +1,20 @@
+{
+  "action": "removed",
+  "installation": {
+    "id": 4242,
+    "account": { "login": "Acme", "id": 9000, "type": "Organization" }
+  },
+  "repository_selection": "selected",
+  "repositories_added": [],
+  "repositories_removed": [
+    {
+      "id": 700001,
+      "node_id": "R_kgDOAAAAAQ",
+      "name": "API",
+      "full_name": "Acme/API",
+      "private": true
+    }
+  ],
+  "requester": null,
+  "sender": { "login": "jane-dev", "id": 5551234, "type": "User" }
+}

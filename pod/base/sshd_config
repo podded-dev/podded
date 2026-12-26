@@ -1,0 +1,28 @@
+# sshd running as the developer user (no root, no capabilities): it can only log in as itself.
+# From spike #144 (docs/spikes/workspace-pod/).
+Port 2222
+HostKey /home/dev/.pod/ssh_host_ed25519_key
+PidFile /home/dev/.pod/sshd.pid
+# The host key is in the developer's home (sshd runs as them), so they can read or replace it: it
+# proves the pod to the developer, nothing more.
+# The developer keys come from a ConfigMap the agent writes, not from the home directory the developer controls.
+AuthorizedKeysFile /etc/pod-keys/authorized_keys
+# A ConfigMap mount looks group-writable to sshd (fsGroup), so StrictModes refuses it. The mount is
+# read-only and the container has one user, so StrictModes protects nothing here.
+StrictModes no
+PubkeyAuthentication yes
+PasswordAuthentication no
+KbdInteractiveAuthentication no
+UsePAM no
+PermitRootLogin no
+AllowUsers dev
+# Editors over SSH (VS Code Remote, Orca) need port forwarding to their server on localhost.
+AllowTcpForwarding local
+GatewayPorts no
+X11Forwarding no
+PermitTunnel no
+PermitUserEnvironment no
+# Sessions get none of the container's environment: what they need is given to sshd by the entrypoint
+# (SetEnv), since the egress proxy's URL carries each pod's own credentials (#148).
+Subsystem sftp internal-sftp
+LogLevel INFO

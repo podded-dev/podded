@@ -1,0 +1,156 @@
+# One developer's pod. Everything the agent would generate per pod is labelled podded.io/pod=dev-spike,
+# so it can be deleted with `kubectl delete -l podded.io/pod=dev-spike` (ADR 5 §2).
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: ws-dev-spike
+  namespace: ws-spike
+  labels: {podded.io/pod: dev-spike}
+# No Role or RoleBinding: the account has no permissions, and its token is never mounted.
+automountServiceAccountToken: false
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ws-dev-spike-keys
+  namespace: ws-spike
+  labels: {podded.io/pod: dev-spike}
+data:
+  # Replaced by `kubectl create configmap ... --from-file` in the README with the developer key.
+  authorized_keys: ""
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: ws-dev-spike-home
+  namespace: ws-spike
+  labels: {podded.io/pod: dev-spike}
+spec:
+  accessModes: [ReadWriteOnce]
+  storageClassName: local-path
+  resources:
+    requests: {storage: 10Gi}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: ws-dev-spike
+  namespace: ws-spike
+  labels: {podded.io/pod: dev-spike}
+spec:
+  replicas: 1
+  strategy: {type: Recreate}   # ReadWriteOnce home: never two pods at once
+  selector:
+    matchLabels: {podded.io/pod: dev-spike}
+  template:
+    metadata:
+      labels: {podded.io/pod: dev-spike, app: pod}
+    spec:
+      serviceAccountName: ws-dev-spike
+      automountServiceAccountToken: false
+      enableServiceLinks: false   # no env vars describing other services
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1001
+        runAsGroup: 1001
+        fsGroup: 1001
+        # Without this the kubelet re-chowns and chmods g+rw the whole home at every start (slow with
+        # a large node_modules, and it loosens the sshd host key mode).
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile: {type: RuntimeDefault}
+      initContainers:
+        # Clones the repository on the first start. It is the only container that mounts the read-only
+        # credential; the developer's container never sees it.
+        - name: clone
+          image: podded.local/spike-pod:1
+          imagePullPolicy: Never
+          command: [/bin/sh, /etc/pod-clone/clone.sh]
+          env:
+            - {name: REPO_SSH_URL, value: "git@github.com:OWNER/REPO.git"}
+            - {name: REPO_HTTPS_URL, value: "https://github.com/OWNER/REPO.git"}
+            - {name: HTTPS_PROXY, value: "http://egress-proxy.egress-proxy.svc.cluster.local:8888"}
+            - {name: HOME, value: /tmp}
+          securityContext: &restricted
+            allowPrivilegeEscalation: false
+            capabilities: {drop: [ALL]}
+          volumeMounts:
+            - {name: home, mountPath: /home}
+            - {name: clone-script, mountPath: /etc/pod-clone, readOnly: true}
+            - {name: repo-credential, mountPath: /etc/repo-credential, readOnly: true}
+      containers:
+        - name: pod
+          image: podded.local/spike-pod:1
+          imagePullPolicy: Never
+          ports: [{containerPort: 2222, name: ssh}]
+          env:
+            - {name: HTTPS_PROXY, value: "http://egress-proxy.egress-proxy.svc.cluster.local:8888"}
+            - {name: HTTP_PROXY, value: "http://egress-proxy.egress-proxy.svc.cluster.local:8888"}
+            - {name: NO_PROXY, value: "localhost,127.0.0.1"}
+            - {name: NODE_USE_ENV_PROXY, value: "1"}   # Node's fetch ignores HTTPS_PROXY otherwise
+          securityContext: *restricted
+          resources:
+            requests: {cpu: 250m, memory: 512Mi}
+            limits: {cpu: "3", memory: 4Gi}
+          readinessProbe:
+            tcpSocket: {port: ssh}
+            periodSeconds: 10
+          volumeMounts:
+            - {name: home, mountPath: /home}
+            - {name: keys, mountPath: /etc/pod-keys, readOnly: true}
+      volumes:
+        - name: home
+          persistentVolumeClaim: {claimName: ws-dev-spike-home}
+        - name: keys
+          configMap: {name: ws-dev-spike-keys}
+        - name: clone-script
+          configMap: {name: ws-dev-spike-clone}
+        - name: repo-credential
+          secret: {secretName: ws-dev-spike-repo, optional: true, defaultMode: 0400}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: ws-dev-spike-clone
+  namespace: ws-spike
+  labels: {podded.io/pod: dev-spike}
+data:
+  clone.sh: |
+    set -eu
+    mkdir -p /home/dev && chmod 0755 /home/dev
+    repo=/home/dev/repo
+    cred=/etc/repo-credential
+    trap 'rm -f /tmp/id' EXIT
+    if [ -f "$cred/ssh-privatekey" ]; then
+      # Git over SSH through the proxy: CONNECT to ssh.github.com:443.
+      cp "$cred/ssh-privatekey" /tmp/id && chmod 0600 /tmp/id
+      # GitHub's published host key (`gh api meta`), so the first connection is not trust-on-first-use.
+      echo "github.com ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOMqqnkVzrm0SdG6UOoqKLsabgH5C9okWi0dh2l9GKJl" > /tmp/known_hosts
+      export GIT_SSH_COMMAND="ssh -i /tmp/id -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes -o UserKnownHostsFile=/tmp/known_hosts -o 'ProxyCommand=nc -X connect -x egress-proxy.egress-proxy.svc.cluster.local:8888 ssh.github.com 443'"
+      url="$REPO_SSH_URL"
+    elif [ -f "$cred/token" ]; then
+      # Read-only token over HTTPS. The helper reads the file, so the token is never written into .git/config.
+      git config --global credential.helper "!f() { echo username=x-access-token; echo password=\$(cat $cred/token); }; f"
+      url="$REPO_HTTPS_URL"
+    else
+      echo "no repository credential mounted, skipping clone"; exit 0
+    fi
+    # Clone once and never touch the repository again: after the first start the developer controls
+    # .git/config, and options such as core.fsmonitor or core.sshCommand would run their code here,
+    # next to the credential. See README "Repository".
+    if [ ! -d "$repo/.git" ]; then
+      git clone "$url" "$repo"
+    fi
+---
+# SSH exposure: one NodePort per pod. externalTrafficPolicy Local keeps the client's source IP
+# (NodePort otherwise SNATs it to the node), which the ingress rule below can then filter.
+apiVersion: v1
+kind: Service
+metadata:
+  name: ws-dev-spike-ssh
+  namespace: ws-spike
+  labels: {podded.io/pod: dev-spike}
+spec:
+  type: NodePort
+  externalTrafficPolicy: Local
+  selector: {podded.io/pod: dev-spike}
+  ports: [{name: ssh, port: 2222, targetPort: ssh, nodePort: 32222}]

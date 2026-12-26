@@ -1,0 +1,13 @@
+# git in the pod (ADR 8). The role's repositories go through the git relay, which holds their deploy
+# keys: /etc/pod-git/gitconfig (written by the agent) rewrites each one to ssh://git-relay/<host>/<path>,
+# and git-relay-ssh carries the request to the relay. No credential is ever in the pod.
+[core]
+	sshCommand = /usr/local/bin/git-relay-ssh
+[ssh]
+	variant = simple
+[include]
+	path = /etc/pod-git/gitconfig
+# A preview's /workspace is an emptyDir owned by root, while the checkout and the application run as
+# dev: without this, git refuses it as "dubious ownership" and the pull request is never fetched.
+[safe]
+	directory = /workspace

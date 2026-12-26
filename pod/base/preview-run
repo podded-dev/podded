@@ -1,0 +1,213 @@
+#!/usr/bin/python3
+"""Runs a preview's application: the `app` container, when the entrypoint sees PODDED_MODE=preview
+(docs/specs/previews.md §6.2, §7.3).
+
+Reads the config the checkout step left in $PODDED_RUN_DIR/preview.json, then, in /workspace:
+starts PostgreSQL when asked (`pg start preview --port 5432`, DATABASE_URL), runs each `setup` command
+in order, starts `start`, and polls the healthcheck until it answers 2xx or 3xx. Then it touches
+$PODDED_RUN_DIR/ready (the readiness probe) and stays with the application until it ends.
+
+A failure writes one reason word, and the step for `setup_failed`, to the termination message:
+{"reason": "setup_failed", "step": 2}. Nothing the application prints ever goes there: its output goes
+to this container's output and to the preview's log ($PODDED_LOG), which reviewers read.
+"""
+import http.client
+import json
+import os
+import shutil
+import signal
+import subprocess
+import sys
+import threading
+import time
+from pathlib import Path
+
+WORKSPACE = Path(os.environ.get("PODDED_WORKSPACE", "/workspace"))
+RUN_DIR = Path(os.environ.get("PODDED_RUN_DIR", "/run/podded"))
+LOG = Path(os.environ.get("PODDED_LOG", "/var/log/podded/preview.log"))
+TERMINATION_MESSAGE = Path(os.environ.get("PODDED_TERMINATION_MESSAGE", "/dev/termination-log"))
+# How long `start` has to answer the healthcheck.
+TIMEOUT_SECONDS = int(os.environ.get("PODDED_PREVIEW_TIMEOUT", "300"))
+POLL_SECONDS = 0.5
+# The log is an emptyDir: past this, the output goes on to the container's output only.
+LOG_LIMIT = 64 * 1024 * 1024
+DATABASE_URL = "postgresql://postgres:postgres@127.0.0.1:5432/preview"
+
+
+class Failed(Exception):
+    def __init__(self, reason, step=None):
+        super().__init__(reason)
+        self.message = {"reason": reason, **({"step": step} if step else {})}
+
+
+class Stopped(Exception):
+    """Kubernetes stops the preview (SIGTERM)."""
+
+
+def _stopped(*_):
+    # Only raises: the main thread leaves whatever it waits on (a nested Popen.wait in a handler
+    # deadlocks on Python 3.15's pidfd wait), and main() stops the application.
+    raise Stopped
+
+
+class Log:
+    """Each line to this container's output and to the preview's log file."""
+
+    def __init__(self, path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        self.file = path.open("ab")
+        self.lock = threading.Lock()
+        self.full = False
+
+    def write(self, data):
+        with self.lock:
+            sys.stdout.buffer.write(data)
+            sys.stdout.buffer.flush()
+            if self.full:
+                return
+            if self.file.tell() + len(data) > LOG_LIMIT:
+                self.full = True
+                data = b"preview: the log is over 64 MiB; the rest is in the container's output only\n"
+            self.file.write(data)
+            self.file.flush()
+
+    def say(self, line):
+        self.write(f"preview: {line}\n".encode())
+
+    def follow(self, stream):
+        """Copies a process's output, line by line, until it closes."""
+        def copy():
+            for line in iter(stream.readline, b""):
+                self.write(line)
+        thread = threading.Thread(target=copy, daemon=True)
+        thread.start()
+        return thread
+
+
+def environment(config):
+    """What the commands run with: the container's environment, plus what a pod's SSH session gets
+    (base/entrypoint.sh) and the preview's own variables."""
+    home = os.environ.get("HOME", "/home/dev")
+    path = os.environ.get("PATH", "/usr/local/bin:/usr/bin:/bin").split(":")
+    # As in a pod, the language versions' shims (#356) come first. They run the catalog's versions here:
+    # mise trusts projects under /home only, and the checkout is in /workspace.
+    first = ["/usr/local/lib/podded/shims", "/opt/tools/bin", f"{home}/.local/bin"]
+    last = f"{home}/.local/share/mise/shims"
+    path = first + [p for p in path if p not in (*first, last)] + [last]
+    env = {**os.environ, "HOME": home, "PATH": ":".join(path), "DISABLE_AUTOUPDATER": "1",
+           "OPENCODE_DISABLE_AUTOUPDATE": "1", "MISE_AUTO_INSTALL": "false",
+           "GOTOOLCHAIN": "local", "NPM_CONFIG_PREFIX": f"{home}/.local",
+           "PORT": str(config["port"]), "PODDED_PREVIEW": "1"}
+    if config["postgres"]:
+        env["DATABASE_URL"] = DATABASE_URL
+    return env
+
+
+def start_postgres(log, env):
+    pg = shutil.which("pg", path=env["PATH"])
+    if pg is None:
+        log.say("podded.yaml asks for PostgreSQL, but this preview's role has no `postgres` tool")
+        raise Failed("tool_missing")
+    log.say("starting PostgreSQL (pg start preview --port 5432)")
+    result = subprocess.run([pg, "start", "preview", "--port", "5432"], cwd=WORKSPACE, stdin=subprocess.DEVNULL,
+                            stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            env={**env, "POSTGRES_PASSWORD": "postgres", "POSTGRES_DB": "preview"})
+    log.write(result.stdout)
+    if result.returncode != 0:
+        log.say("PostgreSQL did not start")
+        raise Failed("unknown")
+
+
+def run_setup(log, env, commands):
+    for step, command in enumerate(commands, 1):
+        log.say(f"setup {step}/{len(commands)}: {command}")
+        process = subprocess.Popen(["bash", "-c", command], cwd=WORKSPACE, env=env, stdin=subprocess.DEVNULL,
+                                   stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+        log.follow(process.stdout).join()
+        if process.wait() != 0:
+            log.say(f"setup {step} failed (exit status {process.returncode})")
+            raise Failed("setup_failed", step)
+
+
+def probe(port, path):
+    """The healthcheck's HTTP status, or None while nothing answers. Straight to the app, never through
+    the egress proxy, and redirects are not followed: a 3xx is an answer."""
+    connection = http.client.HTTPConnection("127.0.0.1", port, timeout=5)
+    try:
+        connection.request("GET", path)
+        return connection.getresponse().status
+    except (OSError, http.client.HTTPException):
+        return None
+    finally:
+        connection.close()
+
+
+def wait_healthy(log, app, config):
+    deadline = time.monotonic() + TIMEOUT_SECONDS
+    answered = None
+    while time.monotonic() < deadline:
+        if app.poll() is not None:
+            log.say(f"`start` ended (exit status {app.returncode}) before the application was ready")
+            raise Failed("start_failed")
+        status = probe(config["port"], config["healthcheck"])
+        if status is not None and 200 <= status < 400:
+            return
+        answered = status or answered
+        time.sleep(POLL_SECONDS)
+    if answered is None:
+        log.say(f"nothing listened on port {config['port']} within {TIMEOUT_SECONDS} seconds")
+        raise Failed("start_failed")
+    log.say(f"{config['healthcheck']} answered {answered}, not 2xx or 3xx, for {TIMEOUT_SECONDS} seconds")
+    raise Failed("healthcheck_failed")
+
+
+def stop(app):
+    """The application's whole process group: TERM, then KILL if it lingers."""
+    if app is None or app.poll() is not None:
+        return
+    try:
+        os.killpg(app.pid, signal.SIGTERM)
+        app.wait(timeout=10)
+    except subprocess.TimeoutExpired:
+        os.killpg(app.pid, signal.SIGKILL)
+    except ProcessLookupError:
+        pass
+
+
+def main():
+    ready = RUN_DIR / "ready"
+    ready.unlink(missing_ok=True)
+    log = Log(LOG)
+    config = json.loads((RUN_DIR / "preview.json").read_text())
+    env = environment(config)
+    app = None
+    signal.signal(signal.SIGTERM, _stopped)
+    try:
+        if config["postgres"]:
+            start_postgres(log, env)
+        run_setup(log, env, config["setup"])
+        log.say(f"start: {config['start']}")
+        app = subprocess.Popen(["bash", "-c", config["start"]], cwd=WORKSPACE, env=env, stdin=subprocess.DEVNULL,
+                               stdout=subprocess.PIPE, stderr=subprocess.STDOUT, start_new_session=True)
+        output = log.follow(app.stdout)
+        wait_healthy(log, app, config)
+        ready.touch()
+        log.say(f"ready: {config['healthcheck']} answers on port {config['port']}")
+        app.wait()
+        ready.unlink(missing_ok=True)
+        output.join(timeout=5)
+        log.say(f"the application ended (exit status {app.returncode})")
+        raise Failed("start_failed")
+    except Stopped:
+        # The application goes with the preview, and nothing is reported.
+        signal.signal(signal.SIGTERM, signal.SIG_IGN)
+        stop(app)
+        return 0
+    except Failed as failure:
+        stop(app)
+        TERMINATION_MESSAGE.write_text(json.dumps(failure.message))
+        return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

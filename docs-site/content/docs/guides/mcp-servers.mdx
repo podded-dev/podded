@@ -1,0 +1,161 @@
+---
+title: MCP servers
+description: Let the agents in your pods use Linear through MCP, each as its own developer, without a pod ever holding a key.
+---
+
+AI coding agents reach your team's tools through MCP servers. In a pod, an MCP server set up the usual
+way holds its key in the pod, where the agent can read it. With Podded the key stays out: the **MCP
+relay** on your machine holds it and makes the calls, and each pod's calls are made with **its own
+developer's key**, so the service shows the real person, with their own rights. Two pods of one role
+use two people's keys. How it fits together is in
+[ADR 19](https://github.com/podded-dev/podded/blob/main/docs/adr/0019-mcp-relay.md),
+[ADR 20](https://github.com/podded-dev/podded/blob/main/docs/adr/0020-each-developers-own-mcp-token.md) and
+[ADR 21](https://github.com/podded-dev/podded/blob/main/docs/adr/0021-mcp-tool-rules.md).
+
+Today the catalog has one MCP server, **Linear**. It works with **Claude Code**, **Codex** and
+**OpenCode**.
+
+## Give a role its MCP servers
+
+An owner or admin ticks them on the installation's **Roles** page, under **MCP servers**, and saves.
+There is no key to enter there: a role says which services its pods use, and which of their tools.
+
+## Allow or block each tool
+
+An agent can be talked into things by what it reads: an issue, a README, a web page. So you decide,
+per role, which tools of a service its agents may use at all. Under each ticked service the Roles
+page lists the tools Podded knows, each **Allowed** or **Blocked**, and one setting for **every
+other tool**, among them the ones the service adds later.
+
+- **A blocked tool is not shown to the agent**, and a call to it is refused by the MCP relay before
+  anything reaches the service. The agent is told the tool is blocked for its role.
+- **Ticking a service starts from suggested settings.** For Linear: reading, creating and updating
+  issues and commenting are allowed; changing labels and projects is blocked; every other tool is
+  blocked, deleting among them. Change any of them before saving.
+- **A tool Podded does not list** is named by hand, as the service names it (`delete_issue`).
+- **Every other tool: Blocked** is the safe choice: a tool the service adds next month does nothing
+  until you allow it. With **Allowed**, it works at once.
+- Like any change to a role, it is a new settings version, shown for review before it is saved and
+  kept in the history.
+
+**The rules only narrow what the developer's own key allows, never widen it.** An allowed tool
+still runs with that developer's rights, and the service refuses what their key may not do.
+
+A changed rule applies within about a minute of the machine's next poll, with no restart of a pod.
+A call to a tool you just blocked is refused from then on; the list of tools an agent sees is read
+when its session starts, so it changes at its next session.
+
+A role that had a service before this existed has no rule yet: every tool is allowed until you edit
+it. The page says so and offers the suggested settings.
+
+What the rules do not do: they go by a tool's name, not by what a call says (an allowed
+`update_issue` may update any issue the key can), and they do not ask anyone for approval.
+
+## Connect a developer
+
+1. On the **Keys & access** page, under **MCP connections**, find the developer's pod and choose
+   **Make a connect link**. The machine key must be confirmed first, as for every sealed key.
+2. Send the link to that developer, and to nobody else. It is shown once, works once, and expires
+   after 24 hours. Making another link for the same pod ends the one before.
+3. The developer opens it. The page needs no account. It asks for their own key for each of the
+   role's services, says where to make one and which rights to give it, and seals it in their
+   browser before it is sent.
+4. Within about a minute the machine gives the key to the MCP relay, for that pod only. The page
+   shows **Connected**, and since when.
+
+### What the developer gives
+
+Their own **personal key** for the service, such as a Linear personal API key. The agent in their
+pod then acts in the service as them: give the key only the rights the agent should have (for
+Linear: read, and write only if it should create or change issues, limited to the teams it needs).
+
+### What Podded sees
+
+The developer's browser encrypts the key for your machine before anything is sent, together with
+the pod and the service's host it is for. Podded's dashboard stores that ciphertext and what it
+shows (the pod, the service, when), and cannot open it. Only your machine can, and it gives the key
+to the MCP relay only: never to a pod, a log or a report. The machine sends it to the service's own
+host and nowhere else, and for that pod only.
+
+### The page itself
+
+As with any password manager's web version, the connect page runs code the dashboard serves: whoever
+controlled the dashboard while a developer typed a key could serve a page that reads it first. The
+page shows the fingerprint of the machine key it seals to; you see the same one on the Keys &
+access page, and the machine prints it (`machine-key`), if a developer wants to compare. If you do
+not accept this, set the key on the machine instead (below): it then never passes through a browser.
+
+## In the pod
+
+Claude Code, Codex and OpenCode each have one MCP server, `podded`, and load no other. A service's
+tools carry its name: `linear__list_issues`, `linear__create_issue`. Start a new session after
+connecting. A tool the role blocks is not in the list.
+
+All three are **locked onto the relay**: the server is set in a file only root can change, with each
+agent's own rule that refuses any other.
+
+| Agent       | Where it is set                                             | A server you add yourself                                 |
+| ----------- | ----------------------------------------------------------- | --------------------------------------------------------- |
+| Claude Code | `/etc/claude-code/managed-mcp.json`                         | Not loaded; `claude mcp add` is refused                   |
+| Codex       | `/etc/codex/config.toml` and `/etc/codex/requirements.toml` | Disabled: `codex mcp list` shows "disabled: requirements" |
+| OpenCode    | `/etc/opencode/opencode.json`                               | Not loaded, whichever configuration names it              |
+
+- **Codex** asks you before it calls an MCP tool. `codex exec` refuses the call unless you lift its
+  approval policy for that run.
+- **Codex in a pod has neither its plugins nor its apps (ChatGPT connectors)**: each can bring MCP
+  servers of its own, which the lock could not hold otherwise. You can still switch `podded` off for
+  yourself in your Codex configuration.
+- **OpenCode** reaches MCP tools through its Code Mode: the model calls
+  `tools.podded.linear__list_issues(...)` in a script, so you will not see them in its list of tools.
+- The lock is each agent's own, on what its configuration and commands add. A program you run
+  yourself in the pod is not bound by it: another MCP client, or a call to OpenCode's own
+  experimental API that adds a server to a running session. None of them has a key to a service,
+  which only the relay holds.
+
+A pod whose developer has not connected a service yet sees one tool for it,
+`linear__connect_account`, which says to ask an administrator for a connect link. Nothing reaches
+the service until then: a pod is never called for with someone else's key.
+
+## Replace or remove a key
+
+- **Replace**: make a new link for the pod; the developer pastes the new key. Leaving a service
+  empty on the page keeps the key it has.
+- **Remove**: on the Keys & access page, **Remove** next to the service. The machine takes it off
+  at its next poll.
+- **Delete the pod**: its keys are removed with it. A pod made later with the same id starts with
+  none.
+- Removing a key from Podded does not revoke it at the service: if it leaked, its owner revokes it
+  there.
+- **A changed machine key**: keys sealed to the old one cannot be opened. Each developer connects
+  again through a new link.
+
+## Or set the key on the machine
+
+For one pod, as root on the machine. The key never passes through a browser or Podded, and wins over
+one given through a link:
+
+```sh
+sudo python3 /opt/private-ai/agent/private_ai_agent.py secret set mcp_token linear --pod alice-backend --destination mcp.linear.app
+```
+
+It reads the key without showing it. The page then shows "Set on the machine".
+`secret remove mcp_token linear --pod alice-backend` takes it off.
+
+## What is recorded
+
+Each call an agent makes to a service's tool is a record in the
+[machine's audit log](/how-it-works/security-model#an-ai-coding-agent-holding-a-developers-mcp-token):
+its time, pod, service, tool, and whether it was allowed, blocked by the role's rule, made without a
+key, or failed, with the service's HTTP status. Never what the call said or what the service
+answered. The Overview page shows, per pod, how many calls over the last 7 days, how many of them
+were blocked, and the last one. An administrator exports the records on the machine, with the
+command the Overview page gives.
+
+## Not supported yet
+
+- **Rules on what a call says**, such as one team only, and **asking an admin** before a call. A
+  tool is allowed or blocked as a whole.
+- **Logging in with the service** instead of pasting a key.
+- **A shared key** for a whole role or installation: each developer gives their own.
+- **Your own MCP servers.** Claude Code, Codex and OpenCode in a pod load only `podded`; a service is
+  added to Podded's catalog.

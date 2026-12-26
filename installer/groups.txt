@@ -1,0 +1,6 @@
+# alias   models allowed for that key (comma-separated, no spaces)
+# No secrets in this file: it only describes who may use what.
+hr        qwen3.5-9b,embed
+it        qwen3.5-9b,embed
+# the key used by the chat app (Open WebUI) itself
+webui     qwen3.5-9b,embed

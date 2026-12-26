@@ -1,0 +1,27 @@
+{{- if eq .Values.stack "chat" -}}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: litellm-config
+  namespace: {{ .Release.Namespace }}
+data:
+  config.yaml: |
+    model_list:
+    {{- range .Values.models.chat }}
+      - model_name: {{ .alias }}
+        litellm_params:
+          model: ollama_chat/{{ .ollama }}
+          api_base: http://ollama:11434
+          # Qwen 3.x models reason by default, which makes every answer slow.
+          think: false
+    {{- end }}
+      - model_name: {{ .Values.models.embedding.alias }}
+        litellm_params:
+          model: ollama/{{ .Values.models.embedding.ollama }}
+          api_base: http://ollama:11434
+    litellm_settings:
+      telemetry: False
+    general_settings:
+      master_key: os.environ/LITELLM_MASTER_KEY
+      database_url: os.environ/DATABASE_URL
+{{- end }}

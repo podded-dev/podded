@@ -1,0 +1,59 @@
+{
+  "applied_version": 4,
+  "state": "ok",
+  "error": null,
+  "agent_version": "0.1.0",
+  "chart_version": "0.1.0",
+  "selfcheck": {
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0,
+    "lockdown_enabled": true,
+    "checks": []
+  },
+  "mode": "workspaces",
+  "hardware": {
+    "ram_mb": 16384,
+    "disk_free_mb": 120000,
+    "cpu_cores": 8,
+    "gpu_count": 0,
+    "gpu_memory_mb": 0
+  },
+  "pods": [
+    {
+      "id": "alice-backend",
+      "state": "creating",
+      "reason": null,
+      "ssh": null
+    },
+    {
+      "id": "bob-data",
+      "state": "stopped",
+      "reason": null,
+      "ssh": {
+        "host": "192.168.1.20",
+        "port": 30101,
+        "fingerprint": "SHA256:M5ofN+qCDyFKFsZQ3eEHOzJbd1z0UZTOvp3VG3aJ1ZE"
+      }
+    }
+  ],
+  "repos": [
+    {
+      "url": "https://github.com/acme/api.git",
+      "key_present": true
+    },
+    {
+      "url": "https://github.com/acme/shared-lib",
+      "key_present": false
+    }
+  ],
+  "blocked": [
+    {
+      "pod": "Alice_Backend",
+      "host": "crates.io",
+      "count": 3,
+      "first": "2026-12-19T08:00:00Z",
+      "last": "2026-12-20T09:30:00Z"
+    }
+  ]
+}

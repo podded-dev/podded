@@ -1,0 +1,510 @@
+---
+title: Security model
+description: What Podded assumes, what it protects against and what it does not, and how to report a vulnerability.
+---
+
+This page is for the security team reviewing Podded. Each protection names the mechanism that
+enforces it and links to the code or the decision (ADR) behind it. Where Podded does not protect
+you, it says so. A statement here that the product does not back is a bug: please
+[report it](#reporting-a-vulnerability).
+
+The links point to Podded's source repository, which is open source under the AGPL-3.0.
+
+**How this is tested.** Each mechanism has unit tests, and the self-checks probe the lockdown on
+every install (see [below](#pods-reaching-the-machine-the-cluster-or-each-other)). An automated test
+that starts a real pod, as the agent makes it, and proves it reaches only its allowlist does not
+exist yet.
+
+"The agent" on this page is Podded's agent, the small process on the machine that applies the
+dashboard's settings. The AI coding agents (Claude Code, Codex, OpenCode) are named as such.
+
+## What Podded assumes
+
+- **The model cannot be trusted, whoever provides it.** Claude, an open model behind your model
+  gateway, or any other: nothing in Podded relies on what a model says or asks for.
+- **The AI coding agent may be manipulated.** A README, an issue, a pull request comment or a web
+  page can carry instructions written for it (prompt injection). Podded assumes an AI coding agent in
+  a pod may follow them, and try anything the pod lets it do.
+- **So the boundary is the pod, not the AI coding agent.** A manipulated AI coding agent can do what
+  the pod's role allows, and no more: read the role's repositories and push to those marked `write`,
+  reach the role's allowed hosts, and spend on the model gateway up to the role's budget. Nothing
+  relies on the AI coding agent's own sandbox. Choose each role with that in mind.
+- **The developer is trusted with their own pod.** They can read everything in it, including the
+  pod's own tokens and its key for the model gateway, which only let them act as that pod.
+- **Your organization's owners and admins are trusted.** They define the roles, the allowed hosts and
+  the SSH keys of every pod, their own included.
+- **The machine and whoever administers it are trusted.** Podded runs on your server; see
+  [root on the machine](#root-on-the-machine).
+
+## What Podded protects against
+
+### An AI coding agent reaching hosts outside its role's allowlist
+
+- Everything to and from the pods' namespace is denied by default
+  ([`lockdown.yaml`](https://github.com/podded-dev/podded/blob/main/installer/chart/templates/lockdown.yaml)).
+  Each pod's own network policy then allows exactly: name lookups (DNS), the egress proxy, the git
+  relay, and the model gateway when there is one
+  ([`private_ai_agent.py`](https://github.com/podded-dev/podded/blob/main/agent/private_ai_agent.py),
+  [`pods.py`](https://github.com/podded-dev/podded/blob/main/agent/pods.py)).
+- No setting in the dashboard changes that default. The installer's `--no-lockdown` option, meant
+  for testing, leaves out the chart's policies: the pods' default deny, and the limits on what the
+  egress proxy, the git relay and the gateway may reach. Only each pod's own policy remains. Never use
+  it on a machine with real code; the self-check results the machine reports say whether the
+  lockdown is on
+  ([`install.sh`](https://github.com/podded-dev/podded/blob/main/installer/install.sh)).
+- The **egress proxy** (Squid) is the only way to the internet. It opens HTTPS (`CONNECT` to port 443) and refuses plain HTTP and other ports
+  ([ADR 6](https://github.com/podded-dev/podded/blob/main/docs/adr/0006-egress-proxy.md),
+  [`squid.conf`](https://github.com/podded-dev/podded/blob/main/installer/chart/files/egress-proxy/squid.conf)).
+  It allows only the exact hostnames of the pod's role, never looks a name up from an IP address, and
+  a role's hosts cannot be IP addresses or wildcards
+  ([`private_ai_agent.py`](https://github.com/podded-dev/podded/blob/main/agent/private_ai_agent.py),
+  `_role_file`).
+- A pod proves who it is with its own token, not its IP address. The token is derived on the machine
+  from the pod's id; the proxy holds only its hash, and refuses one pod's token under another pod's
+  name
+  ([`check-pod-token`](https://github.com/podded-dev/podded/blob/main/installer/chart/files/egress-proxy/check-pod-token)).
+- The proxy itself never connects to a private network (the cluster, the machine, its local network)
+  or to a link-local (cloud metadata) address
+  ([`lockdown.yaml`](https://github.com/podded-dev/podded/blob/main/installer/chart/templates/lockdown.yaml)).
+  The ranges are in the chart's values, and a machine whose roles need a host inside your network
+  has that range taken out
+  ([`values.yaml`](https://github.com/podded-dev/podded/blob/main/installer/chart/values.yaml),
+  `blockedCidrs`).
+- A host a pod was refused is never allowed by the machine. The agent reports it, and the Roles page
+  lists it under its role, with which pods asked, how often and when last; an owner or admin allows it
+  for the role through the usual review (a new settings version), or dismisses it. An AI coding agent
+  can ask for an attacker's host on purpose, so check why before allowing one
+  ([`blocked_hosts.py`](https://github.com/podded-dev/podded/blob/main/agent/blocked_hosts.py)).
+
+### An AI coding agent holding a repository's deploy key
+
+- Each repository has a **deploy key**. The agent makes it on the machine (`ssh-keygen`), so its
+  private half exists nowhere else; an administrator can bring an existing key instead, with
+  `git-key add`. Either way it is kept in the git relay's own namespace: never in the dashboard,
+  never in a pod, not even for one command
+  ([ADR 8](https://github.com/podded-dev/podded/blob/main/docs/adr/0008-git-relay.md),
+  [`git_access.py`](https://github.com/podded-dev/podded/blob/main/agent/git_access.py)).
+  Only the public half of a key the agent made leaves the machine, for you to register on the
+  repository's host.
+- The **git relay** checks each request: the pod's own token, that the repository belongs to the
+  pod's role, and that a push is allowed (`write`). Then it talks to the host itself, with a fixed
+  `ssh` command: nothing of the developer's git configuration runs next to a key
+  ([`relay.py`](https://github.com/podded-dev/podded/blob/main/pod/git-relay/relay.py)).
+- The pod's token for the relay reaches nothing outside the machine and opens only its own role's
+  repositories. It is refused about a minute after the pod is deleted; a pod created again with the
+  same id gets the same token back
+  ([ADR 8](https://github.com/podded-dev/podded/blob/main/docs/adr/0008-git-relay.md)).
+- There is one deploy key per repository, shared by every role that lists it. If any role has the
+  repository as `write`, its key needs write access, and the relay alone keeps the `read` roles from
+  pushing. Podded does not check whether the host gave a key write access.
+
+### An AI coding agent holding the provider's key
+
+- On the machine, only the model gateway (LiteLLM, in its own namespace) holds your **provider key**.
+  It is never in a pod, a log or a status report
+  ([ADR 11](https://github.com/podded-dev/podded/blob/main/docs/adr/0011-model-gateway.md)).
+  The dashboard stores it sealed for the machine, and cannot open it: see
+  [the provider key in the dashboard](#the-provider-key-in-the-dashboard). Or it is set on the
+  machine, and the dashboard never has it at all.
+- Each pod gets its own **virtual key** instead, derived on the machine from the pod's id. It works
+  only against the gateway, only for the models its role allows, is counted against its pod, and is
+  revoked with the pod; a pod created again with the same id gets the same key back
+  ([`gateway.py`](https://github.com/podded-dev/podded/blob/main/agent/gateway.py)).
+- A pod's network policy reaches the gateway and not the provider. The provider stays out of reach
+  as long as you do not add its host to a role's allowed hosts: do not.
+
+### An AI coding agent holding an application secret
+
+- An **application secret** (a Stripe test key, an internal API key) is never in a pod. The pods of
+  its roles get a **placeholder** under its name; on the machine, the **secret broker** swaps it for
+  the value in requests to the secret's **bound hosts**, and only there
+  ([ADR 17](https://github.com/podded-dev/podded/blob/main/docs/adr/0017-application-secrets-and-the-secret-broker.md),
+  [`secret_broker.py`](https://github.com/podded-dev/podded/blob/main/agent/secret_broker.py),
+  [`broker.go`](https://github.com/podded-dev/podded/blob/main/pod/secret-broker/broker.go)).
+- The value is sealed in your browser to the machine key together with its bound hosts, as the
+  provider key is ([below](#the-provider-key-in-the-dashboard)): the dashboard can neither read it nor
+  make the machine send it to another host. A host added in the settings alone is never sent the value.
+- The broker sends the value only to a bound host whose certificate verifies against public
+  authorities, refuses a placeholder of a secret the pod's role does not hold or that is not bound to
+  that host, and follows no redirect.
+- Only requests that the pods of a role holding a secret send to its bound hosts go through the
+  broker. Every other connection is tunnelled by the egress proxy as before, never decrypted.
+
+### An AI coding agent holding a developer's MCP token
+
+- The key a developer gives for a service's MCP server (their Linear API key) is never in a pod. On
+  the machine, only the **MCP relay**, in its own namespace and with no Kubernetes rights, holds it,
+  and makes the calls: Claude Code, Codex and OpenCode in a pod each have the relay as their one MCP
+  server and load no other, by a file only root can change
+  ([`pod/base`](https://github.com/podded-dev/podded/tree/main/pod/base),
+  [ADR 19](https://github.com/podded-dev/podded/blob/main/docs/adr/0019-mcp-relay.md),
+  [`relay.go`](https://github.com/podded-dev/podded/blob/main/pod/mcp-relay/relay.go)).
+- Each pod's calls are made with **its own developer's key** and no other. The relay knows a pod by
+  the pod's own token and holds each key under its pod; a pod whose developer gave none reaches
+  nothing ([ADR 20](https://github.com/podded-dev/podded/blob/main/docs/adr/0020-each-developers-own-mcp-token.md)).
+- The key is sealed in the developer's browser to the machine key, together with the pod and the
+  service's host: the dashboard can neither read it, give it to another pod, nor make the machine
+  send it to another host. Deleting a pod removes its keys, and the machine never uses a removed one
+  again, also for a later pod of the same id.
+- **Each tool is allowed or blocked per role**, by an owner or admin, in the settings. The relay
+  leaves a blocked tool out of what it lists to the agent and refuses a call to it without asking
+  the service; a tool the service adds later follows the role's default. The rule is applied
+  outside the pod, so an agent cannot lift it, and it only narrows what the developer's key allows
+  ([ADR 21](https://github.com/podded-dev/podded/blob/main/docs/adr/0021-mcp-tool-rules.md),
+  [`config.go`](https://github.com/podded-dev/podded/blob/main/pod/mcp-relay/config.go)).
+- The relay reaches only the catalog's MCP servers, over HTTPS, and follows no redirect.
+- **Every call is recorded outside the pod**, in the machine's audit log, as an `mcp` record: its
+  time, pod, service, tool, the service's HTTP status and its outcome: `allowed`, `blocked` by the
+  role's rule, `no_token` when the developer gave none, or `failed` when the service refused or was
+  not reached. The relay writes it, not the agent in the pod, so a manipulated agent can neither
+  leave a call out nor rewrite it. **Never a call's arguments or its result**: the relay does not
+  log them, so the machine does not have them. `allowed` means the service answered, not that the
+  tool succeeded. The dashboard shows, per pod, how many calls over 7 days, how many of them
+  blocked, and the time, service and tool of the last one; each call stays on the machine
+  ([installer README](https://github.com/podded-dev/podded/blob/main/installer/README.md#the-machines-audit-log)).
+
+### Pods reaching the machine, the cluster or each other
+
+- The pods' namespace enforces Pod Security `restricted`: no root, no added capability, no folder of
+  the machine mounted
+  ([`workspaces.yaml`](https://github.com/podded-dev/podded/blob/main/installer/chart/templates/workspaces.yaml)).
+  Every container drops all capabilities and cannot gain privileges, and a pod gets no Kubernetes
+  service account token, so it cannot use the Kubernetes API
+  ([`pods.py`](https://github.com/podded-dev/podded/blob/main/agent/pods.py)).
+- By the network policies above, a pod reaches only DNS, the egress proxy, the git relay and the
+  gateway. It accepts only SSH, and only from outside the pod network, so pods cannot reach each
+  other ([`pods.py`](https://github.com/podded-dev/podded/blob/main/agent/pods.py)).
+  The proxy, the relay and the gateway never connect into a private network or to a metadata
+  address
+  ([`lockdown.yaml`](https://github.com/podded-dev/podded/blob/main/installer/chart/templates/lockdown.yaml)).
+- The SSH public keys set for the pod in the dashboard are the only way in: no password, no root,
+  only the user `dev`
+  ([ADR 7](https://github.com/podded-dev/podded/blob/main/docs/adr/0007-ssh-access-to-pods.md),
+  [`sshd_config`](https://github.com/podded-dev/podded/blob/main/pod/base/sshd_config)).
+- The self-checks test this from a test pod of their own: no direct connection, no Kubernetes API,
+  no credential but its own tokens, an allowed host reached through the proxy and another refused
+  ([`selfcheck-workspaces.sh`](https://github.com/podded-dev/podded/blob/main/installer/scripts/selfcheck-workspaces.sh)).
+  The machine reports the results itself: they are evidence, not proof.
+
+### Unlimited spending on the gateway
+
+- A role can limit its pods on the model gateway: the **models** they may ask for, and a **budget**
+  per pod per day, week or month. LiteLLM enforces both on each pod's virtual key, so no code in the
+  pod can lift them
+  ([ADR 13](https://github.com/podded-dev/podded/blob/main/docs/adr/0013-role-model-limits.md),
+  [`gateway.py`](https://github.com/podded-dev/podded/blob/main/agent/gateway.py)).
+- Limits you do not set do not exist: a role without a budget has no spend limit. A budget is per
+  pod, not for the role as a whole, and the dashboard's "Spend limit reached" mark can lag by up to
+  15 minutes. Claude Code does not go through the gateway, so Podded does not limit or count it
+  ([ADR 13](https://github.com/podded-dev/podded/blob/main/docs/adr/0013-role-model-limits.md)).
+
+### An unrecorded connection
+
+- The **egress proxy** logs every connection, allowed or refused, as one line with the pod's id, the
+  host and the port; a failed login, with the name the client gave. HTTPS is never decrypted, so no
+  path and no content
+  ([ADR 6](https://github.com/podded-dev/podded/blob/main/docs/adr/0006-egress-proxy.md)).
+- The **git relay** logs every request with the pod's id, the repository, clone or push, and whether
+  it was allowed
+  ([`relay.py`](https://github.com/podded-dev/podded/blob/main/pod/git-relay/relay.py)).
+- The **secret broker** logs every request to a bound host as one line with the time, the pod's id,
+  the host, the method, the name of the secret swapped in or refused, the outcome and the status. Never
+  a header, a path, a query string or a body: they are the client's content, and headers carry the
+  values ([ADR 17](https://github.com/podded-dev/podded/blob/main/docs/adr/0017-application-secrets-and-the-secret-broker.md),
+  [`broker.go`](https://github.com/podded-dev/podded/blob/main/pod/secret-broker/broker.go)).
+  It also counts, per secret and pod, the requests it sent with the value and those it refused, and
+  when it last sent it: the agent reports those counts, and the Keys & access page shows which pods
+  used each secret and when
+  ([`stats.go`](https://github.com/podded-dev/podded/blob/main/pod/secret-broker/stats.go)).
+- The proxy's, the relay's and the broker's logs are container logs on the machine, which Kubernetes rotates (k3s
+  keeps 5 files of 10 MiB per container). The agent keeps the proxy's and the relay's, the MCP relay's
+  (above) and the agent actions collector's (below), in the
+  **machine's audit log**, `/var/log/private-ai/audit/`: one file of JSON lines per day, readable by
+  root only, which no pod can reach. Each connection, fetch and push is a record with its time and
+  pod's id, and so is each pod created, started, stopped, failed or deleted, with its role and the
+  settings version that asked. Never content. If lines were rotated away before the agent read them
+  (it was down for long), or a proxy or relay pod was removed with lines possibly unread (an update), a
+  `gap` record says from when. The last 90 days are kept (set on the machine), and an administrator
+  exports a period with one command, for an auditor. The machine's audit log is not sent to the
+  dashboard. The broker's log is not in it yet: ship it to your own log store if
+  you need to keep it
+  ([installer README](https://github.com/podded-dev/podded/blob/main/installer/README.md#the-machines-audit-log),
+  [`audit_log.py`](https://github.com/podded-dev/podded/blob/main/agent/audit_log.py)).
+- The machine's audit log names pods, and a pod is usually one developer: it is data about people. Keep it no
+  longer than your audits need, and tell your developers it exists.
+- The **model gateway** records every request against the pod's virtual key, named `pod-<id>`, in its
+  own database on the machine's disk, kept across restarts. LiteLLM may keep prompts and answers in
+  those records; the agent reads only the counts
+  ([ADR 12](https://github.com/podded-dev/podded/blob/main/docs/adr/0012-open-model-cost.md)).
+
+### An AI agent's actions, unrecorded or rewritten
+
+- **Each tool call Claude Code makes in a pod is recorded outside the pod**: a command it runs, with its
+  command line, or a file it writes, edits or reads, with its path. Claude Code reports them itself, over
+  OpenTelemetry, to a collector on the machine, as its **managed settings** in the pod's image say: a file
+  that only root can change, which wins over the developer's own settings and environment. The collector
+  knows the pod by the pod's own token, never by what the events say, and the records go to the machine's
+  audit log as `action` records. The agent and the developer can send records, as their own pod only;
+  they can never read or change them
+  ([ADR 18](https://github.com/podded-dev/podded/blob/main/docs/adr/0018-agent-actions.md)).
+- **What a record holds**: the time the collector received it (a few seconds after the call: Claude Code
+  sends its events in batches), the pod, the agent, the tool, and the command line (cut at 500
+  characters, long random-looking strings such as keys and tokens masked) or the path. **Never** a
+  prompt, a model response, a file's content, the text of an edit or a tool's output: Claude Code's
+  prompt and response export stays switched off, and the collector drops everything else the events carry.
+- The dashboard shows, per pod, how many actions over 7 days and the time and tool of the last one. What
+  each action was stays on the machine: export it with the audit log.
+
+## What Podded does not protect against
+
+### An employee with legitimate SSH access copying code
+
+A developer has a shell in their pod and the role's repositories. Nothing stops them from copying
+what they can read, over their own SSH session. Podded seals the AI coding agents, not the people
+([`CONTEXT.md`](https://github.com/podded-dev/podded/blob/main/CONTEXT.md), developer
+key).
+
+### Data leaving through a host the role allows
+
+The proxy checks the hostname a pod asks for and never decrypts HTTPS, so it cannot tell one use of
+an allowed host from another, nor which site a shared host (a CDN) serves inside the connection. If a
+role allows `registry.npmjs.org`, an AI coding agent can `npm publish` your code there; if it allows
+`github.com`, it can push to any account there. Allow as few hosts as the work needs, and use the git
+relay for the role's repositories: it needs no allowed git host
+([ADR 6](https://github.com/podded-dev/podded/blob/main/docs/adr/0006-egress-proxy.md),
+[ADR 8](https://github.com/podded-dev/podded/blob/main/docs/adr/0008-git-relay.md)).
+
+When a new version of the roles adds a host anyone can write to, such as `github.com`,
+`registry.npmjs.org` or a paste site, the review step warns about it before saving: which host,
+which role, and why it is risky. You can still save. The list lives in the repository
+([`risky-hosts.ts`](https://github.com/podded-dev/podded/blob/main/dashboard/lib/settings/risky-hosts.ts)).
+
+### Using an application secret, and what the broker sees
+
+Whoever is in a receiving pod, the AI coding agent included, can make requests with an application
+secret to its bound hosts and read what they answer: that is what the secret is for. A host that sends
+a request's headers back (an echo or request-bin service, a debug endpoint, an error that quotes the
+key) gives the value to the pod. Binding a secret to a host is trusting that host with it, and the
+dashboard warns about hosts anyone can write to
+([ADR 17](https://github.com/podded-dev/podded/blob/main/docs/adr/0017-application-secrets-and-the-secret-broker.md)).
+
+To swap the placeholder, the **secret broker decrypts the requests** that those pods send to a bound
+host, and so sees their content: headers, paths and bodies, and the answers. It does so on your
+machine only, never at Podded, and **never logs or reports that content**: its log line and the counts
+the dashboard gets hold names, counts, times and outcomes only (see
+[an unrecorded connection](#an-unrecorded-connection)). Requests to any other host, and requests to a
+bound host from pods whose role holds no secret for it, are not decrypted.
+
+### Data leaving through Claude Code's account
+
+Claude Code reaches `api.anthropic.com` directly, so a role that offers it allows that host, and with
+it any Anthropic account. The developer's own Claude sign-in is stored in their pod's home, where an
+AI coding agent can read it
+([ADR 11](https://github.com/podded-dev/podded/blob/main/docs/adr/0011-model-gateway.md)).
+
+### What agent actions do not record
+
+The records are the agent's tool calls **as the agent reports them**, not every process those calls
+start: a command that runs a script is recorded, what the script then does is not. Only **Claude Code** is
+covered: Codex and OpenCode are not recorded yet. A program a developer brings into their pod themselves
+is not bound by the managed settings; the role's allowlist is what limits it. Events Claude Code could not
+send (the collector down for longer than it retries) are lost without a `gap` record
+([ADR 18](https://github.com/podded-dev/podded/blob/main/docs/adr/0018-agent-actions.md)).
+
+### Data leaving through DNS
+
+A pod can resolve any name, so data could in theory leave encoded in DNS queries
+([`lockdown.yaml`](https://github.com/podded-dev/podded/blob/main/installer/chart/templates/lockdown.yaml),
+`allow-dns`).
+
+### The model provider seeing the prompts and code
+
+What an AI coding agent sends to its model, the provider receives: prompts, the code in them, and the
+answers. That is your gateway provider for Codex and OpenCode, and Anthropic for Claude Code, on the
+developer's own subscription. The gateway keeps your provider key out of the pods; it does not hide
+what is sent. The provider's own data terms apply
+([ADR 11](https://github.com/podded-dev/podded/blob/main/docs/adr/0011-model-gateway.md)).
+
+### Secrets placed inside a pod
+
+Anything in a pod, an AI coding agent can read, and send through any host the role allows. Do not
+put secrets in a pod: no `.env` with production credentials, no cloud keys, no personal tokens. Give a
+role's pods a service's key as an [application secret](/guides/application-secrets) instead: the pod
+only ever has its placeholder. The
+only credentials Podded puts there are the pod's own tokens and its virtual key
+([`pods.py`](https://github.com/podded-dev/podded/blob/main/agent/pods.py)); a developer
+who signs in to Claude Code adds their sign-in.
+
+### A repository host impersonated on first contact
+
+When the agent makes a deploy key, it records the host's SSH keys as it first sees them
+(`ssh-keyscan`), without comparing them with the host's published fingerprints. Someone able to
+intercept the machine's traffic at that moment could pose as the host. `git-key generate` by hand
+prints the fingerprints for you to compare, and `--known-hosts` takes keys you checked yourself
+([`git_access.py`](https://github.com/podded-dev/podded/blob/main/agent/git_access.py),
+[ADR 8](https://github.com/podded-dev/podded/blob/main/docs/adr/0008-git-relay.md)).
+
+### The provider key in the dashboard
+
+Your browser seals the provider key, with [age](https://age-encryption.org), to your machine's own key,
+which the machine makes and keeps and which you confirm on the Keys & access page. The dashboard
+receives and stores only the ciphertext, with what it shows (the version, the host the key may be sent
+to, the fingerprint of the key it was sealed to), and cannot open it: neither its database, its backups
+nor its environment holds anything that does
+([`seal.ts`](https://github.com/podded-dev/podded/blob/main/dashboard/lib/installations/seal.ts),
+[ADR 16](https://github.com/podded-dev/podded/blob/main/docs/adr/0016-secrets-sealed-in-the-browser.md)).
+The machine opens it, and gives it to the gateway only while the gateway's address is the host it was
+sealed for, and refuses an older version than one it already applied. It then tries it at that host
+(the provider's model list), following no redirect, and reports only whether the provider accepts it:
+`valid`, `refused` with the HTTP status and the provider's error code, or `unreachable`. Never the key,
+and never what the provider wrote.
+
+What this does not cover: whoever controls the dashboard while you type the key could serve a page that
+reads it before it is sealed (GitHub's Actions secrets have the same limit). Whoever can change the
+dashboard's data could put a key of their own in place of your machine's: the form shows the
+fingerprint it seals to, which the machine prints too (`machine-key`), and your browser asks you to
+check it again when it changed since it last sealed a key. And since your machine's key is public,
+anyone can seal to it: a dashboard in someone else's hands cannot read your key, but could replace it
+with one of its own, for a provider account it controls. A key saved before keys were sealed (with
+`CREDENTIAL_KEYS`) could be read by the dashboard: the page asks for it again. Give the gateway a key
+used for nothing else, with a spending limit at the provider, so that revoking it costs you nothing.
+
+If you do not accept those limits, [set the key on the machine](/guides/model-gateway#or-set-the-key-on-the-machine)
+instead: it never passes through a browser or the dashboard, which can neither read it nor replace it,
+and it wins over a key saved there
+([`machine_secrets.py`](https://github.com/podded-dev/podded/blob/main/agent/machine_secrets.py)).
+
+### The connect page, and what an agent does with a service
+
+A developer gives their key on a page the dashboard serves, opened from a one-time link, with no
+account. As with any password manager's web version, the browser runs code the dashboard serves:
+whoever controlled the dashboard at that moment could serve a page that reads the key before it is
+sealed. The page shows the fingerprint of the key it seals to, which the Keys & access page and the
+machine (`machine-key`) show too
+([`connect-form.tsx`](https://github.com/podded-dev/podded/blob/main/dashboard/app/connect/connect-form.tsx)).
+Whoever holds a link before its developer uses it could give a key of their own for that pod: the
+agent would then act as them, and they would read nothing. Send a link to its developer only. A
+client who does not accept this sets the key on the machine for the pod: it never passes through a
+browser ([MCP servers](/guides/mcp-servers#or-set-the-key-on-the-machine)).
+
+Podded keeps the key away from the agent, not the service: a manipulated agent can do in the service
+whatever **the tools its role allows** let the developer's key do. A tool is allowed or blocked as a
+whole, by its name: an allowed tool is not limited in what a call says, and a role with no rule yet
+allows every tool. Block what the agents do not need, keep "every other tool" blocked, and give the
+key only the rights the agent should have
+([ADR 21](https://github.com/podded-dev/podded/blob/main/docs/adr/0021-mcp-tool-rules.md)).
+
+### A compromised dashboard
+
+The agent applies what the dashboard serves. It checks every answer against a strict schema, but a
+dashboard in someone else's hands could serve valid answers of its own: add an SSH key to a pod, or
+an allowed host to a role. It could also name a release for the machine to install, with its
+checksum: the agent checks the package against that checksum and installs it as root, so whoever
+controls the dashboard could run their own code on the machine
+([ADR 1](https://github.com/podded-dev/podded/blob/main/docs/adr/0001-agent-pulls-from-dashboard.md),
+[ADR 9](https://github.com/podded-dev/podded/blob/main/docs/adr/0009-updating-an-installed-machine.md),
+[`private_ai_agent.py`](https://github.com/podded-dev/podded/blob/main/agent/private_ai_agent.py)).
+The dashboard is part of what you trust, as a package source is.
+
+### Root on the machine
+
+Whoever administers the machine (root, or `kubectl` on it) can read every pod's home, the deploy
+keys, the machine key, the provider key, the application secrets' values and the secret broker's
+certificate authorities, the gateway's records and the logs, and edit the machine's audit log. Guard access to the server as you would
+any server holding your source code
+([ADR 11](https://github.com/podded-dev/podded/blob/main/docs/adr/0011-model-gateway.md)).
+
+### A kernel escape from a pod
+
+Pods run with the standard container runtime and share the machine's kernel. A flaw in that kernel
+could let a pod onto the machine. A role can ask for the gVisor runtime, which would add a second
+boundary, but the runtime is not installed yet and the dashboard does not offer it
+([`pods.py`](https://github.com/podded-dev/podded/blob/main/agent/pods.py)).
+
+## What the dashboard holds
+
+The dashboard is the control plane. It holds:
+
+- your organization, and the accounts of its owners and admins;
+- each installation's **settings**, as numbered versions: the roles (repository addresses, tools,
+  allowed hosts, model limits, budgets), the pods (id, role, developer's name and SSH public keys),
+  and the model gateway's address and models
+  ([`workspace.ts`](https://github.com/podded-dev/podded/blob/main/dashboard/lib/contracts/workspace.ts));
+- each installation's latest **status**, as the agent reports it (below), and its usage counts;
+- the prices you enter on the Cost page;
+- the agents' keys and the enrollment tokens, stored hashed;
+- the **provider key**, sealed in your browser for your machine, which the dashboard cannot open (see
+  [above](#the-provider-key-in-the-dashboard)), or nothing of it when it is set on the machine: only
+  that it is;
+- each **application secret**: its public part in the settings (name, placeholder, bound hosts,
+  roles), and its value sealed in your browser for your machine like the provider key, which the
+  dashboard cannot open, or nothing of the value when it is set on the machine;
+- each developer's **MCP token**, per pod and service, sealed in their browser for your machine, which
+  the dashboard cannot open, or nothing of it when it is set on the machine; and the **connect
+  links** made, stored hashed, with their pod and when they expire or were used
+  ([the migration](https://github.com/podded-dev/podded/blob/main/dashboard/supabase/migrations/20261223000000_mcp_connect.sql));
+- when each pod last had each application secret sent, as the machine reported it: pod ids, names
+  and times, never a request's content
+  ([the table](https://github.com/podded-dev/podded/blob/main/dashboard/supabase/migrations/20261221000000_application_secret_use.sql));
+- the hosts the egress proxy refused each pod over the last 7 days, as the machine last reported
+  them, and the ones an owner or admin dismissed for a role
+  ([the migration](https://github.com/podded-dev/podded/blob/main/dashboard/supabase/migrations/20261222000000_blocked_hosts.sql));
+- the **audit log**: who added, replaced or removed a secret or a key, saved the settings, and when;
+  never a value;
+- each **machine key** a machine reported: its public half and fingerprint, when it was first and
+  last reported, and whether an owner or admin confirmed or dismissed it, with who did and when. The
+  private half never leaves the machine
+  ([ADR 16](https://github.com/podded-dev/podded/blob/main/docs/adr/0016-secrets-sealed-in-the-browser.md));
+- with pull request previews, still in development: each pull request's repository, number, title,
+  head branch and commit, and in its environment the private key of the GitHub App that previews use
+  ([the table](https://github.com/podded-dev/podded/blob/main/dashboard/supabase/migrations/20261202000000_previews.sql),
+  [`github-app.ts`](https://github.com/podded-dev/podded/blob/main/dashboard/lib/server/github-app.ts)).
+
+It never holds code, conversations (prompts or answers), files from a pod, the private half of a
+deploy key, or a pod's tokens or virtual key. It never connects to your machine: the agent always
+opens the connection, so the machine needs no inbound port for the dashboard. The addresses it keeps
+(the machine's local address for SSH, the chat app's) are shown to people, never connected to
+([ADR 1](https://github.com/podded-dev/podded/blob/main/docs/adr/0001-agent-pulls-from-dashboard.md),
+[ADR 7](https://github.com/podded-dev/podded/blob/main/docs/adr/0007-ssh-access-to-pods.md)).
+
+## What the agent sends
+
+The agent asks the dashboard for its settings every 30 to 60 seconds, and posts a status report; in
+workspace mode, only when something in it changed. The dashboard checks the report against a strict
+schema and refuses any field it does not list, so a report cannot carry anything else
+([`agent-api.ts`](https://github.com/podded-dev/podded/blob/main/dashboard/lib/contracts/agent-api.ts)).
+It carries:
+
+- the settings version applied, the machine's state, and an error's code and short message;
+- the versions of the agent, the chart and the release, and the mode (pods or chat);
+- the self-checks: each check's name and pass, fail or skip, and whether the lockdown is on;
+- the hardware, as numbers: memory, free disk, CPU cores, GPUs and their memory
+  ([ADR 3](https://github.com/podded-dev/podded/blob/main/docs/adr/0003-hardware-in-the-status-report.md));
+- per pod: its id, its state, a failure reason from a fixed list, how to reach it over SSH (address,
+  port, host key fingerprint) and whether it reached its budget;
+- per repository: its address, the public half of its deploy key, and what its host answers to the
+  key (`ok`, `unauthorized`, `unreachable` or `none`);
+- in workspace mode, the public half of the machine key and its fingerprint
+  ([ADR 16](https://github.com/podded-dev/podded/blob/main/docs/adr/0016-secrets-sealed-in-the-browser.md));
+- per secret it uses (the provider key, application secrets): its kind and name, where its value came
+  from, its version, what the machine did with it, and the provider's answer when it tried the key.
+  For an application secret, per pod: how many requests the broker sent with its value and refused for
+  its placeholder, and when it last sent it. Never a value, a header, a path or a body;
+- the hosts the egress proxy refused each pod over the last 7 days: the pod's id, the host name, how
+  many times and the first and last time. Never a path (a `CONNECT` carries none) or the pod's address
+  ([`blocked_hosts.py`](https://github.com/podded-dev/podded/blob/main/agent/blocked_hosts.py));
+- the model gateway's usage: requests and tokens per day, pod and model
+  ([ADR 12](https://github.com/podded-dev/podded/blob/main/docs/adr/0012-open-model-cost.md));
+- with pull request previews, still in development: each preview's state, a failure reason from a
+  fixed list, its port, whether it uses Postgres and its number of setup steps, never its commands
+  or output;
+- in chat mode, the chat app's local address
+  ([ADR 4](https://github.com/podded-dev/podded/blob/main/docs/adr/0004-chat-address-in-the-status-report.md)).
+
+It never sends code, a prompt, an answer, a file or a credential.
+
+## Reporting a vulnerability
+
+Write to [hello@podded.dev](mailto:hello@podded.dev) with "Security" in the subject, and please do
+not open a public issue. Say what you found, how to reproduce it and which version runs on the
+machine (the installation's overview shows it). We will answer you, and tell you when it is fixed.

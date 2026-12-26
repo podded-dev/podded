@@ -1,0 +1,70 @@
+name: Release
+
+# Tag a version (for example v0.1.0) to build the installer package and publish it,
+# with its checksum, to the public releases repo. See release/README.md.
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+env:
+  RELEASES_REPO: jeremy-marcillaud/private-ai-releases
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Test the build
+        run: python3 -m unittest discover -s release
+      - name: Build the package (fails on a missing LICENSE or a secret)
+        run: python3 release/build_release.py "$GITHUB_REF_NAME" dist
+      # The releases repo has no source of its own, so its README drifted from the architectures
+      # install.sh supports until nobody could say which was right. It is kept here and pushed on
+      # every tag. Before the release, not after: `gh release create` fails on a tag that already
+      # has a release, and re-running such a tag is the normal way to finish a half-done release,
+      # so the README must not sit behind it.
+      - name: Sync the releases repo README
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          README: release/releases-repo/README.md
+        run: |
+          # Only a 404 means "not there yet": any other error (auth, rate limit, network) must not
+          # be read as an absent README, which would send a create over the published one.
+          if remote_sha=$(gh api "repos/$RELEASES_REPO/contents/README.md" --jq .sha 2>&1); then
+            :
+          elif printf '%s' "$remote_sha" | grep -qi "not found"; then
+            remote_sha=""
+          else
+            echo "cannot tell whether the README is published: $remote_sha" >&2
+            exit 1
+          fi
+          # The contents API keys a file by its git blob hash, so the same README is a no-op.
+          if [ "$(git hash-object "$README")" = "$remote_sha" ]; then
+            echo "The releases repo README is already in step."
+            exit 0
+          fi
+          args=(--method PUT "repos/$RELEASES_REPO/contents/README.md"
+                -f message="README from $TAG"
+                -f content="$(base64 < "$README" | tr -d '\n')")
+          # No sha only when the README does not exist yet, and then the call creates it.
+          if [ -n "$remote_sha" ]; then
+            args+=(-f sha="$remote_sha")
+          fi
+          gh api "${args[@]}" >/dev/null
+          echo "Pushed the releases repo README."
+      - name: Publish to private-ai-releases
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_REPO_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release create "$TAG" dist/private-ai-*.tar.gz dist/private-ai-*.tar.gz.sha256 \
+            --repo "$RELEASES_REPO" \
+            --title "$TAG" \
+            --notes "Installer package $TAG. Verify with sha256sum -c."

@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+# Fake helm: "get values" prints $FAKE_VALUES_JSON.
+[ "$1 $2" = "get values" ] && { cat "$FAKE_VALUES_JSON"; exit 0; }
+exit 1

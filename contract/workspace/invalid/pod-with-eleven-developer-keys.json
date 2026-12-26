@@ -1,0 +1,80 @@
+{
+  "roles": [
+    {
+      "alias": "backend",
+      "repos": [
+        {
+          "url": "https://github.com/acme/api.git",
+          "access": "read"
+        },
+        {
+          "url": "https://github.com/acme/shared-lib",
+          "access": "write"
+        }
+      ],
+      "tools": [
+        "claude-code",
+        "node"
+      ],
+      "egressHosts": [
+        "api.anthropic.com",
+        "platform.claude.com",
+        "registry.npmjs.org",
+        "github.com"
+      ],
+      "mounts": [
+        {
+          "path": "/data/fixtures",
+          "access": "read-only"
+        }
+      ],
+      "runtime": "gvisor"
+    },
+    {
+      "alias": "data",
+      "repos": [],
+      "tools": [
+        "python"
+      ],
+      "egressHosts": [
+        "pypi.org",
+        "files.pythonhosted.org"
+      ],
+      "mounts": []
+    }
+  ],
+  "pods": [
+    {
+      "id": "alice-backend",
+      "role": "backend",
+      "owner": "Alice Martin",
+      "developerKeys": [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIA4y5tZ6mQiyyMzcruSD2eQwsFZkj5LH8qAZnH4PZ0bp key0",
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBo+mI76Kry8edtyHEWVnwRpT9X/1U5RWiyFfVK+4VTn key1",
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDKnjpIQD2ArqxtPd+HhXnJPH6NF3cDtWJgEtdqpHWdO key2",
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIH7Qz6M8uPA/nR2qo3ZqSF3yHlKmyCm2eWoRhPTwecQ8 key3",
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOc7eitVxglJd7TxUWptXH3of3jVJzTq29lVj2qJdVGF key4",
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIGruHz/Zk+p9ZDsosdRbjPfhSLZQYBF9IcUnSZIr9crU key5",
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAINtdPVcM/FdGwnQczNRp6Quk16sm2tgbn/fKRm8uXbSa key6",
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBbvLhQuoxg9eVvdgQmiLT6Z5nY7my+diEVzQFhZitcq key7",
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIF7IFFKJFeJV3mb57/jy5xKSF/ngShZD3bgZXhfMFsYl key8",
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIIuPmxO5axZPnTxwCve9DC5MEOADGQEk5rxg5ym6qMin key9",
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIE66kg1yOuB39WTmylWTWyXIofMqVnJhT+X/ZRheux0r key10"
+      ],
+      "state": "running"
+    },
+    {
+      "id": "bob-data",
+      "role": "data",
+      "owner": "Bob",
+      "developerKeys": [
+        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIB7wQ2e9rT4yU6iO8pA1sD3fG5hJ7kL9zX0cV2bN4mQs bob"
+      ],
+      "tools": [
+        "python",
+        "claude-code"
+      ],
+      "state": "stopped"
+    }
+  ]
+}

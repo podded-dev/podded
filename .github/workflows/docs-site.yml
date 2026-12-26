@@ -1,0 +1,29 @@
+name: Docs site CI
+
+on:
+  pull_request:
+    paths: ["docs-site/**", ".github/workflows/docs-site.yml"]
+  push:
+    branches: [main]
+    paths: ["docs-site/**", ".github/workflows/docs-site.yml"]
+
+jobs:
+  docs-site:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: docs-site
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: docs-site/.nvmrc
+          cache: npm
+          cache-dependency-path: docs-site/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run typecheck
+      # Build before testing: lib/export.test.ts checks what the build wrote to out/.
+      - run: npm run build
+      - run: npm test

@@ -1,0 +1,91 @@
+{
+  "action": "opened",
+  "number": 42,
+  "pull_request": {
+    "url": "https://api.github.com/repos/Acme/API/pulls/42",
+    "id": 2104567890,
+    "node_id": "PR_kwDOJt3b5c59cQaS",
+    "html_url": "https://github.com/Acme/API/pull/42",
+    "diff_url": "https://github.com/Acme/API/pull/42.diff",
+    "patch_url": "https://github.com/Acme/API/pull/42.patch",
+    "number": 42,
+    "state": "open",
+    "locked": false,
+    "title": "Add the login page",
+    "user": {
+      "login": "jane-dev",
+      "id": 5551234,
+      "node_id": "MDQ6VXNlcjU1NTEyMzQ=",
+      "avatar_url": "https://avatars.githubusercontent.com/u/5551234?v=4",
+      "html_url": "https://github.com/jane-dev",
+      "type": "User",
+      "site_admin": false
+    },
+    "body": "SECRET-BODY: this adds /login. Customer acme-bank asked for it, see ticket 991.",
+    "created_at": "2026-12-01T10:00:00Z",
+    "updated_at": "2026-12-01T10:00:00Z",
+    "closed_at": null,
+    "merged_at": null,
+    "merge_commit_sha": null,
+    "assignee": null,
+    "assignees": [{ "login": "john-reviewer", "id": 777, "type": "User" }],
+    "requested_reviewers": [{ "login": "john-reviewer", "id": 777, "type": "User" }],
+    "requested_teams": [],
+    "labels": [{ "id": 1, "name": "SECRET-LABEL", "color": "ededed" }],
+    "milestone": null,
+    "draft": false,
+    "head": {
+      "label": "Acme:feature/login",
+      "ref": "feature/login",
+      "sha": "4f1c0e2a9b7d6c5e4f3a2b1c0d9e8f7a6b5c4d3e",
+      "user": { "login": "Acme", "id": 9000, "type": "Organization" },
+      "repo": {
+        "id": 700001,
+        "name": "API",
+        "full_name": "Acme/API",
+        "private": true,
+        "owner": { "login": "Acme", "id": 9000, "type": "Organization" },
+        "description": "SECRET-REPO-DESCRIPTION",
+        "fork": false
+      }
+    },
+    "base": {
+      "label": "Acme:main",
+      "ref": "main",
+      "sha": "0000000000000000000000000000000000000001",
+      "user": { "login": "Acme", "id": 9000, "type": "Organization" },
+      "repo": {
+        "id": 700001,
+        "name": "API",
+        "full_name": "Acme/API",
+        "private": true,
+        "owner": { "login": "Acme", "id": 9000, "type": "Organization" },
+        "description": "SECRET-REPO-DESCRIPTION",
+        "fork": false
+      }
+    },
+    "author_association": "MEMBER",
+    "auto_merge": null,
+    "merged": false,
+    "mergeable": null,
+    "comments": 0,
+    "review_comments": 0,
+    "commits": 3,
+    "additions": 120,
+    "deletions": 4,
+    "changed_files": 5
+  },
+  "repository": {
+    "id": 700001,
+    "name": "API",
+    "full_name": "Acme/API",
+    "private": true,
+    "owner": { "login": "Acme", "id": 9000, "type": "Organization" },
+    "description": "SECRET-REPO-DESCRIPTION",
+    "fork": false,
+    "default_branch": "main"
+  },
+  "organization": { "login": "Acme", "id": 9000, "description": "SECRET-ORG-DESCRIPTION" },
+  "sender": { "login": "jane-dev", "id": 5551234, "type": "User" },
+  "installation": { "id": 4242, "node_id": "MDIzOkludGVncmF0aW9uSW5zdGFsbGF0aW9uNDI0Mg==" }
+}

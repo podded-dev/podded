@@ -1,0 +1,31 @@
+import { Plus } from "lucide-react";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+
+import { PageHeader } from "@/components/shell/page-header";
+import { buttonVariants } from "@/components/ui/button";
+
+import { ADD_INSTALLATION_HREF, InstallationsContent } from "./installations-content";
+
+export const metadata: Metadata = { title: "Installations" };
+
+export default function InstallationsPage() {
+  return (
+    <>
+      <PageHeader
+        title="Installations"
+        description="The machines running Podded, and whether they have your latest settings."
+        actions={
+          <Link href={ADD_INSTALLATION_HREF} className={buttonVariants()}>
+            <Plus aria-hidden="true" />
+            Add installation
+          </Link>
+        }
+      />
+      <Suspense fallback={null}>
+        <InstallationsContent />
+      </Suspense>
+    </>
+  );
+}

@@ -1,0 +1,29 @@
+{
+  "applied_version": 4,
+  "state": "ok",
+  "error": null,
+  "agent_version": "0.1.0",
+  "chart_version": "0.1.0",
+  "selfcheck": {
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0,
+    "lockdown_enabled": true,
+    "checks": []
+  },
+  "mode": "workspaces",
+  "hardware": {
+    "ram_mb": 16384,
+    "disk_free_mb": 120000,
+    "cpu_cores": 8,
+    "gpu_count": 0,
+    "gpu_memory_mb": 0
+  },
+  "repos": [
+    {
+      "url": "https://github.com/acme/api.git",
+      "key_present": true,
+      "access": "denied"
+    }
+  ]
+}

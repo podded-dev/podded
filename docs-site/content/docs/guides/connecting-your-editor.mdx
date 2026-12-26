@@ -1,0 +1,93 @@
+---
+title: Connecting your editor
+description: Work in your pod from a terminal, VS Code, Cursor or Orca.
+---
+
+A pod is reached over SSH, so any editor that works over SSH works with it. Everything below starts
+from what the installation's overview shows for your pod: the `ssh` command, the host key
+fingerprint and an `~/.ssh/config` entry. If you do not have them, ask your administrator (see
+[Get started](/get-started#6-send-the-developer-how-to-connect)).
+
+## Add the pod to your SSH configuration
+
+Editors connect by host name, so first add the entry the dashboard gives you to `~/.ssh/config` on
+your own computer:
+
+```text
+Host alice-backend
+  HostName 192.168.1.20
+  Port 31022
+  User dev
+```
+
+`Host` is your pod's id, `HostName` and `Port` the machine's address and your pod's port. If you
+have several SSH keys, add `IdentityFile ~/.ssh/<the key you gave for the pod>`.
+
+Connect once from a terminal, `ssh alice-backend`, and check that the fingerprint `ssh` shows is
+exactly the one in the dashboard before you answer `yes`. Your editor then reuses the known host.
+
+## Terminal
+
+```sh
+ssh alice-backend
+```
+
+Every pod has `tmux`: start long tasks (an agent working on its own, a test run) inside it, and
+they survive a dropped connection. `tmux attach` picks them up again. They do not survive a pod
+restart or an update.
+
+## VS Code (Remote-SSH)
+
+1. Install Microsoft's **Remote - SSH** extension.
+2. **Remote-SSH: Connect to Host…**, then pick your pod's id.
+3. Open a folder under `/home/dev`, such as one of your clones.
+
+After the SSH login, VS Code installs its server inside the pod, and **downloads it from its own
+hosts**. A pod reaches only its role's allowed hosts, so this fails unless the role allows them.
+Two ways to fix it:
+
+- **Ask your administrator to add VS Code's download hosts** to the role's **Allowed hosts**. At
+  the time of writing these are `update.code.visualstudio.com` and
+  `vscode.download.prss.microsoft.com`; Microsoft may change them.
+- **Or let your own computer download it**: in your VS Code settings, set
+  `"remote.SSH.localServerDownload": "always"`. VS Code then downloads the server on your computer
+  and copies it into the pod over SSH, and the role needs no new host.
+
+Extensions installed in the pod (rather than on your computer) download from the extension
+marketplace, which also has to be allowed. Installing them on your computer side avoids that.
+
+## Cursor
+
+Cursor connects over SSH the same way: add the pod to `~/.ssh/config`, then connect to its host
+with Cursor's remote SSH. Like VS Code, it installs a server in the pod and downloads it from
+Cursor's own hosts, which the role must allow. To find which hosts it needs, see
+[Find a refused host](#find-a-refused-host).
+
+## Orca
+
+Add the pod to `~/.ssh/config` and connect to its id from Orca.
+
+**Codex inside Orca does not use the pod's Codex configuration.** Orca sets its own `CODEX_HOME`,
+so Codex there does not find the model gateway and asks for an OpenAI sign-in. Never sign in: a
+signed-in Codex bypasses the gateway. Run Codex from a plain SSH session instead, or point it at the
+pod's configuration:
+
+```sh
+CODEX_HOME=/var/lib/podded/codex codex
+```
+
+See [Codex asks for an OpenAI sign-in](/troubleshooting#codex-asks-for-an-openai-sign-in).
+
+## Find a refused host
+
+When an editor fails after the SSH login, it usually tried to download something from a host the
+role does not allow. The egress proxy logs every refusal with the pod's id, so your administrator
+can read which hosts were refused, on the machine:
+
+```sh
+sudo kubectl -n private-ai-egress logs deploy/egress-proxy | grep 'pod=alice-backend' | grep TCP_DENIED
+```
+
+Each line names the host (`CONNECT <host>:443 TCP_DENIED/403`). Adding one to the role's
+**Allowed hosts** lets every pod of that role reach it, so add only what the editor needs. See also
+[`curl` prints `000` from a pod](/troubleshooting#curl-prints-000-from-a-pod).

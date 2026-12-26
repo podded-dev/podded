@@ -1,0 +1,3 @@
+# TEST ONLY: matches test-small/models.values.yaml (only qwen-0.5b and embed exist there).
+hr        qwen-0.5b,embed
+webui     qwen-0.5b,embed

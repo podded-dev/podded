@@ -1,0 +1,11 @@
+{
+  "applied_version": 2,
+  "state": "error",
+  "error": { "code": "install_failed", "message": "install.sh exited with status 1 while downloading qwen2.5:1.5b." },
+  "agent_version": "0.1.0",
+  "chart_version": "0.1.0",
+  "selfcheck": { "passed": 1, "failed": 1, "skipped": 0, "lockdown_enabled": false, "checks": [
+    { "name": "gateway answers", "result": "pass" },
+    { "name": "lockdown blocks egress", "result": "fail" }
+  ] }
+}

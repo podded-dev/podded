@@ -1,0 +1,177 @@
+#!/bin/sh
+# `pg`: runs PostgreSQL clusters in a pod, in place of `docker compose up` for a database.
+# It mirrors the official `postgres` image where there is a choice (POSTGRES_USER, POSTGRES_PASSWORD,
+# POSTGRES_DB, POSTGRES_HOST_AUTH_METHOD), so a DATABASE_URL copied from a compose file connects unchanged.
+# Shipped as /tools/postgres/bin/pg, next to the wrappers of the PostgreSQL commands it runs.
+set -eu
+
+bin=$(dirname "$(readlink -f "$0")")
+root="${HOME:?}/.postgres"
+
+usage() {
+  cat >&2 <<USAGE
+usage: pg start [name] [--port N]   create the cluster on first run, then start it (default: main, 5432)
+       pg stop [name]
+       pg status
+       pg logs [name]
+
+Clusters live in $root/<name>, listen on 127.0.0.1 only.
+On creation only, from the environment: POSTGRES_USER (postgres), POSTGRES_PASSWORD (required unless
+POSTGRES_HOST_AUTH_METHOD=trust), POSTGRES_DB (the user's name).
+USAGE
+  exit 2
+}
+
+die() {
+  echo "pg: $*" >&2
+  exit 1
+}
+
+# Sets $name, $port (default 5432), and the cluster's $dir and $log.
+parse_name() {
+  name=main
+  port=
+  named=0
+  while [ $# -gt 0 ]; do
+    case "$1" in
+      --port)
+        [ "$cmd" = start ] || usage
+        [ $# -ge 2 ] || die "--port needs a number"
+        port=$2
+        shift 2
+        ;;
+      --port=*) [ "$cmd" = start ] || usage; port=${1#--port=}; shift ;;
+      -*) usage ;;
+      *)
+        [ "$named" = 0 ] || usage
+        name=$1
+        named=1
+        shift
+        ;;
+    esac
+  done
+  case "$name" in
+    "" | *[!A-Za-z0-9_-]*) die "'$name' is not a valid name (letters, digits, - and _)" ;;
+  esac
+  port=${port:-5432}
+  case "$port" in
+    "" | *[!0-9]*) die "'$port' is not a valid port" ;;
+  esac
+  dir="$root/$name"
+  log="$root/$name.log"
+}
+
+is_running() {
+  "$bin/pg_ctl" status -D "$dir" >/dev/null 2>&1
+}
+
+exists() {
+  [ -f "$dir/PG_VERSION" ]
+}
+
+running_port() {
+  sed -n 4p "$dir/postmaster.pid"
+}
+
+# Creates the cluster in $dir, and its database. Nothing is left behind when it fails.
+create() {
+  user=${POSTGRES_USER:-postgres}
+  db=${POSTGRES_DB:-$user}
+  method=${POSTGRES_HOST_AUTH_METHOD:-}
+  if [ -z "${POSTGRES_PASSWORD:-}" ] && [ "$method" != trust ]; then
+    die "POSTGRES_PASSWORD is not set. Set it, or set POSTGRES_HOST_AUTH_METHOD=trust to allow connections without a password. Nothing was created."
+  fi
+  mkdir -p "$root"
+  chmod 700 "$root"
+  # Only what this run creates is removed when it fails.
+  [ ! -e "$dir" ] || die "$dir exists but is not a cluster; move it away first"
+  trap 'rm -rf "$dir" "$log" "${pwfile:-}"' EXIT
+  if [ "$method" = trust ]; then
+    auth="--auth=trust"
+    pwfile=
+  else
+    pwfile=$(mktemp)
+    printf '%s\n' "$POSTGRES_PASSWORD" > "$pwfile"
+    auth="--auth=scram-sha-256 --pwfile=$pwfile"
+  fi
+  # shellcheck disable=SC2086  # $auth is two options
+  "$bin/initdb" -D "$dir" -U "$user" --encoding=UTF8 $auth >/dev/null
+  rm -f "${pwfile:-}"
+  start_server
+  if [ "$db" != postgres ]; then
+    PGPASSWORD=${POSTGRES_PASSWORD:-} "$bin/createdb" -h 127.0.0.1 -p "$port" -U "$user" "$db" ||
+      { "$bin/pg_ctl" stop -D "$dir" -m immediate -w >/dev/null 2>&1 || true; die "could not create the database '$db'"; }
+  fi
+  trap - EXIT
+}
+
+start_server() {
+  # The socket sits in the data directory: nothing else is writable in a pod.
+  if ! "$bin/pg_ctl" start -D "$dir" -l "$log" -w -t 60 \
+      -o "-p $port -c listen_addresses=127.0.0.1 -c unix_socket_directories=$dir" >/dev/null; then
+    tail -n 20 "$log" >&2 2>/dev/null || true
+    die "'$name' did not start (log: $log)"
+  fi
+}
+
+cmd_start() {
+  parse_name "$@"
+  if exists; then
+    if [ -n "${POSTGRES_USER:-}${POSTGRES_PASSWORD:-}${POSTGRES_DB:-}${POSTGRES_HOST_AUTH_METHOD:-}" ]; then
+      echo "pg: '$name' already exists: POSTGRES_USER, POSTGRES_PASSWORD, POSTGRES_DB and POSTGRES_HOST_AUTH_METHOD are ignored (read at creation only)." >&2
+    fi
+    if is_running; then
+      echo "pg: '$name' is already running on port $(running_port)"
+      [ "$(running_port)" = "$port" ] || echo "pg: --port $port ignored; pg stop '$name' first to move it" >&2
+      return 0
+    fi
+    start_server
+  else
+    create
+  fi
+  echo "pg: '$name' is running on 127.0.0.1:$port (data: $dir, log: $log)"
+}
+
+cmd_stop() {
+  parse_name "$@"
+  exists || die "no cluster named '$name'"
+  if ! is_running; then
+    echo "pg: '$name' is not running"
+    return 0
+  fi
+  "$bin/pg_ctl" stop -D "$dir" -m fast -w >/dev/null
+  echo "pg: '$name' stopped"
+}
+
+cmd_status() {
+  [ $# -eq 0 ] || usage
+  found=0
+  for dir in "$root"/*/; do
+    dir=${dir%/}
+    exists || continue
+    found=1
+    if is_running; then
+      echo "${dir##*/}  running  127.0.0.1:$(running_port)"
+    else
+      echo "${dir##*/}  stopped"
+    fi
+  done
+  [ "$found" = 1 ] || echo "pg: no cluster yet (pg start)"
+}
+
+cmd_logs() {
+  parse_name "$@"
+  [ -f "$log" ] || die "no log for '$name'"
+  cat "$log"
+}
+
+[ $# -ge 1 ] || usage
+cmd=$1
+shift
+case "$cmd" in
+  start) cmd_start "$@" ;;
+  stop) cmd_stop "$@" ;;
+  status) cmd_status "$@" ;;
+  logs) cmd_logs "$@" ;;
+  *) usage ;;
+esac

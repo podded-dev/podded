@@ -1,0 +1,221 @@
+{{- if and (eq .Values.stack "workspaces") .Values.workspaces.gateway.enabled }}
+{{- $gateway := .Values.workspaces.gateway }}
+# Workspace mode: the model gateway (#186, ADR 11). A client may point their pods at an open model
+# served by a provider of their own; the pods reach LiteLLM here, and LiteLLM reaches the provider
+# with the client's key. Same component as chat mode's gateway, second job.
+#
+# Who makes what, as for the egress proxy: the chart deploys LiteLLM and its database, and writes
+# the lockdown (lockdown.yaml). The agent writes what comes from the settings — the configuration
+# (ConfigMap gateway-config), the client's provider key (Secret gateway-provider) and one virtual
+# key per pod. The chart never creates those, so an upgrade never resets them. The gateway's own
+# secrets (Secret gateway-secrets: its admin key, its salt and its database password) are made on
+# the machine by installer/scripts/create-secrets.sh and never leave it.
+#
+# It runs whether or not a client has configured a gateway: without one the agent writes a
+# configuration with no model in it, and nothing can be asked of it. A machine that should not run
+# it at all is installed with --set workspaces.gateway.enabled=false.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: {{ $gateway.namespace }}
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: latest
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway
+  namespace: {{ $gateway.namespace }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: gateway
+  template:
+    metadata:
+      labels:
+        app: gateway
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: litellm
+          image: {{ .Values.images.litellm }}
+          args: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
+          ports:
+            - name: http
+              containerPort: 4000
+          env:
+            - name: LITELLM_MASTER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: gateway-secrets
+                  key: LITELLM_MASTER_KEY
+            - name: LITELLM_SALT_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: gateway-secrets
+                  key: LITELLM_SALT_KEY
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: gateway-secrets
+                  key: DATABASE_URL
+            # The client's key for their provider, written by the agent. Optional: until a client
+            # configures one the gateway runs with no model and nothing to authenticate to.
+            - name: GATEWAY_PROVIDER_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: gateway-provider
+                  key: GATEWAY_PROVIDER_KEY
+                  optional: true
+            # Do not fetch the model price list from the internet at startup
+            - name: LITELLM_LOCAL_MODEL_COST_MAP
+              value: "True"
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            httpGet:
+              path: /health/liveliness
+              port: http
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            failureThreshold: 30
+          resources:
+            requests:
+              cpu: 100m
+              memory: 512Mi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - name: config
+              mountPath: /etc/litellm
+              readOnly: true
+      volumes:
+        # Written by the agent from the settings. Optional so the pod can start before the agent's
+        # first poll; LiteLLM then has no configuration file and restarts until it does.
+        - name: config
+          configMap:
+            name: gateway-config
+            optional: true
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway
+  namespace: {{ $gateway.namespace }}
+spec:
+  selector:
+    app: gateway
+  ports:
+    - name: http
+      port: 4000
+      targetPort: http
+---
+# The gateway's own database: what a virtual key is, what it may ask for, and what it has spent.
+# Its own volume, kept across upgrades and across a client switching the gateway off and on again,
+# because the spending it records is the point (#187).
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: gateway-db-data
+  namespace: {{ $gateway.namespace }}
+spec:
+  accessModes: ["ReadWriteOnce"]
+  resources:
+    requests:
+      storage: {{ $gateway.dbStorage }}
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: gateway-db
+  namespace: {{ $gateway.namespace }}
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: gateway-db
+  template:
+    metadata:
+      labels:
+        app: gateway-db
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999  # the postgres user of the image
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: postgres
+          image: {{ .Values.images.postgres }}
+          ports:
+            - name: postgres
+              containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              value: "litellm"
+            - name: POSTGRES_DB
+              value: "litellm"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: gateway-secrets
+                  key: POSTGRES_PASSWORD
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "litellm"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: gateway-db-data
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway-db
+  namespace: {{ $gateway.namespace }}
+spec:
+  selector:
+    app: gateway-db
+  ports:
+    - name: postgres
+      port: 5432
+      targetPort: postgres
+{{- end }}

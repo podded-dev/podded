@@ -1,0 +1,198 @@
+---
+title: How it works
+description: The dashboard, the agent, pods and roles, and the three ways out of a pod.
+---
+
+Podded has two halves. The **dashboard** is the web control plane where you define roles and pods.
+The **machine** is your own server: it runs the pods, and an **agent** on it applies what the
+dashboard says. The words used here are those of the product; the full glossary is `CONTEXT.md` in
+the repository, and each decision below is an ADR in `docs/adr/`.
+
+```text
+                 dashboard  (settings, status; never code or conversations)
+                     ▲
+                     │  the agent polls and reports, about once a minute
+                     │
+  ┌─ your machine ───┴───────────────────────────────────────────────────────┐
+  │                agent                                                     │
+  │                  │ applies roles and pods                                │
+  │                  ▼                                                       │
+  │  developer ──SSH──▶ pod ──┬──▶ egress proxy ───▶ the role's allowed hosts │
+  │                           ├──▶ git relay ──────▶ the role's repositories │
+  │                           │     (deploy keys)                            │
+  │                           └──▶ model gateway ──▶ your model provider     │
+  │                                 (provider key)                           │
+  └──────────────────────────────────────────────────────────────────────────┘
+```
+
+A pod has exactly three ways out, and none of them hands it a credential worth stealing: the egress
+proxy knows it by a token that only makes it itself, the git relay holds the repositories' keys, and
+the model gateway holds the provider's key.
+
+## The dashboard
+
+Where an organization's owners and admins register installations, define roles and pods, set up
+the model gateway and read the cost of the open model. It stores settings and status, never code,
+conversations or the keys that open your repositories.
+
+Settings are saved as numbered **versions**. A save never edits an earlier version, and restoring
+an old one saves it again as a new version: the history is never edited.
+
+## The agent always initiates (ADR 1)
+
+The agent is a small process on the machine (`private-ai-agent`, a systemd service). It enrolls once
+with the one-time enrollment token, then uses its own **agent key**. Every 30 to 60 seconds it asks
+the dashboard for the latest settings, applies them and posts a status report.
+
+The dashboard never opens a connection to your machine: no inbound port, no stored address to reach
+in. So a change in the dashboard reaches the machine at the next poll, not instantly, and an
+installation is shown **Offline** when the agent has not reported for a few minutes. The status
+report is facts only: pod states, the hardware, the release it runs, the self-check results, usage
+counts. Never a prompt, a file or a key.
+
+## Pods
+
+A **pod** is one developer's sealed environment, where AI coding agents run under the rules of a
+role. Inside, the developer is the user `dev`, with a shell, git, tmux and the role's tools.
+
+- **Home**: `/home` is the pod's own volume (10 GB). It is kept when the pod stops, restarts or is
+  updated, and deleted with the pod. Anything installed outside `/home` is lost at a restart.
+- **Tools** are mounted read-only under `/opt/tools`, pinned to exact versions.
+- **Limits**: each pod may use up to 3 CPUs and the memory its role sets (4 GB by default). A pod that
+  goes over its memory limit is restarted alone, which drops its SSH sessions.
+- **No Kubernetes access**: a pod has no service account token and cannot reach the Kubernetes API.
+
+The agent writes each pod as plain Kubernetes objects, labelled with the pod's id, in the namespace
+`private-ai-pods` (Pod Security `restricted`). A stopped pod keeps its home; a deleted pod loses it.
+
+## Roles
+
+A **role** is defined once by an admin; pods are made from it. It sets:
+
+- the **repositories** the pods may use, each `read` or `write`;
+- the **tools** they get (a pod may choose its own instead);
+- the **allowed hosts**, its egress allowlist;
+- the **memory limit** of each pod;
+- with the model gateway, the **models** its pods may use and a **budget** per pod
+  ([model gateway guide](/guides/model-gateway#limits-per-role)).
+
+Changing a role changes all its pods at the next poll.
+
+## The tool catalog
+
+A pod cannot download its tools (it cannot reach the internet freely), so every tool is built in
+advance, pinned to an exact version and published as an image by digest. The catalog lists them:
+the AI coding agents (Claude Code, Codex, OpenCode) and language runtimes (Node.js, Python, Go and
+others). Each tool shows its version, size and licence in the role form. A new version of a tool
+comes with a new release of Podded, never by itself.
+
+The catalog has one version of each language. A project that needs another one names it in its own
+files (`.nvmrc`, `.python-version`, `mise.toml` and the like), and the pod installs it with mise
+through the egress proxy, if the role allows the hosts it comes from
+([Language versions](/guides/language-versions)).
+
+New versions of the three agents are looked for every day, tested, and added once a person has
+approved them. The version each one replaces stays in the catalog: if a new version breaks something,
+tick **Claude Code (previous version)**, or the same for Codex or OpenCode, in the role's tools. It
+takes the place of the current one, since a pod has one version of a tool. Tick the current one again
+once it is fixed: the previous version changes with each update, so it is a step back, not a pin.
+The machine must run a release that has the previous version: update it first, or its pods cannot be
+made and the dashboard says the tool is not in the tool catalog.
+
+## The lockdown and the egress proxy (ADR 6)
+
+Everything in and out of the pods' namespace is denied by default, and that default is not
+configurable. Each pod's own network policy then allows exactly: name lookups (DNS), the egress
+proxy, the git relay, and, with a gateway, the model gateway.
+
+The **egress proxy** (Squid, in its own namespace) is the only way from a pod to the internet:
+
+- A pod proves who it is with its own credentials in its proxy address (its id and a token derived
+  on the machine), not by its IP address.
+- It may open HTTPS (`CONNECT` to port 443) to the hosts its role allows, matched by exact
+  hostname. Plain HTTP, other ports, IP addresses and every other host are refused.
+- HTTPS is never decrypted: the proxy sees the host, never the path or the content.
+- The proxy itself never connects to a private network (the cluster, the machine, its local
+  network) or to a cloud metadata address.
+- Every connection, allowed or refused, is one line of its log, with the pod's id:
+
+  ```text
+  2026-11-16T21:21:41Z pod=alice-backend client=10.42.0.30 CONNECT github.com:443 TCP_TUNNEL/200
+  2026-11-16T21:21:41Z pod=alice-backend client=10.42.0.30 CONNECT example.com:443 TCP_DENIED/403
+  ```
+
+  Read it on the machine: `sudo kubectl -n private-ai-egress logs deploy/egress-proxy`.
+
+## SSH access (ADR 7)
+
+The developer's SSH public key is the only way into their pod: no password, no root, only the user
+`dev`. Each pod gets its own port on the machine (a Kubernetes node port, from 30000 to 32767), which
+stays the same for the pod's life.
+
+The agent makes each pod's **host key** once and keeps it on the machine, so its fingerprint stays
+the same across restarts and updates. The dashboard shows the fingerprint, so the developer can
+check on the first connection that they reached their pod and not something pretending to be it.
+
+## Git relay and deploy keys (ADR 8)
+
+A pod clones and pushes its role's repositories without ever holding a git credential:
+
+- Each repository has a **deploy key**: an SSH key registered on that repository at its host
+  (GitHub, GitLab, Bitbucket), read-only or with write access. The agent makes the pair on the
+  machine (`git-key generate`), so the private half exists nowhere else: never in the dashboard,
+  never in a pod. You register its public half on the host. A key you already have can be brought
+  with `git-key add` instead.
+- The **git relay**, in its own namespace, holds the keys. The developer clones the role's
+  `https://` address; the pod's git hands the request to the relay with the pod's own token.
+- The relay checks the pod, that the repository belongs to its role, and that a push is allowed
+  (`write`). Then it talks to the host itself over SSH, with a fixed command: nothing of the
+  developer's git configuration runs next to a key.
+- The relay also checks each key against its host and the agent reports the answer per repository:
+  `none` (no key yet), `unauthorized` (the host refused the key), `ok`, or `unreachable`.
+
+So a role's repositories need no git host in its allowed hosts, and a pod cannot push anywhere
+else through git.
+
+## Model gateway (ADR 11)
+
+Codex and OpenCode in a pod can run on an open model served by a provider you pay directly
+(Together, Fireworks, or any OpenAI-compatible service). The **model gateway** (LiteLLM, in its own
+namespace on the machine) sits between them:
+
+- Your **provider key** is a credential, not a setting: your browser seals it for the machine, so the
+  dashboard stores it but cannot read it, and the agent gives it only to the gateway, only while the
+  gateway points at the host it was sealed for. It is never in a pod, a log or a status report.
+- Each pod gets its own **virtual key** for the gateway, made by the agent. It works only against the
+  gateway, only for the models its role allows, counts the pod's usage, and is revoked with the pod.
+- A pod reaches the gateway and never the provider: the provider is not in its network policy, nor
+  in its allowed hosts.
+- The agent reports **usage** as counts (requests and tokens per day, pod and model), never a prompt
+  or a completion. The Cost page turns them into money with the prices you enter.
+
+Claude Code does not go through the gateway: it reaches `api.anthropic.com` (an allowed host) with
+the developer's own Claude subscription. See [the model gateway guide](/guides/model-gateway).
+
+## Updates (ADR 9)
+
+Nothing updates by itself. The installation's overview shows the release the machine runs, the one
+available, and what changed in between. **Update** records your choice in the dashboard; the agent
+picks it up at its next poll, downloads the release, **checks it against its checksum before
+unpacking or running anything**, installs it and restarts on the new version. A failed update is
+reported and the machine keeps running what it had.
+
+Updating restarts the pods: work in `/home` is kept, but running sessions and anything installed
+outside `/home` are lost. SSH fingerprints do not change. Tell the developers before you update.
+Each installation is updated on its own, so you can move one machine first and check it before the
+next.
+
+## Self-checks
+
+The installer runs checks on the machine at the end of each install. To run them again, run
+`sudo ./selfcheck.sh` in the installer's folder (`/opt/private-ai/release/<version>/installer` for
+an install from the dashboard's command). From a test pod built like a developer's, they check that a pod cannot reach
+the Kubernetes API or the internet directly, holds no credential but its own tokens, reaches an
+allowed host through the proxy and is refused another. The agent reports the results. They are
+reported by the machine itself, so they are evidence, not proof.
+
+See also the [Security model](/how-it-works/security-model) and
+[Known limits](/how-it-works/known-limits).

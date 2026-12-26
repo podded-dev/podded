@@ -1,0 +1,85 @@
+---
+title: Known limits
+description: What Podded does not do yet, stated plainly.
+---
+
+Podded is in early access: expect rough edges. These are the limits we know of today.
+
+## The machine
+
+- **Ubuntu 24.04 only**, on `x86_64` or `aarch64`. No other system is supported.
+- **One machine per installation.** An installation is one server; a second server is a second
+  installation, with its own roles and pods.
+- **One mode per installation.** Workspace mode (pods) or chat mode, chosen at install. Switching
+  means uninstalling, which deletes the other mode's data.
+- **Internet is needed to install.** Offline installs are not supported.
+- **No automatic backups yet.** Pods' home folders live on the machine's disk. Deleting a pod
+  deletes its home, and losing the machine loses every home on it: push your work, and back up the
+  server yourself if you need to.
+
+## Pods and roles
+
+- **Role folders are not applied yet.** The role form's **Folders** (under `/data/`) are saved with
+  the role, but pods do not get them yet.
+- **The gVisor runtime is not offered in the dashboard.** Pods run with the standard container
+  runtime.
+- **Processes do not come back after a restart.** A restart or an update keeps `/home` but not what
+  was running: start your servers (and `tmux` sessions) again.
+- **Memory limits can add up to more than the machine has.** Kubernetes places pods by what they
+  ask for (512 MB each), not by their limit. When busy pods together use more than the machine has,
+  the system stops a process of its own choosing.
+- **Codex's own sandbox is not tested** in a pod; the pod itself is the boundary.
+- **MCP servers: Linear only.** A role's pods reach the
+  services of Podded's catalog through the MCP relay, each with its developer's own key, and each
+  tool allowed or blocked per role. A tool is allowed or blocked as a whole, by its name: there is
+  no rule on what a call says, and no approval by a person. Logging in with the service is not there
+  yet. Claude Code, Codex and OpenCode in a pod load no MCP server of your own, and Codex there has neither
+  its plugins nor its apps ([MCP servers](/guides/mcp-servers#in-the-pod)).
+- **Previews run the catalog's language versions.** A pod installs the Node.js, Python or Go version a
+  project's files ask for; a preview does not yet ([Language versions](/guides/language-versions)).
+- **Agent actions are recorded for Claude Code only.** Each tool call Claude Code makes is in the
+  machine's audit log; Codex's and OpenCode's are not yet. A record is what the agent reported, not every
+  process it started ([Security model](/how-it-works/security-model#what-agent-actions-do-not-record)).
+
+## Access and network
+
+- **The dashboard shows SSH details only for a private address.** On a server whose own address is
+  public, read the port and fingerprint on the machine ([Get started](/get-started#6-send-the-developer-how-to-connect)).
+  The address shown is the machine's address on its own network: behind NAT, developers use the
+  public one.
+- **DNS lookups are not restricted.** A pod can resolve any name, so data could in theory leave
+  through DNS queries.
+- **An allowed host is open to any use.** The proxy checks the hostname, never decrypts HTTPS, and
+  cannot tell one use of a host from another: allowing `github.com` lets a pod reach all of it
+  over HTTPS. For the role's repositories use the git relay, which needs no allowed git host.
+- **Hosts are exact names.** No wildcards (`*.example.com`), ports or IP addresses in a role's
+  allowed hosts.
+- **Application secrets work in request headers only**, with tools that trust the pod's certificates.
+  APIs that sign each request with the key, and tools with their own certificate list or pinning, are
+  not supported ([Application secrets](/guides/application-secrets#not-supported)).
+
+## Repositories
+
+- **Deploy keys only.** One key per repository, registered by hand on its host. The dashboard does
+  not show the public key or whether the host accepts it yet: read them on the machine
+  ([Get started](/get-started#give-the-role-access-to-its-repositories)).
+- **`https://` addresses without a port, and SSH on port 22.** The relay reaches hosts as the user
+  `git` on port 22 (GitHub, GitLab, Bitbucket). A host whose SSH runs elsewhere is not supported.
+- **Clone the exact address the role lists.** A shorter spelling (without `.git`) does not go
+  through the relay.
+
+## Models and cost
+
+- **Claude Code uses each developer's own Claude subscription.** It does not go through the model
+  gateway, so its models and spend are not limited or counted by Podded.
+- **Your provider sees your prompts.** The gateway keeps your provider key out of the pods; it does
+  not hide what Codex sends to the provider.
+- **Budgets are per pod**, not for a role as a whole, and the "spend limit reached" mark can lag by
+  up to 15 minutes.
+- **Costs are in US dollars**, worked out from the prices you enter, over the last 31 days of usage.
+  A machine offline for longer than that loses the days it missed.
+
+## Updates
+
+- **Updates are manual**, one installation at a time, and restart the pods.
+- **Settings take up to a minute** to reach the machine: the agent polls, the dashboard never pushes.

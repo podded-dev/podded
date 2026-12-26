@@ -1,0 +1,24 @@
+# mise's configuration for every pod (/etc/mise/config.toml, root's): how a project gets the language
+# versions it asks for (#356), as Railpack does. A developer's own ~/.config/mise/config.toml comes
+# before it, except for `paranoid` and `trusted_config_paths`, which mise reads from here only.
+
+[settings]
+# The files projects already have, besides mise.toml and .tool-versions, which mise always reads and
+# which come first. In this order: package.json (devEngines.runtime), .nvmrc and .node-version for
+# Node.js; .python-version for Python; go.mod (toolchain, or an exact `go 1.2.3`) and .go-version for Go.
+# `engines` in package.json, which mise does not read, comes last (podded-language-version).
+idiomatic_version_file_enable_tools = ["node", "python", "go"]
+# HTTPS only, and no configuration file is read unless its folder is trusted: only a developer's
+# projects (/home).
+paranoid = true
+trusted_config_paths = ["/home"]
+# When mise chooses the version (`20`, `3.11`, `lts`, `latest`), it leaves out what was released in the
+# last 14 days: a freshly published malicious version is not installed. mise does not apply this to an
+# exact version, and a project's own mise.toml can shorten it, so podded-language-version checks the age
+# of whatever it installs.
+minimum_release_age = "14d"
+# Only builds made in advance: a Python without one fails at once, instead of compiling for minutes
+# with a compiler the image does not have.
+python.compile = false
+# mise is pinned with the image: no look for a newer one.
+disable_update_warning = true

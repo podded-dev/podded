@@ -1,0 +1,16 @@
+{{- if eq .Values.stack "chat" }}
+{{- if .Values.openWebui.branding.enabled }}
+# Podded's name is set with WEBUI_NAME in open-webui.yaml; the logo and icons are the files of
+# chart/branding/, mounted over the chat app's own static files (the image is not changed).
+# Open WebUI's own version of each file is shown again when openWebui.branding.enabled is false.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: webui-branding
+  namespace: {{ .Release.Namespace }}
+binaryData:
+  {{- range $path, $_ := .Files.Glob "branding/*" }}
+  {{ base $path }}: {{ $.Files.Get $path | b64enc }}
+  {{- end }}
+{{- end }}
+{{- end }}

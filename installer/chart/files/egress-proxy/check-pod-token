@@ -1,0 +1,15 @@
+#!/bin/sh
+# Squid basic auth helper: reads "user password" lines (URL-escaped by Squid), answers OK or ERR.
+# A pod's credentials are its id and a token; every file in the tokens directory holds
+# "<pod id> <sha256 of the token>" per line: one written by the agent for the pods, one by the
+# self-check for its own test pod (selfcheck.sh). They are read on every check, so a new pod works
+# without a reload.
+tokens=$1
+while read -r user password; do
+  hash=$(printf '%s' "$password" | sha256sum | cut -d' ' -f1)
+  if grep -qxF -- "$user $hash" "$tokens"/* 2>/dev/null; then
+    echo OK
+  else
+    echo ERR
+  fi
+done

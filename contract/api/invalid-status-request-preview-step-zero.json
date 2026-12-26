@@ -1,0 +1,70 @@
+{
+  "applied_version": 4,
+  "state": "ok",
+  "error": null,
+  "agent_version": "0.1.0",
+  "chart_version": "0.1.0",
+  "selfcheck": {
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0,
+    "lockdown_enabled": true,
+    "checks": []
+  },
+  "mode": "workspaces",
+  "hardware": {
+    "ram_mb": 16384,
+    "disk_free_mb": 120000,
+    "cpu_cores": 8,
+    "gpu_count": 0,
+    "gpu_memory_mb": 0
+  },
+  "previews": [
+    {
+      "id": "pv3k9q2m7x0a",
+      "generation": 3,
+      "state": "running",
+      "reason": null,
+      "config": {
+        "port": 3000,
+        "postgres": true,
+        "steps": 3
+      }
+    },
+    {
+      "id": "pv0b1c2d3e4f",
+      "generation": 1,
+      "state": "starting",
+      "reason": null
+    },
+    {
+      "id": "pv9z8y7x6w5v",
+      "generation": 2,
+      "state": "failed",
+      "reason": "setup_failed",
+      "step": 0,
+      "config": {
+        "port": 8000,
+        "postgres": false,
+        "steps": 4
+      }
+    },
+    {
+      "id": "pv1a2b3c4d5e",
+      "generation": 1,
+      "state": "failed",
+      "reason": "no_config"
+    },
+    {
+      "id": "pv5e4d3c2b1a",
+      "generation": 4,
+      "state": "running",
+      "reason": "tunnel_missing",
+      "config": {
+        "port": 1024,
+        "postgres": false,
+        "steps": 0
+      }
+    }
+  ]
+}

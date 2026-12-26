@@ -1,0 +1,30 @@
+#!/bin/bash
+# git's SSH command in the pod (core.sshCommand, ssh.variant simple, in /etc/gitconfig). The role's
+# repositories are rewritten to ssh://git-relay/<host>/<path> (/etc/pod-git/gitconfig, written by the
+# agent), so git runs `git-relay-ssh git-relay "<git command> '/<host>/<path>'"`. This sends the command
+# to the git relay with the pod's id and token, then passes the git stream both ways. The relay checks
+# them and talks to the repository's host with its deploy key, which never enters the pod (ADR 8).
+#
+# bash's /dev/tcp, not nc: the relay speaks git's protocol version 0, where the server always closes
+# first, so the pod side never has to half-close the connection.
+set -eu
+if [ $# -ne 2 ]; then
+  echo "git-relay-ssh: run by git only, as: git-relay-ssh <host> <git command>" >&2
+  exit 2
+fi
+if [ -z "${PODDED_POD_ID:-}" ] || [ -z "${GIT_RELAY_TOKEN:-}" ]; then
+  echo "git-relay-ssh: this pod has no access to git repositories (PODDED_POD_ID, GIT_RELAY_TOKEN)" >&2
+  exit 1
+fi
+address=${GIT_RELAY_ADDRESS:-git-relay.private-ai-git.svc.cluster.local:9419}
+if ! exec 3<>"/dev/tcp/${address%:*}/${address##*:}"; then
+  echo "git-relay-ssh: cannot reach the git relay at $address" >&2
+  exit 1
+fi
+printf 'podded-git-relay 1 %s %s %s\n' "$PODDED_POD_ID" "$GIT_RELAY_TOKEN" "$2" >&3
+# A command started with & reads /dev/null unless told otherwise: give it git's stdin explicitly.
+exec 4<&0
+cat <&4 >&3 &
+writer=$!
+cat <&3
+kill "$writer" 2>/dev/null || true

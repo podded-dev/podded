@@ -1,0 +1,23 @@
+models:
+  chat:
+    - alias: "123"
+      ollama: "7:30"
+    - alias: "yes"
+      ollama: "no"
+    - alias: "no"
+      ollama: "true"
+    - alias: "true"
+      ollama: "null"
+    - alias: "null"
+      ollama: "2026-11-06"
+    - alias: "on"
+      ollama: "0x1f"
+    - alias: "off"
+      ollama: "1.5"
+    - alias: "n"
+      ollama: "Y"
+    - alias: plain
+      ollama: qwen2.5:1.5b
+  embedding:
+    alias: "9embed"
+    ollama: "Null"

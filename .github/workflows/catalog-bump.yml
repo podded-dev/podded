@@ -1,0 +1,131 @@
+name: Tool catalog bump
+
+# Every day: has Claude Code, Codex or OpenCode a newer version than the tool catalog? If so, a pull
+# request with the new version, its checksums, and the version it replaces kept as `<alias>-previous`
+# (pod/bump.py, pod/README.md "New versions of the AI coding agents"). A person merges it: nothing here does.
+#
+# One branch and one open pull request per AI coding agent. A newer version replaces the one proposed; a version
+# whose pull request was closed is not proposed again; a branch someone committed to is left to them.
+#
+# A pull request opened with GITHUB_TOKEN starts no workflow run, so this one starts the three CI
+# workflows on the branch itself (workflow_dispatch is the exception GitHub makes): their checks show
+# on the pull request as usual, and no long-lived token is needed.
+# Needs, once: Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+on:
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: catalog-bump
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    outputs:
+      aliases: ${{ steps.list.outputs.aliases }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: echo "aliases=$(python3 pod/bump.py list)" >> "$GITHUB_OUTPUT"
+
+  bump:
+    needs: list
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false  # one registry being down must not hold back the others
+      matrix:
+        alias: ${{ fromJSON(needs.list.outputs.aliases) }}
+    permissions:
+      contents: write  # the branch
+      pull-requests: write
+      actions: write  # start the CI on the branch
+    env:
+      ALIAS: ${{ matrix.alias }}
+      BRANCH: catalog-bump/${{ matrix.alias }}
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # to see who committed to the branch
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Propose the latest version
+        run: |
+          say() { echo "$ALIAS: $1" | tee -a "$GITHUB_STEP_SUMMARY"; }
+
+          # Starts each CI workflow that has no run for this commit: a start that failed is made up for
+          # by the next day's run.
+          start_ci() {
+            for workflow in pod-images.yml dashboard.yml agent.yml; do
+              if [ "$(gh run list --workflow "$workflow" --commit "$1" --json databaseId --jq length)" = 0 ]; then
+                gh workflow run "$workflow" --ref "$BRANCH"
+              fi
+            done
+          }
+
+          change=$(python3 pod/bump.py "$ALIAS")
+          if [ -z "$change" ]; then
+            say "the catalog has the latest version."
+            exit 0
+          fi
+          python3 pod/images.py check
+          name=$(jq -r .name <<< "$change")
+          from=$(jq -r .from <<< "$change")
+          to=$(jq -r .to <<< "$change")
+          previous=$(jq -r '.previous // "no version"' <<< "$change")
+          notes=$(jq -r .notes <<< "$change")
+          title="Tool catalog: $name $to"
+
+          prs=$(gh pr list --head "$BRANCH" --state all --limit 100 --json number,state,title)
+          if [ "$(jq --arg t "$title" 'any(.[]; .title == $t and .state != "OPEN")' <<< "$prs")" = true ]; then
+            say "$to was already proposed and its pull request closed."
+            exit 0
+          fi
+          open=$(jq -r 'map(select(.state == "OPEN")) | .[0].number // empty' <<< "$prs")
+          if [ -n "$open" ]; then
+            # Rebuilt from main when it conflicts, for example after another tool's was merged.
+            if [ "$(jq --arg t "$title" 'any(.[]; .state == "OPEN" and .title == $t)' <<< "$prs")" = true ] &&
+              git merge-tree --write-tree origin/main "origin/$BRANCH" > /dev/null; then
+              start_ci "$(git rev-parse "origin/$BRANCH")"
+              say "$to is already proposed in #$open."
+              exit 0
+            fi
+            if git log --format=%ae "origin/main..origin/$BRANCH" | grep -qvF "github-actions[bot]@users.noreply.github.com"; then
+              say "$to is out, but someone committed to #$open: merge or close it first."
+              exit 0
+            fi
+          fi
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -C "$BRANCH"
+          git add "pod/tools/$ALIAS/Dockerfile" dashboard/lib/tool-catalog.data.json
+          git commit -m "$title"
+          git push --force origin "$BRANCH"
+          start_ci "$(git rev-parse HEAD)"
+
+          cat > "$RUNNER_TEMP/body.md" <<BODY
+          $name $from → $to. [Release notes]($notes)
+
+          - The checksums are the ones upstream publishes for this version, for amd64 and arm64.
+          - $previous stays in the catalog as \`$ALIAS-previous\`, with the image already published: a role can step back to it.
+          - **Merge only once Pod images, Dashboard CI and Agent CI are green on this branch.** Pod images builds the image and runs \`$ALIAS\`'s check over SSH.
+          - After the merge, Pod images publishes the image and pins its digest. Machines get it with the next release.
+
+          **If $previous is a broken version**, roles on \`$ALIAS-previous\` would move to it. Commit to this branch the \`$ALIAS-previous\` entry that main has now, in \`dashboard/lib/tool-catalog.data.json\`, to keep the version before it.
+
+          Closing this pull request skips $to; the next version is proposed as usual.
+          BODY
+          if [ -n "$open" ]; then
+            gh pr edit "$open" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md"
+          fi
+          say "$from → $to proposed."
