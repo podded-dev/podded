@@ -21,7 +21,7 @@ EXAMPLE = json.loads((ROOT / "contract" / "workspace" / "valid" / "example.json"
 CATALOG = json.loads((ROOT / "dashboard" / "lib" / "tool-catalog.data.json").read_text())
 FAKE_KUBECTL = Path(__file__).resolve().parent / "tests" / "fake-kubectl"
 POD_KEY = b"k" * 32
-IMAGE = "ghcr.io/jeremy-marcillaud/ai-setup-vm/pod-mcp-relay:trixie-0123456789ab@sha256:" + "ab" * 32
+IMAGE = "ghcr.io/podded-dev/podded/pod-mcp-relay:trixie-0123456789ab@sha256:" + "ab" * 32
 SERVERS = {"linear": {"url": "https://mcp.linear.app/mcp", "host": "mcp.linear.app"}}
 # What connect() gives: each pod's MCP servers, with the token its developer gave, if any.
 PODS = {"alice-backend": {"linear": {"token": "lin_api_alice0token"}}, "bob-data": {"linear": {}}}

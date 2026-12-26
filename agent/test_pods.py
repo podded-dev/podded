@@ -233,7 +233,7 @@ class RenderPodTest(unittest.TestCase):
         self.assertEqual(tools("bob-data"), ["tool-python", "tool-claude-code"])     # the pod's own
         self.assertEqual(tools("alice-backend", tools=[]), [])
         node = by_kind(render())["Deployment"]["spec"]["template"]["spec"]["initContainers"][1]
-        self.assertEqual(node["image"], "ghcr.io/jeremy-marcillaud/ai-setup-vm/pod-tool-node:"
+        self.assertEqual(node["image"], "ghcr.io/podded-dev/podded/pod-tool-node:"
                          + next(t["tag"] for t in CATALOG["tools"] if t["alias"] == "node")
                          + "@sha256:" + "ab" * 32)
 
@@ -242,7 +242,7 @@ class RenderPodTest(unittest.TestCase):
         spec = by_kind(render(catalog=catalog, tools=["claude-code-previous", "node"]))["Deployment"]["spec"]["template"]["spec"]
         self.assertEqual([c["name"] for c in spec["initContainers"]], ["tool-claude-code-previous", "tool-node"])
         self.assertEqual(spec["initContainers"][0]["image"],
-                         "ghcr.io/jeremy-marcillaud/ai-setup-vm/pod-tool-claude-code:1.0.0-0123456789ab@sha256:" + "cd" * 32)
+                         "ghcr.io/podded-dev/podded/pod-tool-claude-code:1.0.0-0123456789ab@sha256:" + "cd" * 32)
         # Both would install the same commands, and the second init container would fail.
         with self.assertRaisesRegex(pods.RenderError, "two versions of claude-code"):
             render(catalog=catalog, tools=["claude-code", "claude-code-previous"])
@@ -274,7 +274,7 @@ class RenderPodTest(unittest.TestCase):
         objects = pods.render_pod(pod, role, unpinned(), "private-ai-pods", allow_unpinned=True,
                                   git_token=GIT_TOKEN, actions_token=ACTIONS_TOKEN, mcp_relay_token=MCP_RELAY_TOKEN)
         image = by_kind(objects)["Deployment"]["spec"]["template"]["spec"]["containers"][0]["image"]
-        self.assertEqual(image, f"ghcr.io/jeremy-marcillaud/ai-setup-vm/pod-base:{CATALOG['base']['tag']}")
+        self.assertEqual(image, f"ghcr.io/podded-dev/podded/pod-base:{CATALOG['base']['tag']}")
 
     def test_a_published_image_keeps_its_digest_even_where_unpinned_ones_are_allowed(self):
         pod, role = pod_and_role("alice-backend")
@@ -284,7 +284,7 @@ class RenderPodTest(unittest.TestCase):
         objects = pods.render_pod(pod, role, catalog, "private-ai-pods", allow_unpinned=True,
                                   git_token=GIT_TOKEN, actions_token=ACTIONS_TOKEN, mcp_relay_token=MCP_RELAY_TOKEN)
         image = by_kind(objects)["Deployment"]["spec"]["template"]["spec"]["containers"][0]["image"]
-        self.assertEqual(image, "ghcr.io/jeremy-marcillaud/ai-setup-vm/pod-base:"
+        self.assertEqual(image, "ghcr.io/podded-dev/podded/pod-base:"
                                 f"{catalog['base']['tag']}@{catalog['base']['digest']}")
 
 

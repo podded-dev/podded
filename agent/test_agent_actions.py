@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE = json.loads((ROOT / "contract" / "workspace" / "valid" / "example.json").read_text())
 FAKE_KUBECTL = Path(__file__).resolve().parent / "tests" / "fake-kubectl"
 POD_KEY = b"k" * 32
-IMAGE = "ghcr.io/jeremy-marcillaud/ai-setup-vm/pod-agent-actions:trixie-0123456789ab@sha256:" + "ab" * 32
+IMAGE = "ghcr.io/podded-dev/podded/pod-agent-actions:trixie-0123456789ab@sha256:" + "ab" * 32
 
 
 class RenderCollectorTest(unittest.TestCase):

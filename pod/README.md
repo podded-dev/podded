@@ -39,16 +39,16 @@ The shape the agent generates (`agent/pods.py`, #149), for tools `claude-code` a
 ```yaml
 initContainers:
   - name: tool-claude-code
-    image: ghcr.io/jeremy-marcillaud/ai-setup-vm/pod-tool-claude-code:<tag>@<digest>
+    image: ghcr.io/podded-dev/podded/pod-tool-claude-code:<tag>@<digest>
     securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
     volumeMounts: [{name: tools, mountPath: /opt/tools}]
   - name: tool-node
-    image: ghcr.io/jeremy-marcillaud/ai-setup-vm/pod-tool-node:<tag>@<digest>
+    image: ghcr.io/podded-dev/podded/pod-tool-node:<tag>@<digest>
     securityContext: {allowPrivilegeEscalation: false, capabilities: {drop: [ALL]}}
     volumeMounts: [{name: tools, mountPath: /opt/tools}]
 containers:
   - name: pod
-    image: ghcr.io/jeremy-marcillaud/ai-setup-vm/pod-base:<tag>@<digest>
+    image: ghcr.io/podded-dev/podded/pod-base:<tag>@<digest>
     volumeMounts: [{name: tools, mountPath: /opt/tools, readOnly: true}, ...]
 volumes:
   - {name: tools, emptyDir: {}}
@@ -381,7 +381,7 @@ pushed again, so its digest never changes. `python3 pod/images.py check` (run by
    `sizeMb` from `docker run --rm --entrypoint du pod-tool-<alias>:dev -sm /tools/<alias>`.
 3. `python3 pod/images.py retag`: the new tag, and `digest: null` for every changed image.
 4. Open a pull request. **Pod images** CI builds amd64 and runs the smoke test (arm64 too, once merged to main).
-5. After the merge, the workflow publishes the new tags to `ghcr.io/jeremy-marcillaud/ai-setup-vm/`,
+5. After the merge, the workflow publishes the new tags to `ghcr.io/podded-dev/podded/`,
    then runs `python3 pod/images.py pin` itself and commits the digests to main. Nothing to do by
    hand: an unpinned catalog makes every pod fail to render, so it is never left to a follow-up.
 
@@ -417,7 +417,11 @@ Without it the workflow pushes the branch, then fails to open the pull request.
 
 ## Open points
 
-- **The packages are public**: a machine pulls them without credentials.
+- **The packages are public**: a machine pulls them without credentials. A new package on
+  `ghcr.io/podded-dev/podded` may start private: make it public in its settings after its first publish.
+- **Images of releases up to 0.9.0** are at `ghcr.io/jeremy-marcillaud/ai-setup-vm`, where the project was
+  before. A machine uses the address of the release it runs: keep those packages, public, until no machine
+  runs one of these releases.
 - **Claude Code's licence** is proprietary ("all rights reserved", use under Anthropic's terms), so
   its catalog entry has `licenseVerified: false`. Whether we may redistribute it in an image
   is not settled, and its package is already public.

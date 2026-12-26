@@ -1,6 +1,6 @@
 {
   "version": "2026-11-16",
-  "registry": "ghcr.io/jeremy-marcillaud/ai-setup-vm",
+  "registry": "ghcr.io/podded-dev/podded",
   "base": {
     "image": "pod-base",
     "version": "trixie",
@@ -11,31 +11,31 @@
     "image": "pod-git-relay",
     "version": "trixie",
     "tag": "trixie-21f150920eab",
-    "digest": "sha256:e1fdf55964a4797b37335f9dab1dfc0ce70de0799ab97b92b091c3583e9dfbcb"
+    "digest": null
   },
   "previewLogs": {
     "image": "pod-preview-logs",
     "version": "trixie",
     "tag": "trixie-734cb49f4f9e",
-    "digest": "sha256:66bbc2c1af23c8f8e5745fc1fd9b8529fc93de41337c7937b3ba053ed56532f7"
+    "digest": null
   },
   "secretBroker": {
     "image": "pod-secret-broker",
     "version": "trixie",
-    "tag": "trixie-e2f577a619a8",
-    "digest": "sha256:850020bfff728c35f3e2c6b587ae119bbdef3e713c841e2b3589de0a4b5ef8f3"
+    "tag": "trixie-5d12ccfa7d55",
+    "digest": null
   },
   "agentActions": {
     "image": "pod-agent-actions",
     "version": "trixie",
     "tag": "trixie-c160070e0fec",
-    "digest": "sha256:af701a0a4c82da2ce9c05d709514a6379bf77ffd5c6b473c5e22ca36226da3a8"
+    "digest": null
   },
   "mcpRelay": {
     "image": "pod-mcp-relay",
     "version": "trixie",
-    "tag": "trixie-37939ca66dd1",
-    "digest": "sha256:1c1f4a2a0416e0e0066d6577ee3b438905f44c1d71f23295e8abb8a284fbb3db"
+    "tag": "trixie-8ddfd133e813",
+    "digest": null
   },
   "mcpServers": [
     {
@@ -270,7 +270,7 @@
       "version": "26.13.1",
       "image": "pod-tool-node",
       "tag": "26.13.1-c4e668d4dd46",
-      "digest": "sha256:3f544a874e8d101261f355fdb824f1fb28150faafdcdf1c2e4f37dd93716fb6f",
+      "digest": null,
       "sizeMb": 163,
       "commands": [
         "node",
@@ -290,7 +290,7 @@
       "version": "3.14.10",
       "image": "pod-tool-python",
       "tag": "3.14.10-ec840ddda7d4",
-      "digest": "sha256:09330d1cd7c852b96a7914d49b02c0fcdaed58f8b78634709b765e024f54cb43",
+      "digest": null,
       "sizeMb": 89,
       "commands": [
         "python",
@@ -311,7 +311,7 @@
       "version": "1.27.4",
       "image": "pod-tool-go",
       "tag": "1.27.4-baade4f30ce1",
-      "digest": "sha256:b188a3d5f051e28011f9b95b2c4fda83591eb492cc4ce4bdf8e04370439d35b8",
+      "digest": null,
       "sizeMb": 278,
       "commands": [
         "go",
@@ -330,7 +330,7 @@
       "version": "15.20",
       "image": "pod-tool-postgres",
       "tag": "15.20-f619a84a7056",
-      "digest": "sha256:07571679b9a3efceb195d04f3ddbdfa5dbd6594372b2e9c46992b217d63fce28",
+      "digest": null,
       "sizeMb": 81,
       "commands": [
         "pg",

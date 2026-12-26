@@ -19,7 +19,7 @@ ROOT = Path(__file__).resolve().parent.parent
 EXAMPLE = json.loads((ROOT / "contract" / "workspace" / "valid" / "example.json").read_text())
 FAKE_KUBECTL = Path(__file__).resolve().parent / "tests" / "fake-kubectl"
 POD_KEY = b"k" * 32
-IMAGE = "ghcr.io/jeremy-marcillaud/ai-setup-vm/pod-git-relay:trixie-0123456789ab@sha256:" + "ab" * 32
+IMAGE = "ghcr.io/podded-dev/podded/pod-git-relay:trixie-0123456789ab@sha256:" + "ab" * 32
 API = "https://github.com/acme/api.git"
 SHARED = "https://github.com/acme/shared-lib"
 # A deploy key's file name: "repo-" and the start of the URL's sha256. The relay reads the same names

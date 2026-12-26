@@ -136,6 +136,27 @@ jobs:
             digest=$(docker buildx imagetools inspect "$ref" --format '{{json .Manifest}}' | jq -r .digest)
             echo "| \`$ref\` | \`$digest\` |" >> "$GITHUB_STEP_SUMMARY"
           done
+      # A previous version (pod/README.md) is never built again, so the ones published before the project
+      # moved to this repository are copied from the old address, once, with the digest the catalog has.
+      - name: Copy the previous versions published at the old address
+        env:
+          OLD_REGISTRY: ghcr.io/jeremy-marcillaud/ai-setup-vm
+        run: |
+          jq -r '.registry as $registry | .tools[] | select(.previousOf) | [$registry, .image, .tag, .digest] | @tsv' \
+            dashboard/lib/tool-catalog.data.json |
+          while IFS="$(printf '\t')" read -r registry image tag digest; do
+            ref="$registry/$image:$tag"
+            if found=$(docker buildx imagetools inspect "$ref" 2>&1); then
+              echo "$ref: already there"
+            elif printf '%s' "$found" | grep -qi "not found"; then
+              docker buildx imagetools create -t "$ref" "$OLD_REGISTRY/$image@$digest"
+            else
+              echo "$ref: cannot tell whether it is published: $found" >&2
+              exit 1
+            fi
+            copied=$(docker buildx imagetools inspect "$ref" --format '{{json .Manifest}}' | jq -r .digest)
+            [ "$copied" = "$digest" ] || { echo "$ref is $copied, the catalog says $digest" >&2; exit 1; }
+          done
       # Without this the catalog keeps `"digest": null` and every pod fails to render, before
       # Kubernetes sees anything: pods.py refuses an unpinned image ("... is not published yet.").
       # The push uses GITHUB_TOKEN, so it starts no workflow run and cannot loop back into this one;
