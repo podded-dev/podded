@@ -8,8 +8,8 @@ name: Pod images
 # which mise downloads from nodejs.org through that proxy (pod/tests/smoke.py):
 # so the proxy's files, its pinned image and agent/private_ai_agent.py, which writes its roles, start
 # this workflow too.
-# arm64 runs under QEMU, which no cache helps, so it is smoked on main
-# only: a break is caught before any release, which is what it protects. Main: both architectures,
+# arm64 is smoked on main only, on an arm64 runner (no emulation):
+# a break is caught before any release, which is what it protects. Main: both architectures,
 # then publish each tag the registry does not
 # have yet, for amd64 and arm64. A tag is never pushed twice (its name carries the hash of its files),
 # so a published digest never changes. Then `python3 pod/images.py pin` writes the digests into the
@@ -42,7 +42,7 @@ jobs:
       - run: python3 -m unittest discover -s pod
       - name: The catalog is in step with the images
         run: python3 pod/images.py check
-      - run: shellcheck pod/build-local.sh pod/tools/install-tool.sh pod/base/entrypoint.sh pod/base/profile.sh pod/base/git-relay-ssh pod/base/podded-otel-headers pod/base/podded-mcp-headers pod/base/podded-language-version
+      - run: shellcheck pod/build-local.sh pod/tools/install-tool.sh pod/base/entrypoint.sh pod/base/profile.sh pod/base/git-relay-ssh pod/base/podded-otel-headers pod/base/podded-mcp-headers pod/base/podded-language-version pod/tools/chromium/chrome-headless-shell pod/tools/chromium/chromium-headless-shell pod/tools/chromium/playwright
       # The secret broker (ADR 17): Go's standard library only, the version its image builds with.
       - uses: actions/setup-go@v5
         with:
@@ -64,19 +64,17 @@ jobs:
 
   smoke:
     needs: check
-    runs-on: ubuntu-latest
+    runs-on: ${{ matrix.platform == 'linux/arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
-        # arm64 runs under emulation: slow, but it proves the arm64 binaries start.
+        # Each on a runner of its own architecture.
         platform: ${{ fromJSON(github.ref == 'refs/heads/main' && '["linux/amd64","linux/arm64"]' || '["linux/amd64"]') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
-      - uses: docker/setup-qemu-action@v3
-        if: matrix.platform == 'linux/arm64'
       - uses: docker/setup-buildx-action@v3
       # Lets the buildx CLI reach the GitHub Actions cache (build-push-action does this itself).
       - uses: crazy-max/ghaction-github-runtime@v3

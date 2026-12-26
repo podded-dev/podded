@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { PageHeader } from "@/components/shell/page-header";
 import { buttonVariants } from "@/components/ui/button";
+import { ContentSkeleton } from "@/components/shell/page-skeleton";
 
 import { ADD_INSTALLATION_HREF, InstallationsContent } from "./installations-content";
 
@@ -23,7 +24,7 @@ export default function InstallationsPage() {
           </Link>
         }
       />
-      <Suspense fallback={null}>
+      <Suspense fallback={<ContentSkeleton />}>
         <InstallationsContent />
       </Suspense>
     </>

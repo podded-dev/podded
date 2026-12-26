@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/shell/page-header";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { listCatalog } from "@/lib/catalog";
 import { defaultSettings } from "@/lib/settings/defaults";
 import { loadInstallationSettings } from "@/lib/settings/load";
@@ -74,7 +75,7 @@ async function SettingsContent({ params }: { params: Promise<{ id: string }> }) 
 
 export default function SettingsPage({ params }: PageProps<"/installations/[id]/settings">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageSkeleton />}>
       <SettingsContent params={params} />
     </Suspense>
   );

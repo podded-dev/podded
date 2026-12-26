@@ -51,9 +51,16 @@ fi
 #   which declares the gateway's models so it fetches none from models.opencode.ai, and the pod's own
 #   key for the gateway. The client's provider key is never here: only the gateway has it.
 # - Application secrets (ADR 17): the trust variables and each secret's placeholder (below).
+# - The headless browser (#358): where Playwright finds the `chromium` tool's browser and package (below).
 setenv="PATH=/usr/local/lib/podded/shims:/opt/tools/bin:/home/dev/.local/bin:/usr/local/bin:/usr/bin:/bin:/home/dev/.local/share/mise/shims DISABLE_AUTOUPDATER=1"
 setenv="$setenv OPENCODE_DISABLE_AUTOUPDATE=1 GOTOOLCHAIN=local NPM_CONFIG_PREFIX=/home/dev/.local"
 setenv="$setenv MISE_AUTO_INSTALL=false"
+# The headless browser (#358), when the pod has the `chromium` tool: a project's own Playwright finds
+# the tool's Chromium instead of asking for a download, and a script anywhere can `require("playwright")`
+# (the tool's copy, after the project's own node_modules).
+if [ -d /opt/tools/chromium/browsers ]; then
+  setenv="$setenv PLAYWRIGHT_BROWSERS_PATH=/opt/tools/chromium/browsers NODE_PATH=/opt/tools/chromium/lib/node_modules"
+fi
 pass_on() {
   value=$(printenv "$1" || true)
   case $value in

@@ -44,6 +44,12 @@ previews' below) unless --refs names them (the CI build passes its own). What a 
    In the first role's pod, which does not allow those hosts, the same project runs the catalog's
    Node.js and is told which hosts to allow.
 
+For `chromium` (#358), from an SSH session too: Playwright, from the tool, opens a page that a server in
+the pod serves on localhost, clicks its button and saves a screenshot before and after; with the pod's
+proxy credentials it reaches the host the role allows, through the egress proxy, and is refused the host
+it does not allow; without them it reaches no outside host at all. Not on an emulated architecture,
+where only the tool's `check` runs: Chromium is not expected to start under QEMU.
+
 For `postgres`, step 3 also starts two named servers on different ports with `pg`, connects to each with
 `psql` and, after the restart, checks that neither runs until started again and that the data is kept.
 
@@ -845,6 +851,100 @@ def check_language_versions(ssh, ssh_versions, proxy, catalog_version, failures)
            "only on stderr; a folder that asks for nothing gets no message", out.stdout)
 
 
+# The page the headless browser opens (#358): a button that changes what the page says.
+BROWSER_PAGE = """<!doctype html>
+<title>Podded smoke test</title>
+<p id="status">waiting</p>
+<button onclick="document.getElementById('status').textContent = 'clicked'">Click</button>
+"""
+BROWSER_PORT = 8765
+PNG_SIGNATURE = "89 50 4e 47 0d 0a 1a 0a"
+
+
+def check_browser(ssh, proxy, failures):
+    """The headless browser (#358), from an SSH session of the pod that has the `chromium` and `node`
+    tools, with nothing installed there: Playwright opens a page served inside the pod, clicks and saves
+    screenshots; outside, it reaches what the role allows through the egress proxy, with the pod's
+    credentials, and nothing else."""
+    def report(ok, what, detail=""):
+        print(f"{'ok  ' if ok else 'FAIL'} headless browser: {what}")
+        if not ok:
+            failures.append(f"headless browser: {what}\n{detail}")
+
+    out = ssh("printenv PLAYWRIGHT_BROWSERS_PATH NODE_PATH")
+    report(out.stdout.split() == ["/opt/tools/chromium/browsers", "/opt/tools/chromium/lib/node_modules"],
+           "sessions get where Playwright finds the tool's browser and package", out.stdout)
+
+    browser = f"node {POD_CLIENTS}/browser.cjs"
+    local = f"http://127.0.0.1:{BROWSER_PORT}/"
+    page = base64.b64encode(BROWSER_PAGE.encode()).decode()
+    # The base image's own Python serves the page, whatever the pod's tools; stopped when the browser is done.
+    out = ssh(f"mkdir -p ~/browser && cd ~/browser && rm -f *.png && echo {page} | base64 -d > index.html"
+              f" && {{ /usr/bin/python3 -m http.server {BROWSER_PORT} --bind 127.0.0.1 >/dev/null 2>&1 & }}"
+              f" && for i in $(seq 40); do curl -s --noproxy '*' -o /dev/null {local} && break; sleep 0.25; done"
+              f" && {browser} page http://localhost:{BROWSER_PORT}/ ~/browser; code=$?; kill $!;"
+              " od -An -tx1 -N8 before.png; od -An -tx1 -N8 after.png; cmp -s before.png after.png && echo same;"
+              " exit $code")
+    lines = out.stdout.strip().splitlines()
+    try:
+        said = json.loads(lines[0])
+    except (ValueError, IndexError):
+        said = {}
+    report(out.returncode == 0 and said.get("title") == "Podded smoke test" and said.get("before") == "waiting",
+           "Playwright opens a page served inside the pod, on localhost, although it has the proxy", out.stdout)
+    report(said.get("after") == "clicked", "it clicks the page's button, and the page changes", out.stdout)
+    report([line.strip() for line in lines[1:]] == [PNG_SIGNATURE] * 2,
+           "it saves a screenshot before and after the click, and they differ", out.stdout)
+
+    def tunnels(host, outcome):
+        return proxy_log(proxy, POD_ID).count((f"{host}:443", outcome))
+
+    def wait_for(count, host, outcome):
+        for _ in range(20):  # a connection is logged when it ends
+            if tunnels(host, outcome) > count:
+                return True
+            time.sleep(0.5)
+        return False
+
+    before = tunnels(ALLOWED_HOST, "TCP_TUNNEL/200")
+    out = ssh(f"{browser} outside https://{ALLOWED_HOST}/ proxy")
+    report(out.stdout.strip() == f"answered upstream {ALLOWED_HOST}",
+           f"with the pod's proxy credentials, it opens {ALLOWED_HOST}, which the role allows", out.stdout)
+    report(wait_for(before, ALLOWED_HOST, "TCP_TUNNEL/200"), "through the egress proxy, which logs it for the pod",
+           str(proxy_log(proxy, POD_ID)))
+    before = tunnels(REFUSED_HOST, "TCP_DENIED/403")
+    out = ssh(f"{browser} outside https://{REFUSED_HOST}/ proxy")
+    # The proxy's 403 to CONNECT, as Chromium names it: not a timeout, nor any other failure.
+    report(out.returncode == 0 and out.stdout.startswith("refused ") and "net::ERR_TUNNEL_CONNECTION_FAILED" in out.stdout,
+           f"{REFUSED_HOST}, which the role does not allow, is refused: {out.stdout.strip()[:120]}", out.stdout)
+    report(wait_for(before, REFUSED_HOST, "TCP_DENIED/403"), "by the egress proxy, which logs the refusal for the pod",
+           str(proxy_log(proxy, POD_ID)))
+    # Chromium reads the proxy's address from the environment, never the credentials in it.
+    out = ssh(f"{browser} outside https://{ALLOWED_HOST}/")
+    report(out.returncode == 0 and out.stdout.startswith("refused "),
+           f"without the credentials, it reaches no outside host, not even one the role allows: {out.stdout.strip()[:120]}",
+           out.stdout)
+
+    # Playwright's command line for agents, with nothing set: the `playwright` command gives it the
+    # tool's browser and the pod's proxy credentials. (The upstream's authority is the smoke test's own.)
+    cli = "cd ~/browser && export PLAYWRIGHT_MCP_IGNORE_HTTPS_ERRORS=true && playwright cli"
+    text = "eval '() => document.body.textContent'"
+    out = ssh(f"cd ~/browser && {{ /usr/bin/python3 -m http.server {BROWSER_PORT} --bind 127.0.0.1 >/dev/null 2>&1 & }}"
+              f" && for i in $(seq 40); do curl -s --noproxy '*' -o /dev/null {local} && break; sleep 0.25; done;"
+              f" {cli} open http://localhost:{BROWSER_PORT}/ >/dev/null; echo open=$?;"
+              f" {cli} click 'getByRole(\"button\")' >/dev/null; {cli} {text}; kill $!")
+    report("clicked" in out.stdout and "open=0" in out.stdout,
+           "`playwright cli` opens the page served inside the pod and clicks its button", out.stdout)
+    out = ssh(f"{cli} goto https://{ALLOWED_HOST}/ >/dev/null; {cli} {text}")
+    report(f"upstream {ALLOWED_HOST}" in out.stdout,
+           f"`playwright cli` opens {ALLOWED_HOST} through the egress proxy, with nothing set", out.stdout)
+    before = tunnels(REFUSED_HOST, "TCP_DENIED/403")
+    out = ssh(f"{cli} goto https://{REFUSED_HOST}/; {cli} {text}; {cli} close >/dev/null")
+    report("net::ERR_TUNNEL_CONNECTION_FAILED" in out.stdout and f"upstream {REFUSED_HOST}" not in out.stdout
+           and wait_for(before, REFUSED_HOST, "TCP_DENIED/403"),
+           f"`playwright cli` is refused {REFUSED_HOST}, by the egress proxy", out.stdout)
+
+
 def certificates(curl_output):
     """The certificates curl's `%{certs}` printed, in DER: the server's first."""
     return [ssl.PEM_cert_to_DER_cert(pem) for pem in
@@ -1335,10 +1435,9 @@ def check_mcp_relay(refs, platform, hardened, network, tools_volume, wanted, fai
             print("skip MCP relay, Codex: the pod has no codex")
         if "opencode" in wanted:
             # No model: the session connects its MCP servers, logs each, then fails to reach a model.
-            # It does not end by itself, so each check takes all its time: 30 seconds, not always enough to
-            # connect on arm64 in CI, which is emulated.
-            seconds = 180 if "linux/arm64" in platform else 30
-            connected = (f"timeout {seconds} opencode run --standalone --print-logs --log-level debug x 2>&1 "
+            # It does not end by itself, so each check takes all its time. 30 seconds are enough on the
+            # machine's own architecture, as in CI; under emulation they are not always.
+            connected = ("timeout 30 opencode run --standalone --print-logs --log-level debug x 2>&1 "
                          "| grep -o 'mcp connected\" server=[a-z]*' | sort -u")
             out = session(connected)
             report(out.stdout.split("\n")[:-1] == ['mcp connected" server=podded'],
@@ -1374,12 +1473,17 @@ def main():
     tools = {t["alias"]: t for t in catalog["tools"]}
     wanted = args.tools.split(",") if args.tools else [
         alias for alias, tool in tools.items() if not images.is_previous(tool)]
+    if "chromium" in wanted and "node" not in wanted:
+        raise SystemExit("--tools: chromium needs node too (Playwright runs on Node.js)")
     refs = json.loads(args.refs) if args.refs else {}
     base_ref = refs.get("base", f"{args.image_prefix}base:dev")
     for name in ("base", "git-relay", "preview-logs", "secret-broker", "agent-actions", "mcp-relay"):
         refs.setdefault(name, f"{args.image_prefix}{name}:dev")
     platform = ["--platform", args.platform] if args.platform else []
     hardened = ["--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--user", "1001:1001"]
+    # Whether the pod's architecture is this machine's: Chromium is driven only then.
+    native = not args.platform or args.platform.split("/")[1] == docker(
+        "version", "-f", "{{.Server.Arch}}", capture=True).stdout.strip()
 
     run = uuid.uuid4().hex[:8]
     volume, network, pod = f"pod-smoke-tools-{run}", f"pod-smoke-net-{run}", f"pod-smoke-{run}"
@@ -1505,6 +1609,11 @@ def main():
                             failures)
         check_client_matrix(ssh, egress, secrets[0], wanted, failures)
         check_podded_check(ssh, lambda command: ssh(command, host=plain_pod), egress, secrets, failures)
+
+        if "chromium" in wanted and native:
+            check_browser(ssh, egress["proxy"], failures)
+        elif "chromium" in wanted:
+            print(f"skip headless browser: {args.platform} is emulated here, only its check ran")
 
         if "postgres" in wanted:
             check_postgres_instances(ssh, failures, tools["postgres"]["version"], restarted=False)

@@ -1,0 +1,15 @@
+#!/bin/sh
+# Stands where Playwright expects Chromium's headless shell, and runs the real one beside it
+# (chrome-headless-shell-bin) with what the pod's base image lacks: the tool's shared libraries and
+# its fonts. Always with --no-sandbox: Chromium's own sandbox needs user namespaces or a setuid
+# helper, which a pod does not give (no capability, no privilege escalation), and without the flag
+# the browser does not start. The pod is the boundary (pod/README.md, "The headless browser").
+self=$(readlink -f "$0")
+here=${self%/*}
+root=${here%/browsers/*}
+LD_LIBRARY_PATH="$root/lib${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
+# The folder, not the file: fontconfig looks there for what fonts.conf includes (conf.d) as well.
+FONTCONFIG_PATH=${FONTCONFIG_PATH:-$root/etc/fonts}
+export LD_LIBRARY_PATH FONTCONFIG_PATH
+# --disable-dev-shm-usage: a container's /dev/shm is 64 MiB, which a large page outgrows.
+exec "$here/chrome-headless-shell-bin" --no-sandbox --disable-dev-shm-usage "$@"

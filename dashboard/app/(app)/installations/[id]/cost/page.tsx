@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/shell/page-header";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { parsePeriod, periodRange, summarize } from "@/lib/cost";
 import { loadCost } from "@/lib/server/cost-inputs";
 import { loadInstallationSettings } from "@/lib/settings/load";
@@ -85,7 +86,7 @@ async function CostContent({
 
 export default function CostPage({ params, searchParams }: PageProps<"/installations/[id]/cost">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageSkeleton />}>
       <CostContent params={params} searchParams={searchParams} />
     </Suspense>
   );

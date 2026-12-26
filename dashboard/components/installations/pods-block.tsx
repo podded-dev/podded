@@ -1,8 +1,16 @@
-import { ChevronDown } from "lucide-react";
+import {
+  ChevronDown,
+  CircleCheck,
+  CircleDashed,
+  LoaderCircle,
+  TriangleAlert,
+  type LucideIcon,
+} from "lucide-react";
 
 import { InstallCommandBox } from "@/app/(app)/installations/new/install-command-box";
 import type { PodState } from "@/lib/contracts";
 import { sshCommand, sshConfigEntry, type ReportedPod } from "@/lib/installations/pods";
+import { cn } from "@/lib/utils";
 
 /**
  * The command an administrator runs on the machine to export its audit log (#154), agent actions and MCP
@@ -11,12 +19,52 @@ import { sshCommand, sshConfigEntry, type ReportedPod } from "@/lib/installation
 export const AUDIT_EXPORT_COMMAND =
   "sudo python3 /opt/private-ai/agent/private_ai_agent.py audit export --since YYYY-MM-DD";
 
-const STATE_LABEL: Record<PodState, string> = {
-  creating: "Creating",
-  ready: "Ready",
-  failed: "Failed",
-  stopped: "Stopped",
+// The same looks as an installation's StateBadge, so "ready" and "failed" read alike on both.
+const STATE: Record<
+  PodState,
+  { label: string; icon: LucideIcon; className: string; iconClassName?: string }
+> = {
+  creating: {
+    label: "Creating",
+    icon: LoaderCircle,
+    className: "border-border text-foreground",
+    iconClassName: "text-brand-text motion-safe:animate-spin",
+  },
+  ready: {
+    label: "Ready",
+    icon: CircleCheck,
+    className: "border-emerald-600/25 bg-emerald-500/10 text-foreground",
+    iconClassName: "text-emerald-600 dark:text-emerald-400",
+  },
+  failed: {
+    label: "Failed",
+    icon: TriangleAlert,
+    className: "border-destructive/40 bg-destructive/10 text-foreground",
+    iconClassName: "text-destructive",
+  },
+  stopped: {
+    label: "Stopped",
+    icon: CircleDashed,
+    className: "border-dashed text-muted-foreground",
+  },
 };
+
+/** A pod's state as one badge. Icon and wording both carry it, not colour alone. */
+function PodStateBadge({ state }: { state: PodState }) {
+  const { label, icon: Icon, className, iconClassName } = STATE[state];
+  return (
+    <span
+      data-state={state}
+      className={cn(
+        "inline-flex items-center gap-1.5 self-center rounded-md border px-2 py-0.5 text-xs font-medium",
+        className,
+      )}
+    >
+      <Icon aria-hidden="true" className={cn("size-3.5 shrink-0", iconClassName)} />
+      {label}
+    </span>
+  );
+}
 
 /**
  * The pods of a workspace installation as its agent last reported them, on the Overview page: one
@@ -89,10 +137,8 @@ function PodItem({ pod }: { pod: ReportedPod }) {
         <h3 id={headingId} className="font-medium">
           {pod.id}
         </h3>
-        <span className="text-muted-foreground">
-          {STATE_LABEL[pod.state]}
-          {pod.reason ? `: ${pod.reason}` : null}
-        </span>
+        <PodStateBadge state={pod.state} />
+        {pod.reason ? <span className="text-muted-foreground">{pod.reason}</span> : null}
       </div>
       {pod.budget_reached ? (
         <p className="text-destructive font-medium">

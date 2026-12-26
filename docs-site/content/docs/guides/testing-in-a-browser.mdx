@@ -1,0 +1,133 @@
+---
+title: Testing in a browser
+description: Give a role a headless Chromium with Playwright, so an agent can open the app it is building, click through it and take screenshots.
+---
+
+An agent that builds a web app needs to see it: open the page, click, read the console, take a
+screenshot. The tool catalog has a browser for that, **Chromium (headless, with Playwright)**:
+[Playwright](https://playwright.dev) 1.66.1 and the headless Chromium 161 it drives, with the
+libraries and fonts Chromium needs. Nothing is downloaded in the pod.
+
+"Headless" means there is no window. You and the agent see the page through screenshots and through
+what Playwright reads from it.
+
+## Add it to a role
+
+An owner or admin ticks two tools in the role, in the dashboard:
+
+- **Chromium (headless, with Playwright)**, which adds 329 MB to each pod of the role;
+- **Node.js**, which Playwright runs on. Without it the `playwright` command says so and stops.
+
+The role's pods restart with the new tools after the next settings update.
+
+## From the command line
+
+`playwright cli` drives one browser from separate commands, which suits an agent: each command
+prints what the page looks like now. Start your app, then:
+
+```sh
+playwright cli open http://localhost:3000
+playwright cli snapshot                       # the page as text, with a reference for each element
+playwright cli click 'getByRole("button", { name: "Sign in" })'
+playwright cli screenshot                     # saved under .playwright-cli/
+playwright cli console                        # what the page logged
+playwright cli close
+```
+
+`playwright cli --help` lists every command. For one picture of one page,
+`playwright screenshot http://localhost:3000 home.png` is enough.
+
+## In a script
+
+A script can use Playwright from any folder, with nothing installed:
+
+```js title="check.cjs"
+const { chromium } = require("playwright");
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  await page.goto("http://localhost:3000");
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await page.screenshot({ path: "after-sign-in.png" });
+  await browser.close();
+})();
+```
+
+```sh
+node check.cjs
+```
+
+`require` finds the tool's copy of Playwright. `import` does not: name the script `.cjs`, or install
+Playwright in the project as below.
+
+## In a project's own tests
+
+A project that has Playwright in its `package.json` uses the pod's Chromium too, as long as it is
+**the same version of Playwright, 1.66.1**:
+
+```sh
+npm install --save-dev @playwright/test@1.66.1
+npx playwright test
+```
+
+Each version of Playwright drives one build of Chromium. With another version, Playwright says the
+browser is missing and asks you to run `npx playwright install`, which a pod cannot do: change the
+project's version instead. Installing the package needs `registry.npmjs.org` among the role's
+allowed hosts.
+
+## What the browser can reach
+
+- **Your app in the pod** (`localhost`, `127.0.0.1`): always, directly.
+- **Outside hosts**: only the role's allowed hosts, through the egress proxy, like every other
+  program in the pod. A page that loads a font or a script from a host the role does not allow
+  gets it refused, and the refusal shows on the dashboard's blocked hosts for the pod.
+
+`playwright cli` needs nothing for this. A script or a test has to give Playwright the proxy, because
+Chromium does not take the pod's proxy credentials from the environment:
+
+```js
+const egress = new URL(process.env.HTTPS_PROXY);
+const proxy = {
+  server: egress.origin,
+  username: egress.username,
+  password: egress.password,
+  bypass: process.env.NO_PROXY, // keeps localhost direct
+};
+
+const browser = await chromium.launch({ proxy });
+```
+
+In a project's `playwright.config`, the same object goes in `use: { proxy }`.
+
+Without it, your app on `localhost` still works and no outside host answers, not even one the role
+allows: the page never loads and Playwright stops with `Timeout 30000ms exceeded`. With it, a host
+the role does not allow fails at once with `net::ERR_TUNNEL_CONNECTION_FAILED`.
+
+A host bound to an [application secret](/guides/application-secrets) shows a certificate error in
+the browser: Chromium does not read the pod's certificate settings. Call such a service from your
+server's code, not from the page.
+
+## The Playwright MCP server
+
+`playwright mcp` runs Playwright's MCP server, with the same browser and the same network rules.
+But Claude Code, Codex and OpenCode in a pod load one MCP server only, Podded's own
+([MCP servers](/guides/mcp-servers#in-the-pod)), so you cannot add it to them there. In a pod, an
+agent drives the browser with `playwright cli`, which has the same actions as commands, or with a
+script.
+
+## Chromium's own sandbox is off
+
+Chromium normally locks its page processes in a sandbox of its own. That sandbox needs rights a pod
+does not have, so in a pod Chromium runs with `--no-sandbox`: the tool adds the flag itself. A page
+that managed to exploit Chromium would then act as you in the pod, with what the pod has and no
+more: its files, its role's allowed hosts, no root. **The pod is the boundary**
+([Security model](/how-it-works/security-model)). Use the browser on the app you are building, and
+give a role only the outside hosts it needs.
+
+## Limits
+
+- **Chromium only**, without a window. No Firefox, no WebKit, no video recording.
+- **Latin fonts only** (Liberation). Other scripts and emoji show as empty boxes unless you add a
+  font to `~/.fonts`.
+- **One version.** The catalog has one version of Playwright; a project pins the same one.

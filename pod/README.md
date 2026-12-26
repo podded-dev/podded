@@ -18,7 +18,7 @@ another version of a language is downloaded in the pod, when the role allows it 
 | `images.py` | Keeps the catalog (`base`, `gitRelay`, `previewLogs`, `secretBroker`, `agentActions`, `mcpRelay`, `tools`) in step with the images: `check`, `retag`, `matrix`, `pin`. |
 | `bump.py` | Writes an AI coding agent's latest version into its Dockerfile and the catalog, and keeps the one it replaces ("New versions of the AI coding agents" below). Tested by `test_bump.py`. |
 | `build-local.sh` | Builds every image into the local Docker (`pod-base:dev`, `pod-tool-<alias>:dev`). |
-| `tests/smoke.py` | Starts a pod with Docker and no internet but for one step (below, "Language versions"), logs in over SSH (checking the host key, refusing another key, across a restart) and runs each tool; for `postgres` it starts two servers and connects to them. Runs the chart's egress proxy with the agent's files for one role, and checks from an SSH session that the role's host answers in a tunnel, and only through the proxy, while another host and wrong credentials are refused; the proxy logs the allowed and the refused connection with the pod's id. Gives the role two application secrets and runs the secret broker as the proxy's parent for their bound hosts, with the compatibility matrix of tools and SDKs (below). Then runs pull requests as previews through a git relay, read-only, and checks the sample app answers and each failure's reason. |
+| `tests/smoke.py` | Starts a pod with Docker and no internet but for one step (below, "Language versions"), logs in over SSH (checking the host key, refusing another key, across a restart) and runs each tool; for `postgres` it starts two servers and connects to them. Runs the chart's egress proxy with the agent's files for one role, and checks from an SSH session that the role's host answers in a tunnel, and only through the proxy, while another host and wrong credentials are refused; the proxy logs the allowed and the refused connection with the pod's id. Gives the role two application secrets and runs the secret broker as the proxy's parent for their bound hosts, with the compatibility matrix of tools and SDKs (below). For `chromium`, drives the browser on a page served in the pod and through the proxy ("The headless browser"). Then runs pull requests as previews through a git relay, read-only, and checks the sample app answers and each failure's reason. |
 | `test_preview.py` | podded.yaml's validation, `preview-checkout`, `preview-run` and the logs server, as plain processes. |
 | `test_podded_check.py` | What `podded-check` says from what it found, for each way a bound host can fail. |
 | `test_language_version.py` | Which `node`, `python` or `go` `podded-language-version` runs and what it says, with a fake mise and proxy. |
@@ -85,6 +85,63 @@ SSH sessions get none of the container's environment, so the entrypoint hands ss
 (`SetEnv`), including the egress proxy's variables when the pod has them. The agent sets those per pod
 (`egress_proxy_env` in `agent/private_ai_agent.py`, ADR 6): the proxy URL carries the pod's own
 credentials, so it cannot be fixed in the image.
+
+## The headless browser
+
+The `chromium` tool (#358) lets an agent test the web app it builds: Playwright (the npm packages
+`playwright` and `playwright-core`, in `/tools/chromium/lib/node_modules`) and the one build of Chromium
+that version drives, Chrome for Testing's headless shell, where Playwright looks for it
+(`/tools/chromium/browsers/chromium_headless_shell-<revision>/`). `VERSION` is Playwright's;
+`CHROMIUM_VERSION` and `CHROMIUM_REVISION` are what its `browsers.json` names, and the build fails when
+they differ. No window, no Firefox or WebKit, no ffmpeg (so no video). The docs' "Testing in a browser"
+guide is what developers read.
+
+- **It needs the `node` tool**: Playwright is a Node.js program. Without it `playwright` says so (exit 127).
+  The catalog has no notion of one tool needing another, so the role form does not say it; the docs do.
+- **Libraries and fonts come with the tool**, like `postgres`: the build stage installs the packages
+  Playwright lists for Chromium on Debian 13, runs `ldd` on the browser and copies what it finds, except
+  glibc's, into `/tools/chromium/lib`, with NSS's own modules, which it loads by name. Fonts are Liberation
+  (`share/fonts`) under Debian's fontconfig configuration (`etc/fonts`), which also reads `~/.fonts`.
+- **`chrome-headless-shell` is a wrapper** (`tools/chromium/chrome-headless-shell`), in the browser's place,
+  the browser itself being `chrome-headless-shell-bin` beside it. Whatever starts the browser (the tool's
+  Playwright, a project's own copy, a developer) therefore gets `LD_LIBRARY_PATH`, `FONTCONFIG_PATH` and
+  the two flags below. Playwright checks a browser's libraries with `ldd` before it starts one; the
+  wrapper is a script, which that check skips.
+- **`--no-sandbox`, always.** Chromium's sandbox needs user namespaces or a setuid helper; a pod has no
+  capability and cannot gain privileges, so with the sandbox on Chromium does not start. The pod's
+  isolation is what holds a page that exploits the browser: uid 1001, no capability, the role's hosts
+  only. `--disable-dev-shm-usage` too: a container's `/dev/shm` is 64 MiB.
+- **Commands**: `playwright` (`tools/chromium/playwright`: the tool's `cli.js` with
+  `PLAYWRIGHT_BROWSERS_PATH`) and `chromium-headless-shell` (the wrapper, under a name that does not
+  change with the revision or the architecture).
+- **Sessions** get `PLAYWRIGHT_BROWSERS_PATH=/opt/tools/chromium/browsers` and
+  `NODE_PATH=/opt/tools/chromium/lib/node_modules` from the entrypoint, only when the pod has the tool:
+  a project's own Playwright of the same version finds the browser, and `require("playwright")` works
+  in a script anywhere (CommonJS only: `import` does not read `NODE_PATH`).
+
+**The network.** The pod's NetworkPolicy leaves the egress proxy as the only way out, for Chromium as
+for anything. Chromium reads the proxy's address from `HTTPS_PROXY` but drops the credentials in it
+("proxy authentication parameters ignored"), so by itself it gets a 407 for every outside host, which
+it leaves unanswered (Playwright's navigation then times out), and reaches `localhost` only, which it
+never sends to a proxy. With the credentials (Playwright's `proxy`
+option, which answers the proxy's challenge), it reaches the role's hosts and is refused the others
+(403), each logged with the pod's id like any connection. Playwright sends `localhost` through a proxy
+it was given unless `bypass` names it: the pod's `NO_PROXY` does. For `playwright cli` and
+`playwright mcp` the `playwright` command sets all of this (`PLAYWRIGHT_MCP_PROXY_SERVER` and
+`_PROXY_BYPASS`, with `PLAYWRIGHT_MCP_EXECUTABLE_PATH` and `PLAYWRIGHT_MCP_HEADLESS`, since they look
+for Google Chrome with a window), each unless the developer set it. A script passes `proxy` itself.
+Chromium does not read the pod's trust variables, so a host bound to an application secret shows a
+certificate error in the browser.
+
+**The Playwright MCP server** (`playwright mcp`) works in a pod, but the catalog's agents cannot load
+it: their one MCP server is the relay (ADR 19). They use `playwright cli` or a script.
+
+`tests/smoke.py`, from an SSH session of the pod with `chromium` and `node`: a script
+(`tests/clients/browser.cjs`) opens a page that the base image's Python serves on localhost, with the
+proxy set, clicks its button and saves a screenshot before and after; with the pod's credentials it
+opens the host the role allows, through the proxy, and is refused the one it does not; without them
+it reaches neither. `playwright cli` does the same with nothing set. This runs on the machine's own
+architecture only: under emulation (arm64 in CI) the tool's `check` runs and Chromium is not started.
 
 ## Language versions
 
@@ -315,6 +372,11 @@ pushed again, so its digest never changes. `python3 pod/images.py check` (run by
    arm64, from the upstream's own checksum file (each Dockerfile says where). A new tool also needs
    its entry in the catalog: name, kind, commands, check, licence (read on the project's own page),
    and `"tag": "", "digest": null`.
+   For `chromium`, `VERSION` is Playwright's: take `CHROMIUM_VERSION` and `CHROMIUM_REVISION` from the new
+   `playwright-core`'s `browsers.json` (`chromium-headless-shell`), npm's integrity of both packages, and
+   the sha256 of each architecture's archive, which nobody publishes: download it from both addresses
+   the Dockerfile names and check they give the same file. Then, in the docs' guide ("Testing in a browser"), Playwright's
+   version, Chromium's major version and the size.
 2. `pod/build-local.sh && python3 pod/tests/smoke.py` (add `--tools a,b` for a subset). Update
    `sizeMb` from `docker run --rm --entrypoint du pod-tool-<alias>:dev -sm /tools/<alias>`.
 3. `python3 pod/images.py retag`: the new tag, and `digest: null` for every changed image.

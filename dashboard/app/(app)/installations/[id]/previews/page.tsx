@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { listPreviews, tunnelState } from "@/lib/preview-list";
 import { getGitHubAppEnv } from "@/lib/server/github-app";
 import { type AppRepositories, listAppRepositories } from "@/lib/server/github-repos";
@@ -217,7 +218,7 @@ async function PreviewsContent({ params }: { params: Promise<{ id: string }> }) 
 
 export default function PreviewsPage({ params }: PageProps<"/installations/[id]/previews">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageSkeleton />}>
       <PreviewsContent params={params} />
     </Suspense>
   );

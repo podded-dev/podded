@@ -110,7 +110,7 @@ export function SettingsEditor({
         ) : null}
         <div className="flex gap-2">
           <Button disabled={saving} onClick={() => confirm(step.settings)}>
-            Confirm and save
+            {saving ? "Saving…" : "Confirm and save"}
           </Button>
           <Button variant="outline" disabled={saving} onClick={() => setStep({ name: "editing" })}>
             Cancel

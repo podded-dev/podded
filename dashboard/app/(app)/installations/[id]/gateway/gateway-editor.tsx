@@ -129,7 +129,7 @@ export function GatewayEditor({
         </ul>
         <div className="flex gap-2">
           <Button disabled={busy} onClick={() => confirm(step.settings)}>
-            Confirm and save
+            {busy ? "Saving…" : "Confirm and save"}
           </Button>
           <Button variant="outline" disabled={busy} onClick={() => setStep({ name: "form" })}>
             Cancel

@@ -361,3 +361,66 @@ describe("RoleForm MCP tools (#348)", () => {
     expect(document.body.textContent).toMatch(/only narrows .* own key allows, never widens/);
   });
 });
+
+describe("RoleForm errors under their field", () => {
+  it("shows each sentence under its field and ties the field to it", () => {
+    render(
+      <RoleForm
+        tools={[]}
+        value={{
+          ...role,
+          alias: "Back End",
+          repos: [
+            { url: "https://github.com/acme/api.git", access: "read" },
+            { url: "ftp://nope", access: "read" },
+          ],
+        }}
+        errors={[
+          { path: ["alias"], text: "Name: use lowercase letters, digits and hyphens." },
+          { path: ["repos", 1, "url"], text: "Repository 2: use an https address." },
+        ]}
+        onChange={() => {}}
+      />,
+    );
+    const name = screen.getByRole("textbox", { name: "Name" });
+    expect(name.getAttribute("aria-invalid")).toBe("true");
+    const nameError = document.getElementById(name.getAttribute("aria-describedby")!);
+    expect(nameError?.textContent).toBe("Name: use lowercase letters, digits and hyphens.");
+
+    // The Code tab is marked, and the sentence sits with the second repository, not the first.
+    expect(screen.getByRole("tab", { name: /Code, has a problem to fix/ })).toBeTruthy();
+    openTab(/Code/);
+    const first = screen.getByRole("textbox", { name: "Repository 1 address" });
+    const second = screen.getByRole("textbox", { name: "Repository 2 address" });
+    expect(first.getAttribute("aria-describedby")).toBeNull();
+    expect(first.getAttribute("aria-invalid")).toBeNull();
+    expect(second.getAttribute("aria-invalid")).toBe("true");
+    expect(document.getElementById(second.getAttribute("aria-describedby")!)?.textContent).toBe(
+      "Repository 2: use an https address.",
+    );
+  });
+
+  it("keeps the hint of the hosts box when it adds an error to it", () => {
+    render(
+      <RoleForm
+        tools={[]}
+        value={{ ...role, egressHosts: ["not a host"] }}
+        errors={[{ path: ["egressHosts", 0], text: "Allowed host 1: this is not a hostname." }]}
+        onChange={() => {}}
+      />,
+    );
+    const hosts = screen.getByRole("textbox", { name: "Allowed hosts" });
+    const described = hosts.getAttribute("aria-describedby")!.split(" ");
+    expect(described).toHaveLength(2);
+    expect(described.map((id) => document.getElementById(id)?.textContent).join(" | ")).toMatch(
+      /One hostname per line.* \| Allowed host 1: this is not a hostname\./,
+    );
+  });
+
+  it("shows nothing extra without errors", () => {
+    render(<Harness onRole={() => {}} />);
+    expect(
+      screen.getByRole("textbox", { name: "Name" }).getAttribute("aria-describedby"),
+    ).toBeNull();
+  });
+});

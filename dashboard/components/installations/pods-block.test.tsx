@@ -148,6 +148,24 @@ describe("PodsBlock", () => {
     expect(pod("dan-api").textContent).toMatch(/Stopped/);
   });
 
+  it("marks each pod's state with a badge, so a failed pod does not look like a ready one", () => {
+    render(
+      <PodsBlock
+        pods={[
+          ready,
+          { id: "carol-web", state: "failed", reason: "An image could not be pulled." },
+        ]}
+      />,
+    );
+    const badge = (id: string) => pod(id).querySelector("[data-state]")!;
+    expect(badge("alice-backend").getAttribute("data-state")).toBe("ready");
+    expect(badge("alice-backend").textContent).toBe("Ready");
+    expect(badge("carol-web").getAttribute("data-state")).toBe("failed");
+    expect(badge("carol-web").className).not.toBe(badge("alice-backend").className);
+    // An icon next to the word: the state is not carried by colour alone.
+    expect(badge("carol-web").querySelector("svg")).toBeTruthy();
+  });
+
   it("keeps each pod to one row: how to connect, and how to export, open only when asked", () => {
     const { container } = render(<PodsBlock pods={[ready, { ...ready, id: "bob-data" }]} />);
     const details = [...container.querySelectorAll("details")];

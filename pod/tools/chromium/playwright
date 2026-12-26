@@ -1,0 +1,26 @@
+#!/bin/sh
+# Playwright's own command line, from the tool's copy of the package, with the tool's browser.
+# Playwright is a Node.js program: the pod's role needs the `node` tool too.
+self=$(readlink -f "$0")
+root=${self%/bin/*}
+if ! command -v node >/dev/null 2>&1; then
+  echo "playwright: this pod has no Node.js, which Playwright runs on. Ask an admin to add the Node.js tool to this pod's role." >&2
+  exit 127
+fi
+PLAYWRIGHT_BROWSERS_PATH=${PLAYWRIGHT_BROWSERS_PATH:-$root/browsers}
+export PLAYWRIGHT_BROWSERS_PATH
+# `playwright cli` and `playwright mcp` look for Google Chrome, with a window, unless told otherwise:
+# the tool's headless Chromium instead. And they take the egress proxy with the pod's credentials
+# from one setting, which Chromium itself never reads from the environment: without it no outside
+# host answers, not even one the role allows. With a proxy Playwright sends localhost through it
+# too, unless the bypass list names it: the pod's NO_PROXY does, so the app in the pod stays direct.
+# Each only when the developer has not set it.
+PLAYWRIGHT_MCP_EXECUTABLE_PATH=${PLAYWRIGHT_MCP_EXECUTABLE_PATH:-$root/bin/chromium-headless-shell}
+PLAYWRIGHT_MCP_HEADLESS=${PLAYWRIGHT_MCP_HEADLESS:-true}
+export PLAYWRIGHT_MCP_EXECUTABLE_PATH PLAYWRIGHT_MCP_HEADLESS
+if [ -n "${HTTPS_PROXY:-}" ] && [ -z "${PLAYWRIGHT_MCP_PROXY_SERVER:-}" ]; then
+  PLAYWRIGHT_MCP_PROXY_SERVER=$HTTPS_PROXY
+  PLAYWRIGHT_MCP_PROXY_BYPASS=${PLAYWRIGHT_MCP_PROXY_BYPASS:-${NO_PROXY:-localhost,127.0.0.1}}
+  export PLAYWRIGHT_MCP_PROXY_SERVER PLAYWRIGHT_MCP_PROXY_BYPASS
+fi
+exec node "$root/lib/node_modules/playwright/cli.js" "$@"

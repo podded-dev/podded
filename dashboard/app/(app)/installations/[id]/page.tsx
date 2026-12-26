@@ -9,6 +9,7 @@ import { SelfcheckTable } from "@/components/installations/selfcheck-table";
 import { StatusTiles } from "@/components/installations/status-tiles";
 import { StatusTimeline } from "@/components/installations/status-timeline";
 import { PageHeader } from "@/components/shell/page-header";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { getDisplayState } from "@/lib/installation-state";
 import { formatLastSeen, formatMode } from "@/lib/installations/format";
 import { loadInstallationDetail } from "@/lib/installations/load-detail";
@@ -91,7 +92,7 @@ async function DetailContent({ params }: { params: Promise<{ id: string }> }) {
 
 export default function InstallationPage({ params }: PageProps<"/installations/[id]">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageSkeleton />}>
       <DetailContent params={params} />
     </Suspense>
   );

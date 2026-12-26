@@ -24,6 +24,12 @@ describe("the tool catalog", () => {
     );
   });
 
+  it("has the headless browser of ticket #358, driven with the playwright command", () => {
+    const browser = TOOL_CATALOG.find((t) => t.alias === "chromium");
+    expect(browser?.commands).toEqual(["playwright", "chromium-headless-shell"]);
+    expect(browser?.check).toBe("playwright --version");
+  });
+
   it.each(TOOL_CATALOG.map((t) => [t.alias, t] as const))(
     "%s has every field, a licence and a pinned version",
     (_alias, t) => {

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/shell/page-header";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { applicationSecretsView } from "@/lib/installations/application-secrets";
 import { mcpConnectionsView } from "@/lib/installations/mcp-connections";
 import { repoKeyRows } from "@/lib/installations/repo-keys";
@@ -174,7 +175,7 @@ async function KeysContent({ params }: { params: Promise<{ id: string }> }) {
 
 export default function KeysPage({ params }: PageProps<"/installations/[id]/keys">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageSkeleton />}>
       <KeysContent params={params} />
     </Suspense>
   );

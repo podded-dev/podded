@@ -171,6 +171,10 @@ dashboard's settings. The AI coding agents (Claude Code, Codex, OpenCode) are na
   Every container drops all capabilities and cannot gain privileges, and a pod gets no Kubernetes
   service account token, so it cannot use the Kubernetes API
   ([`pods.py`](https://github.com/podded-dev/podded/blob/main/agent/pods.py)).
+- For the same reason Chromium, when a role has the catalog's browser, runs with its own sandbox off
+  (`--no-sandbox`): that sandbox needs rights a pod does not have. A page that exploited Chromium
+  would act as the developer in the pod, within these limits and the role's allowed hosts
+  ([Testing in a browser](/guides/testing-in-a-browser#chromiums-own-sandbox-is-off)).
 - By the network policies above, a pod reaches only DNS, the egress proxy, the git relay and the
   gateway. It accepts only SSH, and only from outside the pod network, so pods cannot reach each
   other ([`pods.py`](https://github.com/podded-dev/podded/blob/main/agent/pods.py)).

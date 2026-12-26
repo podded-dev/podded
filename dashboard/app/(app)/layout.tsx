@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 
 import { AppShell } from "@/components/shell/app-shell";
+import { ShellSkeleton } from "@/components/shell/page-skeleton";
 import { listInstallationsForNav } from "@/lib/installations/nav-list";
 import { requireMembership } from "@/lib/server/membership";
 import { requireUser } from "@/lib/supabase/require-user";
@@ -25,7 +26,7 @@ async function AuthenticatedShell({ children }: { children: React.ReactNode }) {
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<ShellSkeleton />}>
       <AuthenticatedShell>{children}</AuthenticatedShell>
     </Suspense>
   );

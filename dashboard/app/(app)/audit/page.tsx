@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/shell/page-header";
+import { ContentSkeleton } from "@/components/shell/page-skeleton";
 import { requireMembership } from "@/lib/server/membership";
 import { requireUser } from "@/lib/supabase/require-user";
 
@@ -39,7 +40,7 @@ export default function AuditPage({ searchParams }: PageProps<"/audit">) {
         title="Audit log"
         description="Who changed what in your organization, newest first. Entries cannot be edited or deleted."
       />
-      <Suspense fallback={null}>
+      <Suspense fallback={<ContentSkeleton />}>
         <AuditContent searchParams={searchParams} />
       </Suspense>
     </>

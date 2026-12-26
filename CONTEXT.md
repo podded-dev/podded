@@ -24,7 +24,7 @@ Terms shared by the installer, the dashboard and the agent. Use these words in c
 - **Chat mode / workspace mode**: the two things an installation can run. Chat mode is the private chat app with its models. Workspace mode is pods for developers, with no models hosted on the machine. An installation has one mode.
 - **Pod**: one developer's sealed environment on an installation, where AI coding agents run under the rules of a role. A developer may have several. _Avoid_: workspace (reserved for the mode), container, VM, sandbox.
 - **Role**: what an admin defines once: the repositories, tools, allowed hosts and folders that pods created from it get, and the memory limit of each of those pods (4Gi unless set). _Avoid_: template, profile. A role is not a group (a group is a set of models, chat mode only).
-- **Tool**: a program a pod can have, such as an AI coding agent or a language runtime. Chosen per role and adjustable per pod. _Avoid_: plugin, package.
+- **Tool**: a program a pod can have, such as an AI coding agent, a language runtime or a headless browser. Chosen per role and adjustable per pod. _Avoid_: plugin, package.
 - **Tool catalog**: the versioned list of tools a pod may have, kept in the repository, each pinned to an exact version.
 - **Language version**: the version of Node.js, Python or Go a command runs in a pod. The catalog's by
   default, with no download; the one the project's own files ask for (`.nvmrc`, `.python-version`,

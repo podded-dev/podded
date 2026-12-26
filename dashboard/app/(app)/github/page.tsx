@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
+import { ContentSkeleton } from "@/components/shell/page-skeleton";
 import { getGitHubAppEnv } from "@/lib/server/github-app";
 import { requireMembership } from "@/lib/server/membership";
 import { requireUser } from "@/lib/supabase/require-user";
@@ -115,7 +116,7 @@ export default function GitHubPage({ searchParams }: PageProps<"/github">) {
         title="GitHub"
         description="Connect the Podded GitHub App so pull requests can get a preview."
       />
-      <Suspense fallback={null}>
+      <Suspense fallback={<ContentSkeleton />}>
         <GitHubContent searchParams={searchParams} />
       </Suspense>
     </>

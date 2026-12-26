@@ -1,0 +1,6 @@
+#!/bin/sh
+# The tool's headless Chromium, by a name that does not change with its revision or the pod's
+# architecture: for a launcher that wants the browser's path (`executablePath`), or to run it by hand.
+self=$(readlink -f "$0")
+root=${self%/bin/*}
+exec "$root/lib/chrome-headless-shell" "$@"

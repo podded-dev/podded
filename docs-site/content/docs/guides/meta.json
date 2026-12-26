@@ -6,6 +6,7 @@
     "application-secrets",
     "mcp-servers",
     "language-versions",
+    "testing-in-a-browser",
     "connecting-your-editor"
   ]
 }

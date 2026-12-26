@@ -73,11 +73,26 @@ function memorySliderGi(resources: Role["resources"]): number {
   return Math.min(MAX_MEMORY_MI, Math.max(MIN_MEMORY_MI, Math.round(mi / 1024) * 1024)) / 1024;
 }
 
+/** Something wrong with one field of the role: where (a path inside the role) and the sentence. */
+export type FieldError = { path: readonly PropertyKey[]; text: string };
+
+/** The sentences about one field, under it. The field points here with aria-describedby. */
+function FieldErrors({ id, texts }: { id: string; texts: readonly string[] }) {
+  if (texts.length === 0) return null;
+  return (
+    <ul id={id} className="text-destructive space-y-0.5 text-xs">
+      {texts.map((text) => (
+        <li key={text}>{text}</li>
+      ))}
+    </ul>
+  );
+}
+
 /**
  * One role: its name, repositories, tools, allowed hosts and folders. Controlled: it shows `value`
  * and calls `onChange` with the whole new role. It checks nothing itself: the editor checks the
- * role with the contract and passes `invalid`, the paths inside the role (`["repos", 1, "url"]`)
- * to mark as wrong. Fields the form does not show (runtime) are kept as they are, and so is the
+ * role with the contract and passes `errors`, each a path inside the role (`["repos", 1, "url"]`)
+ * and the sentence to show under that field (`invalid` marks paths as wrong without a sentence). Fields the form does not show (runtime) are kept as they are, and so is the
  * memory limit until the slider is moved. With `machineMemoryMi` (the machine's RAM, from its
  * status report) the slider marks it, and a limit above it shows a warning: every pod reserves
  * little memory, so such a pod is scheduled and then runs out. A warning only, the role still saves.
@@ -90,7 +105,8 @@ export function RoleForm({
   tools,
   value,
   onChange,
-  invalid = [],
+  invalid: marked = [],
+  errors = [],
   gatewayModels = [],
   machineMemoryMi = null,
   mcpServers = MCP_SERVERS,
@@ -99,6 +115,8 @@ export function RoleForm({
   value: Role;
   onChange: (role: Role) => void;
   invalid?: readonly (readonly PropertyKey[])[];
+  /** What the contract found wrong, each with where it is: shown under its field, which it marks. */
+  errors?: readonly FieldError[];
   /** The model names the installation's gateway offers; none when it has no gateway. */
   gatewayModels?: readonly string[];
   /** The machine's memory in Mi, as its agent reported it; null before it reported its hardware. */
@@ -110,6 +128,22 @@ export function RoleForm({
   // The box keeps what was typed (blank lines, a line being written); the role gets the hostnames.
   const [hostsText, setHostsText] = useState(value.egressHosts.join("\n"));
   const [budgetText, setBudgetText] = useState(value.budget ? String(value.budget.usd) : "");
+
+  const invalid = [...marked, ...errors.map((error) => error.path)];
+  /**
+   * The sentences for a field: every one under `head`, or only those of line `line` of a list, or
+   * with "list" only those about the list as a whole.
+   */
+  const errorsAt = (head: string, line?: number | "list") =>
+    errors
+      .filter(
+        ({ path }) =>
+          path[0] === head &&
+          (line === undefined ||
+            (line === "list" ? typeof path[1] !== "number" : path[1] === line)),
+      )
+      .map((error) => error.text);
+  const describedBy = (...ids: (string | false)[]) => ids.filter(Boolean).join(" ") || undefined;
 
   const isInvalid = (...path: PropertyKey[]) =>
     invalid.some((p) => path.every((part, i) => p[i] === part)) || undefined;
@@ -165,14 +199,19 @@ export function RoleForm({
             value={value.alias}
             onChange={(event) => set({ alias: event.target.value })}
             aria-invalid={isInvalid("alias")}
+            aria-describedby={describedBy(errorsAt("alias").length > 0 && `${id}-alias-error`)}
             autoComplete="off"
             spellCheck={false}
             placeholder="backend"
             className={INPUT}
           />
+          <FieldErrors id={`${id}-alias-error`} texts={errorsAt("alias")} />
         </div>
 
-        <ToolPicker tools={tools} value={value.tools} onChange={(next) => set({ tools: next })} />
+        <div className="space-y-1.5">
+          <ToolPicker tools={tools} value={value.tools} onChange={(next) => set({ tools: next })} />
+          <FieldErrors id={`${id}-tools-error`} texts={errorsAt("tools")} />
+        </div>
 
         <div className="max-w-sm space-y-1.5">
           <div className="flex items-baseline justify-between gap-2">
@@ -199,7 +238,11 @@ export function RoleForm({
               );
             }}
             aria-invalid={isInvalid("resources")}
-            aria-describedby={`${id}-memory-hint${aboveMachine ? ` ${id}-memory-warning` : ""}`}
+            aria-describedby={describedBy(
+              `${id}-memory-hint`,
+              aboveMachine && `${id}-memory-warning`,
+              errorsAt("resources").length > 0 && `${id}-memory-error`,
+            )}
             className="accent-primary aria-invalid:accent-destructive w-full"
           />
           {machineAt !== null ? (
@@ -243,6 +286,7 @@ export function RoleForm({
               </Button>
             ) : null}
           </p>
+          <FieldErrors id={`${id}-memory-error`} texts={errorsAt("resources")} />
         </div>
       </TabsContent>
       <TabsContent value="code" keepMounted className="space-y-6">
@@ -254,41 +298,48 @@ export function RoleForm({
           {value.repos.length > 0 ? (
             <ul className="space-y-2">
               {value.repos.map((repo, index) => (
-                <li key={index} className="flex flex-col gap-2 sm:flex-row">
-                  <input
-                    aria-label={`Repository ${index + 1} address`}
-                    value={repo.url}
-                    onChange={(event) => setRepo(index, { ...repo, url: event.target.value })}
-                    aria-invalid={isInvalid("repos", index)}
-                    autoComplete="off"
-                    spellCheck={false}
-                    placeholder="https://github.com/acme/api.git"
-                    className={INPUT}
-                  />
-                  <select
-                    aria-label={`Repository ${index + 1} access`}
-                    value={repo.access}
-                    onChange={(event) =>
-                      setRepo(index, { ...repo, access: event.target.value as Repo["access"] })
-                    }
-                    className={SELECT}
-                  >
-                    <option value="read">Read</option>
-                    <option value="write">Read and write</option>
-                  </select>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-10"
-                    aria-label={`Remove repository ${index + 1}`}
-                    onClick={() => set({ repos: value.repos.filter((_, i) => i !== index) })}
-                  >
-                    Remove
-                  </Button>
+                <li key={index} className="space-y-1">
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      aria-label={`Repository ${index + 1} address`}
+                      value={repo.url}
+                      onChange={(event) => setRepo(index, { ...repo, url: event.target.value })}
+                      aria-invalid={isInvalid("repos", index)}
+                      aria-describedby={describedBy(
+                        errorsAt("repos", index).length > 0 && `${id}-repo-${index}-error`,
+                      )}
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder="https://github.com/acme/api.git"
+                      className={INPUT}
+                    />
+                    <select
+                      aria-label={`Repository ${index + 1} access`}
+                      value={repo.access}
+                      onChange={(event) =>
+                        setRepo(index, { ...repo, access: event.target.value as Repo["access"] })
+                      }
+                      className={SELECT}
+                    >
+                      <option value="read">Read</option>
+                      <option value="write">Read and write</option>
+                    </select>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-10"
+                      aria-label={`Remove repository ${index + 1}`}
+                      onClick={() => set({ repos: value.repos.filter((_, i) => i !== index) })}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                  <FieldErrors id={`${id}-repo-${index}-error`} texts={errorsAt("repos", index)} />
                 </li>
               ))}
             </ul>
           ) : null}
+          <FieldErrors id={`${id}-repos-error`} texts={errorsAt("repos", "list")} />
           <Button
             type="button"
             variant="outline"
@@ -306,41 +357,51 @@ export function RoleForm({
           {value.mounts.length > 0 ? (
             <ul className="space-y-2">
               {value.mounts.map((mount, index) => (
-                <li key={index} className="flex flex-col gap-2 sm:flex-row">
-                  <input
-                    aria-label={`Folder ${index + 1} path`}
-                    value={mount.path}
-                    onChange={(event) => setMount(index, { ...mount, path: event.target.value })}
-                    aria-invalid={isInvalid("mounts", index)}
-                    autoComplete="off"
-                    spellCheck={false}
-                    placeholder="/data/fixtures"
-                    className={INPUT}
+                <li key={index} className="space-y-1">
+                  <div className="flex flex-col gap-2 sm:flex-row">
+                    <input
+                      aria-label={`Folder ${index + 1} path`}
+                      value={mount.path}
+                      onChange={(event) => setMount(index, { ...mount, path: event.target.value })}
+                      aria-invalid={isInvalid("mounts", index)}
+                      aria-describedby={describedBy(
+                        errorsAt("mounts", index).length > 0 && `${id}-mount-${index}-error`,
+                      )}
+                      autoComplete="off"
+                      spellCheck={false}
+                      placeholder="/data/fixtures"
+                      className={INPUT}
+                    />
+                    <select
+                      aria-label={`Folder ${index + 1} access`}
+                      value={mount.access}
+                      onChange={(event) =>
+                        setMount(index, { ...mount, access: event.target.value as Mount["access"] })
+                      }
+                      className={SELECT}
+                    >
+                      <option value="read-only">Read only</option>
+                      <option value="read-write">Read and write</option>
+                    </select>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-10"
+                      aria-label={`Remove folder ${index + 1}`}
+                      onClick={() => set({ mounts: value.mounts.filter((_, i) => i !== index) })}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                  <FieldErrors
+                    id={`${id}-mount-${index}-error`}
+                    texts={errorsAt("mounts", index)}
                   />
-                  <select
-                    aria-label={`Folder ${index + 1} access`}
-                    value={mount.access}
-                    onChange={(event) =>
-                      setMount(index, { ...mount, access: event.target.value as Mount["access"] })
-                    }
-                    className={SELECT}
-                  >
-                    <option value="read-only">Read only</option>
-                    <option value="read-write">Read and write</option>
-                  </select>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    className="h-10"
-                    aria-label={`Remove folder ${index + 1}`}
-                    onClick={() => set({ mounts: value.mounts.filter((_, i) => i !== index) })}
-                  >
-                    Remove
-                  </Button>
                 </li>
               ))}
             </ul>
           ) : null}
+          <FieldErrors id={`${id}-mounts-error`} texts={errorsAt("mounts", "list")} />
           <Button
             type="button"
             variant="outline"
@@ -368,11 +429,15 @@ export function RoleForm({
               set({ egressHosts: parseHosts(event.target.value) });
             }}
             aria-invalid={isInvalid("egressHosts")}
-            aria-describedby={`${id}-hosts-hint`}
+            aria-describedby={describedBy(
+              `${id}-hosts-hint`,
+              errorsAt("egressHosts").length > 0 && `${id}-hosts-error`,
+            )}
             rows={6}
             spellCheck={false}
             className={`${INPUT} h-auto py-2 font-mono`}
           />
+          <FieldErrors id={`${id}-hosts-error`} texts={errorsAt("egressHosts")} />
         </div>
       </TabsContent>
       <TabsContent value="ai" keepMounted className="space-y-6">
@@ -402,6 +467,7 @@ export function RoleForm({
                   {model}
                 </label>
               ))}
+              <FieldErrors id={`${id}-models-error`} texts={errorsAt("allowedModels")} />
             </div>
             <div className="space-y-1.5">
               <label htmlFor={`${id}-budget`} className="text-sm font-medium">
@@ -425,6 +491,9 @@ export function RoleForm({
                     }
                   }}
                   aria-invalid={isInvalid("budget")}
+                  aria-describedby={describedBy(
+                    errorsAt("budget").length > 0 && `${id}-budget-error`,
+                  )}
                   autoComplete="off"
                   placeholder="No limit"
                   className={INPUT}
@@ -446,6 +515,7 @@ export function RoleForm({
                   <option value="month">per month</option>
                 </select>
               </div>
+              <FieldErrors id={`${id}-budget-error`} texts={errorsAt("budget")} />
               <p className="text-muted-foreground text-xs">
                 When a pod reaches it, the gateway refuses its requests until the period renews, and
                 the pod is marked on the installation page.
@@ -454,7 +524,13 @@ export function RoleForm({
           </fieldset>
         ) : null}
 
-        <McpServerPicker servers={mcpServers} role={value} onChange={onChange} />
+        <div className="space-y-1.5">
+          <McpServerPicker servers={mcpServers} role={value} onChange={onChange} />
+          <FieldErrors
+            id={`${id}-mcp-error`}
+            texts={[...errorsAt("mcpServers"), ...errorsAt("mcpTools")]}
+          />
+        </div>
       </TabsContent>
     </Tabs>
   );

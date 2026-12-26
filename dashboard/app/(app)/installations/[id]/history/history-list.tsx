@@ -95,7 +95,7 @@ export function HistoryList({
         ) : null}
         <div className="flex gap-2">
           <Button disabled={restoring} onClick={() => confirm(row)}>
-            Confirm and restore
+            {restoring ? "Restoring…" : "Confirm and restore"}
           </Button>
           <Button variant="outline" disabled={restoring} onClick={() => setStep({ name: "list" })}>
             Cancel

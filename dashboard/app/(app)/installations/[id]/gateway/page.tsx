@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/shell/page-header";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { requireMembership } from "@/lib/server/membership";
 import { loadInstallationSettings } from "@/lib/settings/load";
 import { isWorkspaceSettings } from "@/lib/settings/stored";
@@ -64,7 +65,7 @@ async function GatewayContent({ params }: { params: Promise<{ id: string }> }) {
 
 export default function GatewayPage({ params }: PageProps<"/installations/[id]/gateway">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageSkeleton />}>
       <GatewayContent params={params} />
     </Suspense>
   );

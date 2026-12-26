@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { CardSkeleton } from "@/components/shell/page-skeleton";
 import { getMembership } from "@/lib/server/membership";
 import { requireUser } from "@/lib/supabase/require-user";
 
@@ -36,7 +37,7 @@ async function OnboardingContent() {
 
 export default function OnboardingPage() {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<CardSkeleton />}>
       <OnboardingContent />
     </Suspense>
   );

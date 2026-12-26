@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/shell/page-header";
+import { ContentSkeleton } from "@/components/shell/page-skeleton";
 import { getPublicEnv } from "@/lib/env";
 import { requireMembership } from "@/lib/server/membership";
 import { requireUser } from "@/lib/supabase/require-user";
@@ -29,7 +30,7 @@ export default function AddInstallationPage() {
         title="Add installation"
         description="Register a machine that will run Podded, then install the agent on it."
       />
-      <Suspense fallback={null}>
+      <Suspense fallback={<ContentSkeleton />}>
         <AddInstallationContent />
       </Suspense>
     </>

@@ -4,7 +4,7 @@
   "base": {
     "image": "pod-base",
     "version": "trixie",
-    "tag": "trixie-ed9e51a7722c",
+    "tag": "trixie-2389be9db333",
     "digest": null
   },
   "gitRelay": {
@@ -342,6 +342,25 @@
       "license": "PostgreSQL",
       "licenseUrl": "https://www.postgresql.org/about/licence/",
       "licenseCheckedOn": "2026-11-22",
+      "licenseVerified": true
+    },
+    {
+      "alias": "chromium",
+      "name": "Chromium (headless, with Playwright)",
+      "kind": "runtime",
+      "version": "1.66.1",
+      "image": "pod-tool-chromium",
+      "tag": "1.66.1-6ff2866c9c7c",
+      "digest": null,
+      "sizeMb": 329,
+      "commands": [
+        "playwright",
+        "chromium-headless-shell"
+      ],
+      "check": "playwright --version",
+      "license": "Apache-2.0 (Playwright), BSD-3-Clause (Chromium)",
+      "licenseUrl": "https://github.com/microsoft/playwright/blob/main/LICENSE",
+      "licenseCheckedOn": "2026-12-25",
       "licenseVerified": true
     }
   ]

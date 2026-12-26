@@ -198,7 +198,7 @@ export function PodsEditor({
         </ul>
         <div className="flex gap-2">
           <Button disabled={saving} onClick={() => confirm(step.settings, step.back)}>
-            Confirm and save
+            {saving ? "Saving…" : "Confirm and save"}
           </Button>
           <Button variant="outline" disabled={saving} onClick={() => setStep(step.back)}>
             Cancel

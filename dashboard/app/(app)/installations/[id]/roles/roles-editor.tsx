@@ -309,7 +309,7 @@ export function RolesEditor({
         ) : null}
         <div className="flex gap-2">
           <Button disabled={saving} onClick={() => confirm(step)}>
-            Confirm and save
+            {saving ? "Saving…" : "Confirm and save"}
           </Button>
           <Button variant="outline" disabled={saving} onClick={() => setStep(step.back)}>
             Cancel
@@ -331,9 +331,9 @@ export function RolesEditor({
           machineMemoryMi={hardware?.ram_mb ?? null}
           value={step.role}
           onChange={(role) => setStep({ ...step, role })}
-          invalid={step.problems.flatMap((problem) =>
+          errors={step.problems.flatMap((problem) =>
             problem.path[0] === "roles" && problem.path[1] === (step.index ?? current.roles.length)
-              ? [problem.path.slice(2)]
+              ? [{ path: problem.path.slice(2), text: problem.text }]
               : [],
           )}
         />

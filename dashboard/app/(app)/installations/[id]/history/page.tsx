@@ -7,6 +7,7 @@ import { Suspense } from "react";
 import { EmptyState } from "@/components/shell/empty-state";
 import { PageHeader } from "@/components/shell/page-header";
 import { buttonVariants } from "@/components/ui/button";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { requireUser } from "@/lib/supabase/require-user";
 
 import { HistoryList } from "./history-list";
@@ -53,7 +54,7 @@ async function HistoryContent({ params }: { params: Promise<{ id: string }> }) {
 
 export default function HistoryPage({ params }: PageProps<"/installations/[id]/history">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageSkeleton />}>
       <HistoryContent params={params} />
     </Suspense>
   );

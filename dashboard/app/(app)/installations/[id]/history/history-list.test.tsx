@@ -117,6 +117,21 @@ describe("HistoryList", () => {
     expect(restoreSettings).toHaveBeenCalledWith(INSTALLATION, 1, 2);
   });
 
+  it("says it is restoring, and takes no second click, until the server answers", async () => {
+    let answer: (result: { status: "ok"; version: number }) => void = () => {};
+    restoreSettings.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    renderList();
+    fireEvent.click(screen.getByRole("button", { name: /restore version 1/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Confirm and restore" }));
+
+    const waiting = await screen.findByRole("button", { name: "Restoring…" });
+    expect(waiting).toHaveProperty("disabled", true);
+    expect(screen.queryByRole("button", { name: "Confirm and restore" })).toBeNull();
+
+    answer({ status: "ok", version: 3 });
+    expect((await screen.findByRole("status")).textContent).toMatch(/new version 3/i);
+  });
+
   it("goes back to the list when the confirmation is cancelled", () => {
     renderList();
     fireEvent.click(screen.getByRole("button", { name: /restore version 1/i }));

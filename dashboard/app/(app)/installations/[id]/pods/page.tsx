@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { PageHeader } from "@/components/shell/page-header";
+import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { loadInstallationSettings } from "@/lib/settings/load";
 import { isWorkspaceSettings } from "@/lib/settings/stored";
 import { requireUser } from "@/lib/supabase/require-user";
@@ -53,7 +54,7 @@ async function PodsContent({ params }: { params: Promise<{ id: string }> }) {
 
 export default function PodsPage({ params }: PageProps<"/installations/[id]/pods">) {
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<PageSkeleton />}>
       <PodsContent params={params} />
     </Suspense>
   );
