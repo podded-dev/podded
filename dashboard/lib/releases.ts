@@ -25,6 +25,52 @@ export type Release = {
 
 export const RELEASES: Release[] = [
   {
+    version: "0.10.0",
+    notes: [
+      "Agents can use Linear through MCP, each with its own developer's key, which never enters a pod. You allow or block each of its tools per role.",
+      "Claude Code 2.1.358, Codex 0.180.0 and OpenCode 2.6.7. The version each one replaces stays selectable in a role, to step back if a new one breaks something.",
+      "A project gets the Node.js, Python or Go version its own files ask for, when the role allows the hosts it is downloaded from.",
+      "A new tool, Chromium with Playwright, lets an agent test the web app it builds.",
+      "Podded is open source under the AGPL-3.0. Pod images are downloaded from its new address, ghcr.io/podded-dev/podded.",
+    ],
+  },
+  {
+    version: "0.9.0",
+    notes: [
+      "The machine keeps an audit log of every connection, git operation and pod event for 90 days. It never leaves the machine.",
+      "Each tool call Claude Code makes in a pod is recorded in that log, outside the pod.",
+    ],
+  },
+  {
+    version: "0.8.2",
+    notes: ["Testing a provider key no longer says it was refused when the provider accepts it."],
+  },
+  {
+    version: "0.8.1",
+    notes: [
+      "The dashboard shows the hosts each role's pods were refused, and you can allow one from there.",
+      "The dashboard shows which pods used each application secret, and when.",
+    ],
+  },
+  {
+    version: "0.8.0",
+    notes: [
+      "Application secrets: a pod uses a service's key without ever holding it. The machine puts the real key only in requests to the hosts you choose.",
+      "Secrets and the model provider's key can be set on the machine itself, without going through the dashboard.",
+      "The model provider's key can be tested from the dashboard.",
+    ],
+  },
+  {
+    version: "0.7.0",
+    notes: [
+      "Machines update from the dashboard, one at a time, with the Update button.",
+      "Codex and OpenCode can run on an open model through a gateway on the machine, which keeps the provider's key out of the pods.",
+      "The model provider's key is sealed in your browser for the machine: Podded stores it but cannot read it.",
+      "Deploy keys for repositories are made on the machine, and the dashboard shows whether each one works.",
+      "OpenCode and PostgreSQL are in the tool catalog, and each role can set its pods' memory limit.",
+    ],
+  },
+  {
     version: "0.6.0",
     notes: [
       "Pods can reach the hosts their role allows again: each pod now gets the egress proxy settings it needs.",
