@@ -5,37 +5,37 @@
     "image": "pod-base",
     "version": "trixie",
     "tag": "trixie-2389be9db333",
-    "digest": null
+    "digest": "sha256:46931eee17280c9d50d702e22f1bd043ce6ab113706b0260edb1058c4746e0de"
   },
   "gitRelay": {
     "image": "pod-git-relay",
     "version": "trixie",
     "tag": "trixie-21f150920eab",
-    "digest": null
+    "digest": "sha256:aa83cebe5ee0dc846f33b0b0ea50eba8eec40ccaa45f5a63a6ad83344adcad87"
   },
   "previewLogs": {
     "image": "pod-preview-logs",
     "version": "trixie",
     "tag": "trixie-734cb49f4f9e",
-    "digest": null
+    "digest": "sha256:2ec416adf20a9047fb958bd69f1252b9014e167bce8968b14f8230b25981562f"
   },
   "secretBroker": {
     "image": "pod-secret-broker",
     "version": "trixie",
     "tag": "trixie-5d12ccfa7d55",
-    "digest": null
+    "digest": "sha256:facb03f8a1c3ac0b2f83f0b142bd34bbb0bd72c8c9e06e873c6ad6bae0940164"
   },
   "agentActions": {
     "image": "pod-agent-actions",
     "version": "trixie",
     "tag": "trixie-c160070e0fec",
-    "digest": null
+    "digest": "sha256:861934b8ed06ca20f098d5c57493c661c2cc8fde9c9c143d8dec3695ed05bbbd"
   },
   "mcpRelay": {
     "image": "pod-mcp-relay",
     "version": "trixie",
     "tag": "trixie-8ddfd133e813",
-    "digest": null
+    "digest": "sha256:1058ffb5cc1ea0347086065ca6f21de665ec1b3fb320b8ead7643adddfd94e59"
   },
   "mcpServers": [
     {
@@ -159,7 +159,7 @@
       "version": "2.1.358",
       "image": "pod-tool-claude-code",
       "tag": "2.1.358-79106bcce2b1",
-      "digest": null,
+      "digest": "sha256:e0b9daa58666ccd482ecd2866699c82cd5be74267bc171bf504915005c2ae791",
       "sizeMb": 348,
       "commands": [
         "claude"
@@ -196,7 +196,7 @@
       "version": "0.180.0",
       "image": "pod-tool-codex",
       "tag": "0.180.0-a01dd9b6ba96",
-      "digest": null,
+      "digest": "sha256:2a9091d859e3590afd97450968cfe88f13d9e8394818b9ac6e4cd9e865d5ea72",
       "sizeMb": 403,
       "commands": [
         "codex"
@@ -233,7 +233,7 @@
       "version": "2.6.7",
       "image": "pod-tool-opencode",
       "tag": "2.6.7-926e82040ccd",
-      "digest": null,
+      "digest": "sha256:c0c301766715478c610cdfe0e7238b60fc8d57dbe09e8c7d3bdac49cb2d5c63e",
       "sizeMb": 256,
       "commands": [
         "opencode"
@@ -270,7 +270,7 @@
       "version": "26.13.1",
       "image": "pod-tool-node",
       "tag": "26.13.1-c4e668d4dd46",
-      "digest": null,
+      "digest": "sha256:67d12b3264374f892c5562ca61b55b5bddff2ab3c674ed2068f6c80d4bce5934",
       "sizeMb": 163,
       "commands": [
         "node",
@@ -290,7 +290,7 @@
       "version": "3.14.10",
       "image": "pod-tool-python",
       "tag": "3.14.10-ec840ddda7d4",
-      "digest": null,
+      "digest": "sha256:622e5700198b2cc490436b484df34a9e942d160cfe183b163bfcfd64da4ee42d",
       "sizeMb": 89,
       "commands": [
         "python",
@@ -311,7 +311,7 @@
       "version": "1.27.4",
       "image": "pod-tool-go",
       "tag": "1.27.4-baade4f30ce1",
-      "digest": null,
+      "digest": "sha256:3d19a77245769f50e3b509c6e65c69f4bfeb88a8b3756296a667f4eab9a2b5f8",
       "sizeMb": 278,
       "commands": [
         "go",
@@ -330,7 +330,7 @@
       "version": "15.20",
       "image": "pod-tool-postgres",
       "tag": "15.20-f619a84a7056",
-      "digest": null,
+      "digest": "sha256:0f7a288151072ddc57cc1ebe8261325f7e43eb3b703ea6cd2be4720914731751",
       "sizeMb": 81,
       "commands": [
         "pg",
@@ -351,7 +351,7 @@
       "version": "1.66.1",
       "image": "pod-tool-chromium",
       "tag": "1.66.1-6ff2866c9c7c",
-      "digest": null,
+      "digest": "sha256:4354068c24748e2a27454b42a24d6b2ec5901d6a16e2f1f77551340b0fe955b7",
       "sizeMb": 329,
       "commands": [
         "playwright",
