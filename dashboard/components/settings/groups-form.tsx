@@ -4,6 +4,8 @@ import { Plus } from "lucide-react";
 import { useEffect, useId, useRef } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { type Group, type GroupIssue, validateGroups } from "@/lib/contracts";
 import { dropUnknownModels } from "@/lib/settings/groups";
 
@@ -163,10 +165,10 @@ function GroupRow({
     <li aria-label={`Group ${number}`} className="space-y-3 rounded-xl border p-4">
       <div className="flex items-start gap-3">
         <div className="min-w-0 flex-1 space-y-1.5">
-          <label htmlFor={aliasId} className="text-sm font-medium">
+          <Label htmlFor={aliasId}>
             Group alias<span className="sr-only"> of group {number}</span>
-          </label>
-          <input
+          </Label>
+          <Input
             id={aliasId}
             ref={aliasInput}
             value={group.alias}
@@ -175,7 +177,6 @@ function GroupRow({
             aria-describedby={aliasIssues.length > 0 ? aliasErrorId : undefined}
             autoComplete="off"
             spellCheck={false}
-            className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 h-10 w-full rounded-lg border px-3 text-base transition-colors outline-none focus-visible:ring-3 aria-invalid:ring-3 sm:text-sm"
           />
           {aliasIssues.length > 0 ? (
             <p id={aliasErrorId} role="alert" className="text-destructive text-sm">

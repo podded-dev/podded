@@ -3,12 +3,11 @@
 import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { type CostInputs, costInputsSchema } from "@/lib/cost-inputs";
 
 import { saveCostInputs } from "./actions";
-
-const INPUT =
-  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-10 w-full rounded-lg border px-3 text-base transition-colors outline-none focus-visible:ring-3 sm:text-sm";
 
 /** A price field holds text while it is typed; "" is not a number yet. */
 const toNumber = (text: string) => (text.trim() === "" ? Number.NaN : Number(text));
@@ -78,26 +77,24 @@ export function CostInputsForm({
       <fieldset className="space-y-3">
         <legend className="text-lg font-semibold tracking-tight">Your Claude seats</legend>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-sm" htmlFor={`${id}-seats`}>
-            <span className="font-medium">Seats</span>
-            <input
+          <div className="space-y-1">
+            <Label htmlFor={`${id}-seats`}>Seats</Label>
+            <Input
               id={`${id}-seats`}
-              className={INPUT}
               inputMode="numeric"
               value={seats}
               onChange={(event) => setSeats(event.target.value)}
             />
-          </label>
-          <label className="space-y-1 text-sm" htmlFor={`${id}-seat-price`}>
-            <span className="font-medium">Price per seat per month (USD)</span>
-            <input
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor={`${id}-seat-price`}>Price per seat per month (USD)</Label>
+            <Input
               id={`${id}-seat-price`}
-              className={INPUT}
               inputMode="decimal"
               value={seatPrice}
               onChange={(event) => setSeatPrice(event.target.value)}
             />
-          </label>
+          </div>
         </div>
       </fieldset>
 
@@ -113,12 +110,13 @@ export function CostInputsForm({
           models.map((model) => (
             <div key={model} className="grid items-end gap-3 sm:grid-cols-[1fr_8rem_8rem]">
               <span className="text-sm font-medium break-all">{model}</span>
-              <label className="space-y-1 text-sm" htmlFor={`${id}-${model}-in`}>
-                <span className="text-muted-foreground">Input</span>
-                <input
+              <div className="space-y-1">
+                <Label htmlFor={`${id}-${model}-in`} className="text-muted-foreground font-normal">
+                  Input
+                </Label>
+                <Input
                   id={`${id}-${model}-in`}
                   aria-label={`Input price of ${model}`}
-                  className={INPUT}
                   inputMode="decimal"
                   value={prices[model].input}
                   onChange={(event) =>
@@ -128,13 +126,14 @@ export function CostInputsForm({
                     })
                   }
                 />
-              </label>
-              <label className="space-y-1 text-sm" htmlFor={`${id}-${model}-out`}>
-                <span className="text-muted-foreground">Output</span>
-                <input
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor={`${id}-${model}-out`} className="text-muted-foreground font-normal">
+                  Output
+                </Label>
+                <Input
                   id={`${id}-${model}-out`}
                   aria-label={`Output price of ${model}`}
-                  className={INPUT}
                   inputMode="decimal"
                   value={prices[model].output}
                   onChange={(event) =>
@@ -144,7 +143,7 @@ export function CostInputsForm({
                     })
                   }
                 />
-              </label>
+              </div>
             </div>
           ))
         )}

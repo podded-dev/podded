@@ -3,6 +3,9 @@
 import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import {
   type PreviewRepo,
   type Previews,
@@ -15,8 +18,6 @@ import { isSameSettings } from "@/lib/settings/same-settings";
 
 import { saveSettings } from "../settings/actions";
 
-const INPUT =
-  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive h-10 w-full rounded-lg border px-3 text-base transition-colors outline-none focus-visible:ring-3 sm:text-sm";
 const NOTHING_CHANGED =
   "Nothing changed since the last saved version, so there is nothing to save.";
 /** The form's defaults (spec §5.3). */
@@ -163,17 +164,15 @@ export function PreviewsSettings({
 
       <div className="grid gap-4 sm:grid-cols-3">
         <div className="space-y-1.5 sm:col-span-3">
-          <label htmlFor={`${id}-domain`} className="text-sm font-medium">
-            Domain
-          </label>
-          <input
+          <Label htmlFor={`${id}-domain`}>Domain</Label>
+          <Input
             id={`${id}-domain`}
             value={domain}
             onChange={(event) => setDomain(event.target.value)}
             autoComplete="off"
             spellCheck={false}
             placeholder="acme-previews.com"
-            className={`${INPUT} max-w-md`}
+            className="max-w-md"
           />
           <p className="text-muted-foreground text-xs">
             A domain of its own on Cloudflare, not a subdomain of your company&apos;s. Each preview
@@ -181,27 +180,21 @@ export function PreviewsSettings({
           </p>
         </div>
         <div className="space-y-1.5">
-          <label htmlFor={`${id}-max`} className="text-sm font-medium">
-            Previews running at once
-          </label>
-          <input
+          <Label htmlFor={`${id}-max`}>Previews running at once</Label>
+          <Input
             id={`${id}-max`}
             inputMode="numeric"
             value={maxRunning}
             onChange={(event) => setMaxRunning(event.target.value)}
-            className={INPUT}
           />
         </div>
         <div className="space-y-1.5">
-          <label htmlFor={`${id}-ttl`} className="text-sm font-medium">
-            Days without a push before a preview expires
-          </label>
-          <input
+          <Label htmlFor={`${id}-ttl`}>Days without a push before a preview expires</Label>
+          <Input
             id={`${id}-ttl`}
             inputMode="numeric"
             value={ttlDays}
             onChange={(event) => setTtlDays(event.target.value)}
-            className={INPUT}
           />
         </div>
       </div>
@@ -233,18 +226,18 @@ export function PreviewsSettings({
                     <span className="font-mono text-xs break-all">{choice.url}</span>
                   </label>
                   {on && choice.roles.length > 1 ? (
-                    <select
+                    <NativeSelect
                       aria-label={`Role for ${choice.url}`}
                       value={picked.get(choice.url)}
                       onChange={(event) => setRole(choice.url, event.target.value)}
-                      className="border-input bg-background h-8 rounded-lg border px-2 text-sm"
+                      size="sm"
                     >
                       {choice.roles.map((role) => (
-                        <option key={role} value={role}>
+                        <NativeSelectOption key={role} value={role}>
                           {role}
-                        </option>
+                        </NativeSelectOption>
                       ))}
-                    </select>
+                    </NativeSelect>
                   ) : (
                     <span className="text-muted-foreground text-xs">
                       {on ? picked.get(choice.url) : choice.roles.join(", ")}

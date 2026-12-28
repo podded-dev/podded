@@ -4,6 +4,8 @@ import { useEffect, useId, useState } from "react";
 import { ZodError } from "zod";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   type ConnectOpenResponse,
   connectOpenResponseSchema,
@@ -24,8 +26,6 @@ import { fingerprintOf, sealEnvelope } from "@/lib/installations/seal";
 // The link's token is in the address's fragment, which a browser sends to no server and puts in no
 // Referer: the page reads it here and sends it in the body of its two requests.
 
-const INPUT =
-  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-10 w-full rounded-lg border px-3 text-base transition-colors outline-none focus-visible:ring-3 sm:text-sm";
 const LINK =
   "rounded-sm font-medium underline underline-offset-4 outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
@@ -272,17 +272,14 @@ function Paste({
             </p>
           ) : null}
           <div className="space-y-1.5">
-            <label htmlFor={`${id}-${server.name}`} className="text-sm font-medium">
-              {keyLabel(server)}
-            </label>
-            <input
+            <Label htmlFor={`${id}-${server.name}`}>{keyLabel(server)}</Label>
+            <Input
               id={`${id}-${server.name}`}
               type="password"
               value={values[server.name] ?? ""}
               onChange={(event) => setValues({ ...values, [server.name]: event.target.value })}
               autoComplete="off"
               spellCheck={false}
-              className={INPUT}
             />
           </div>
           <p className="text-muted-foreground text-sm">

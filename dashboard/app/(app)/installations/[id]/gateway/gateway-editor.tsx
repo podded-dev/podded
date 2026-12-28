@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useId, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   type Gateway,
   MAX_GATEWAY_MODELS,
@@ -18,8 +20,6 @@ import { isSameSettings } from "@/lib/settings/same-settings";
 import { ProviderKeyStatusText } from "../keys/provider-key-status";
 import { saveSettings } from "../settings/actions";
 
-const INPUT =
-  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 h-10 w-full rounded-lg border px-3 text-base transition-colors outline-none focus-visible:ring-3 aria-invalid:ring-3 sm:text-sm";
 const NOTHING_CHANGED =
   "Nothing changed since the last saved version, so there is nothing to save.";
 const EMPTY: Gateway = { baseUrl: "", models: [{ alias: "", model: "" }] };
@@ -194,17 +194,14 @@ export function GatewayEditor({
         ) : null}
 
         <div className="max-w-md space-y-1.5">
-          <label htmlFor={`${id}-url`} className="text-sm font-medium">
-            Provider address
-          </label>
-          <input
+          <Label htmlFor={`${id}-url`}>Provider address</Label>
+          <Input
             id={`${id}-url`}
             value={gateway.baseUrl}
             onChange={(event) => setGateway({ ...gateway, baseUrl: event.target.value })}
             autoComplete="off"
             spellCheck={false}
             placeholder="https://api.together.xyz/v1"
-            className={INPUT}
           />
         </div>
 
@@ -217,31 +214,29 @@ export function GatewayEditor({
           {gateway.models.map((model, index) => (
             <div key={index} className="flex flex-wrap items-end gap-3">
               <div className="w-44 space-y-1.5">
-                <label htmlFor={`${id}-alias-${index}`} className="text-xs font-medium">
+                <Label htmlFor={`${id}-alias-${index}`} className="text-xs">
                   Model name
-                </label>
-                <input
+                </Label>
+                <Input
                   id={`${id}-alias-${index}`}
                   value={model.alias}
                   onChange={(event) => setModel(index, { alias: event.target.value })}
                   autoComplete="off"
                   spellCheck={false}
                   placeholder="qwen3-coder"
-                  className={INPUT}
                 />
               </div>
               <div className="min-w-60 flex-1 space-y-1.5">
-                <label htmlFor={`${id}-model-${index}`} className="text-xs font-medium">
+                <Label htmlFor={`${id}-model-${index}`} className="text-xs">
                   Provider&apos;s name for it
-                </label>
-                <input
+                </Label>
+                <Input
                   id={`${id}-model-${index}`}
                   value={model.model}
                   onChange={(event) => setModel(index, { model: event.target.value })}
                   autoComplete="off"
                   spellCheck={false}
                   placeholder="Qwen/Qwen3-Coder-480B-A35B-Instruct"
-                  className={INPUT}
                 />
               </div>
               {gateway.models.length > 1 ? (

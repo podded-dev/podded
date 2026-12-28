@@ -1,3 +1,5 @@
+import { Alert, AlertDescription } from "@/components/ui/alert";
+
 import type { FormState } from "../form-state";
 
 /**
@@ -9,15 +11,14 @@ export function FormMessage({ state }: { state: Pick<FormState, "status" | "mess
   const isError = state.status === "error";
 
   return (
-    <p
+    <Alert
       role={isError ? "alert" : "status"}
-      className={
-        isError
-          ? "border-destructive/30 bg-destructive/10 text-destructive rounded-lg border px-3 py-2 text-sm"
-          : "bg-muted text-foreground rounded-lg border px-3 py-2 text-sm"
-      }
+      variant={isError ? "destructive" : "default"}
+      className={isError ? "border-destructive/30 bg-destructive/10" : "bg-muted"}
     >
-      {state.message}
-    </p>
+      <AlertDescription className={isError ? undefined : "text-foreground"}>
+        {state.message}
+      </AlertDescription>
+    </Alert>
   );
 }

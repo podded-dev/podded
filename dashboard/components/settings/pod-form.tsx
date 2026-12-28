@@ -3,11 +3,12 @@
 import { useId, useState } from "react";
 
 import { ToolPicker } from "@/components/settings/tool-picker";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { Textarea } from "@/components/ui/textarea";
 import type { Pod, Role } from "@/lib/contracts";
 import type { CatalogTool } from "@/lib/tool-catalog";
-
-const INPUT =
-  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 h-10 w-full rounded-lg border px-3 text-base transition-colors outline-none focus-visible:ring-3 aria-invalid:ring-3 sm:text-sm";
 
 /** The lines of the keys box as a list: trimmed, blank lines dropped. */
 const parseKeys = (text: string) =>
@@ -48,13 +49,11 @@ export function PodForm({
   return (
     <div className="space-y-6">
       <div className="max-w-sm space-y-1.5">
-        <label htmlFor={`${id}-id`} className="text-sm font-medium">
-          Pod id
-        </label>
+        <Label htmlFor={`${id}-id`}>Pod id</Label>
         <p id={`${id}-id-hint`} className="text-muted-foreground text-xs">
           Names the pod everywhere, including in the ssh command. It cannot be changed later.
         </p>
-        <input
+        <Input
           id={`${id}-id`}
           value={value.id}
           onChange={(event) => set({ id: event.target.value })}
@@ -63,57 +62,49 @@ export function PodForm({
           autoComplete="off"
           spellCheck={false}
           placeholder="alice-backend"
-          className={INPUT}
         />
       </div>
 
       <div className="max-w-sm space-y-1.5">
-        <label htmlFor={`${id}-owner`} className="text-sm font-medium">
-          Developer
-        </label>
-        <input
+        <Label htmlFor={`${id}-owner`}>Developer</Label>
+        <Input
           id={`${id}-owner`}
           value={value.owner}
           onChange={(event) => set({ owner: event.target.value })}
           aria-invalid={isInvalid("owner")}
           autoComplete="off"
           placeholder="Alice Martin"
-          className={INPUT}
         />
       </div>
 
       <div className="max-w-sm space-y-1.5">
-        <label htmlFor={`${id}-role`} className="text-sm font-medium">
-          Role
-        </label>
+        <Label htmlFor={`${id}-role`}>Role</Label>
         <p id={`${id}-role-hint`} className="text-muted-foreground text-xs">
           Sets the pod&apos;s repositories, tools, allowed hosts and folders.
         </p>
-        <select
+        <NativeSelect
           id={`${id}-role`}
           value={value.role}
           onChange={(event) => set({ role: event.target.value })}
           aria-invalid={isInvalid("role")}
           aria-describedby={`${id}-role-hint`}
-          className={INPUT}
+          className="w-full"
         >
           {roles.map((role) => (
-            <option key={role.alias} value={role.alias}>
+            <NativeSelectOption key={role.alias} value={role.alias}>
               {role.alias}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
+        </NativeSelect>
       </div>
 
       <div className="max-w-xl space-y-1.5">
-        <label htmlFor={`${id}-keys`} className="text-sm font-medium">
-          Developer keys
-        </label>
+        <Label htmlFor={`${id}-keys`}>Developer keys</Label>
         <p id={`${id}-keys-hint`} className="text-muted-foreground text-xs">
           One OpenSSH public key per line, such as the content of ~/.ssh/id_ed25519.pub. These keys
           and nothing else open the pod.
         </p>
-        <textarea
+        <Textarea
           id={`${id}-keys`}
           value={keysText}
           onChange={(event) => {
@@ -124,7 +115,7 @@ export function PodForm({
           aria-describedby={`${id}-keys-hint`}
           rows={4}
           spellCheck={false}
-          className={`${INPUT} h-auto py-2 font-mono`}
+          className="font-mono"
         />
       </div>
 

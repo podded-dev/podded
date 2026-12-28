@@ -5,15 +5,14 @@ import { useId, useState } from "react";
 import { ZodError } from "zod";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { type MachineKey, PROVIDER_KEY_KIND, PROVIDER_KEY_NAME } from "@/lib/contracts";
 import { sealEnvelope } from "@/lib/installations/seal";
 
 import type { ProviderKeyActionResult } from "./action-results";
 import { removeProviderKey, saveSealedProviderKey } from "./actions";
 import { MachineKeyChanged, SEAL_FAILED, SealedTo, useSealTarget } from "./seal-target";
-
-const INPUT =
-  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 h-10 w-full rounded-lg border px-3 text-base transition-colors outline-none focus-visible:ring-3 sm:text-sm";
 
 /**
  * Enter or replace the model gateway's provider key (#287, ADR 16). The key is sealed here, in the
@@ -110,17 +109,14 @@ export function ProviderKeyForm({
       ) : null}
 
       <div className="max-w-md space-y-1.5">
-        <label htmlFor={`${id}-key`} className="text-sm font-medium">
-          Provider key
-        </label>
-        <input
+        <Label htmlFor={`${id}-key`}>Provider key</Label>
+        <Input
           id={`${id}-key`}
           type="password"
           value={value}
           onChange={(event) => setValue(event.target.value)}
           autoComplete="off"
           spellCheck={false}
-          className={INPUT}
         />
       </div>
       <Button disabled={busy || value === "" || !target.ready} onClick={seal}>
