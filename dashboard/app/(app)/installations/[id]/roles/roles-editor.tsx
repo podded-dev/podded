@@ -5,6 +5,8 @@ import { useId, useMemo, useState } from "react";
 
 import { RoleForm } from "@/components/settings/role-form";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import {
   type BlockedHost,
   type Hardware,
@@ -450,21 +452,18 @@ export function RolesEditor({
 
       <div className="flex flex-wrap items-end gap-2">
         <div className="space-y-1.5">
-          <label htmlFor={`${id}-preset`} className="text-sm font-medium">
-            Start from
-          </label>
-          <select
+          <Label htmlFor={`${id}-preset`}>Start from</Label>
+          <NativeSelect
             id={`${id}-preset`}
             value={preset}
             onChange={(event) => setPreset(event.target.value as RolePreset["id"])}
-            className="border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 block h-10 rounded-lg border px-3 text-base outline-none focus-visible:ring-3 sm:text-sm"
           >
             {ROLE_PRESETS.map((p) => (
-              <option key={p.id} value={p.id}>
+              <NativeSelectOption key={p.id} value={p.id}>
                 {p.label}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <Button className="h-10" onClick={() => open(null)}>
           <Plus aria-hidden="true" />

@@ -6,6 +6,9 @@ import { useId, useState } from "react";
 import { ZodError } from "zod";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   APPLICATION_SECRET_KIND,
   type ApplicationSecret,
@@ -32,8 +35,6 @@ import { removeApplicationSecret, saveSealedApplicationSecret } from "./actions"
 import { removeApplicationSecretCommand, setApplicationSecretCommand } from "./agent-commands";
 import { MachineKeyChanged, SEAL_FAILED, SealedTo, useSealTarget } from "./seal-target";
 
-const INPUT =
-  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 w-full rounded-lg border px-3 text-base transition-colors outline-none focus-visible:ring-3 sm:text-sm";
 const BLOCKED = {
   "no-machine-key": "Values are sealed to the machine key: confirm it above first.",
   "machine-key-pending":
@@ -401,10 +402,8 @@ function SecretForm({
         {replacing ? `A new value for ${replacing.name}` : "New application secret"}
       </h3>
       <div className="space-y-1.5">
-        <label htmlFor={`${id}-name`} className="text-sm font-medium">
-          Name
-        </label>
-        <input
+        <Label htmlFor={`${id}-name`}>Name</Label>
+        <Input
           id={`${id}-name`}
           value={name}
           readOnly={replacing !== null}
@@ -414,7 +413,7 @@ function SecretForm({
           }}
           autoComplete="off"
           spellCheck={false}
-          className={`${INPUT} h-10 font-mono`}
+          className="font-mono"
         />
         <p className="text-muted-foreground text-sm">
           The environment variable the code reads, for example <code>STRIPE_KEY</code>. The pods get
@@ -422,10 +421,8 @@ function SecretForm({
         </p>
       </div>
       <div className="space-y-1.5">
-        <label htmlFor={`${id}-value`} className="text-sm font-medium">
-          Value
-        </label>
-        <input
+        <Label htmlFor={`${id}-value`}>Value</Label>
+        <Input
           id={`${id}-value`}
           type="password"
           value={value}
@@ -435,14 +432,11 @@ function SecretForm({
           }}
           autoComplete="off"
           spellCheck={false}
-          className={`${INPUT} h-10`}
         />
       </div>
       <div className="space-y-1.5">
-        <label htmlFor={`${id}-hosts`} className="text-sm font-medium">
-          Bound hosts
-        </label>
-        <textarea
+        <Label htmlFor={`${id}-hosts`}>Bound hosts</Label>
+        <Textarea
           id={`${id}-hosts`}
           value={hosts}
           rows={3}
@@ -451,7 +445,7 @@ function SecretForm({
             setReviewing(false);
           }}
           spellCheck={false}
-          className={`${INPUT} py-2 font-mono`}
+          className="font-mono"
         />
         <p className="text-muted-foreground text-sm">
           The exact hosts the value may be sent to, one per line, such as{" "}

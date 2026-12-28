@@ -1,5 +1,9 @@
 import { useId } from "react";
 
+import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+
+/** One labelled text field, with its hint and its errors tied to the input for screen readers. */
 export function TextField({
   name,
   label,
@@ -24,11 +28,9 @@ export function TextField({
   const describedBy = [invalid ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ");
 
   return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
-        {label}
-      </label>
-      <input
+    <Field className="gap-1.5">
+      <FieldLabel htmlFor={id}>{label}</FieldLabel>
+      <Input
         id={id}
         name={name}
         type={type}
@@ -36,18 +38,13 @@ export function TextField({
         defaultValue={defaultValue}
         aria-invalid={invalid || undefined}
         aria-describedby={describedBy || undefined}
-        className="border-input bg-background placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 h-10 w-full rounded-lg border px-3 text-base transition-colors outline-none focus-visible:ring-3 aria-invalid:ring-3 sm:text-sm"
       />
       {hint ? (
-        <p id={hintId} className="text-muted-foreground text-xs">
+        <FieldDescription id={hintId} className="text-xs nth-last-2:mt-0">
           {hint}
-        </p>
+        </FieldDescription>
       ) : null}
-      {invalid ? (
-        <p id={errorId} role="alert" className="text-destructive text-sm">
-          {errors!.join(" ")}
-        </p>
-      ) : null}
-    </div>
+      {invalid ? <FieldError id={errorId}>{errors!.join(" ")}</FieldError> : null}
+    </Field>
   );
 }

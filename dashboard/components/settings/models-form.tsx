@@ -4,6 +4,9 @@ import { CircleCheck, CircleHelp, CircleX, TriangleAlert } from "lucide-react";
 import { useId, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { type CatalogModel, type Fit, fitFor, formatGb, USE_LABELS } from "@/lib/catalog";
 import { aliasSchema, type Hardware, ollamaNameSchema, type Settings } from "@/lib/contracts";
 
@@ -137,38 +140,33 @@ export function ModelsForm({
           <>
             <div className="flex flex-col gap-3 sm:flex-row">
               <div className="flex-1 space-y-1">
-                <label htmlFor={`${idPrefix}-search`} className="text-sm font-medium">
-                  Search models
-                </label>
-                <input
+                <Label htmlFor={`${idPrefix}-search`}>Search models</Label>
+                <Input
                   id={`${idPrefix}-search`}
                   type="search"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
                   autoComplete="off"
                   spellCheck={false}
-                  className={INPUT_CLASS}
                 />
               </div>
               <div className="space-y-1 sm:w-48">
-                <label htmlFor={`${idPrefix}-use`} className="text-sm font-medium">
-                  Use
-                </label>
-                <select
+                <Label htmlFor={`${idPrefix}-use`}>Use</Label>
+                <NativeSelect
                   id={`${idPrefix}-use`}
                   value={useFilter}
                   onChange={(event) => setUseFilter(event.target.value)}
-                  className={INPUT_CLASS}
+                  className="w-full"
                 >
-                  <option value="">All</option>
+                  <NativeSelectOption value="">All</NativeSelectOption>
                   {USE_LABELS.filter((label) => available.some((m) => m.useLabel === label)).map(
                     (label) => (
-                      <option key={label} value={label}>
+                      <NativeSelectOption key={label} value={label}>
                         {label}
-                      </option>
+                      </NativeSelectOption>
                     ),
                   )}
-                </select>
+                </NativeSelect>
               </div>
             </div>
             {shown.length === 0 ? (
@@ -296,9 +294,6 @@ function AvailableModelRow({
   );
 }
 
-const INPUT_CLASS =
-  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive h-10 w-full rounded-lg border px-3 text-base transition-colors outline-none focus-visible:ring-3 sm:text-sm";
-
 const BADGES = {
   fits: {
     label: "Fits this machine",
@@ -398,30 +393,24 @@ function CustomModel({
         </p>
         <div className="flex flex-col gap-3 sm:flex-row">
           <div className="flex-1 space-y-1">
-            <label htmlFor={`${id}-alias`} className="text-sm font-medium">
-              Alias
-            </label>
-            <input
+            <Label htmlFor={`${id}-alias`}>Alias</Label>
+            <Input
               id={`${id}-alias`}
               value={alias}
               onChange={(event) => setAlias(event.target.value)}
               autoComplete="off"
               spellCheck={false}
-              className={INPUT_CLASS}
             />
           </div>
           <div className="flex-1 space-y-1">
-            <label htmlFor={`${id}-ollama`} className="text-sm font-medium">
-              Ollama model name
-            </label>
-            <input
+            <Label htmlFor={`${id}-ollama`}>Ollama model name</Label>
+            <Input
               id={`${id}-ollama`}
               value={ollama}
               onChange={(event) => setOllama(event.target.value)}
               placeholder="qwen2.5:1.5b"
               autoComplete="off"
               spellCheck={false}
-              className={INPUT_CLASS}
             />
           </div>
         </div>

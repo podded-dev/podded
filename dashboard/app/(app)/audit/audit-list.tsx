@@ -3,6 +3,8 @@ import Link from "next/link";
 
 import { EmptyState } from "@/components/shell/empty-state";
 import { Button, buttonVariants } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import type { AuditAction } from "@/lib/server/audit";
 
 import type { AuditPage } from "./load-audit";
@@ -67,22 +69,17 @@ export function AuditList({ audit }: { audit: AuditPage }) {
     <div className="space-y-4">
       <form method="get" action="/audit" className="flex flex-wrap items-end gap-2">
         <div className="space-y-1">
-          <label htmlFor="audit-action" className="text-muted-foreground block text-xs">
+          <Label htmlFor="audit-action" className="text-muted-foreground text-xs font-normal">
             Action type
-          </label>
-          <select
-            id="audit-action"
-            name="action"
-            defaultValue={action ?? ""}
-            className="bg-background h-9 rounded-lg border px-3 text-sm"
-          >
-            <option value="">All actions</option>
+          </Label>
+          <NativeSelect id="audit-action" name="action" defaultValue={action ?? ""} size="sm">
+            <NativeSelectOption value="">All actions</NativeSelectOption>
             {Object.entries(ACTION_LABELS).map(([value, label]) => (
-              <option key={value} value={value}>
+              <NativeSelectOption key={value} value={value}>
                 {label}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <Button type="submit" variant="outline">
           Filter

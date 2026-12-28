@@ -5,7 +5,11 @@ import { useId, useState } from "react";
 
 import { ToolPicker } from "@/components/settings/tool-picker";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
 import {
   DEFAULT_MEMORY_MI,
   MAX_MEMORY_MI,
@@ -24,10 +28,6 @@ import {
   withToolSetting,
 } from "@/lib/settings/mcp-tool-rules";
 import { type CatalogTool, MCP_SERVERS, type McpServer } from "@/lib/tool-catalog";
-
-const INPUT =
-  "border-input bg-background focus-visible:border-ring focus-visible:ring-ring/50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 h-10 w-full rounded-lg border px-3 text-base transition-colors outline-none focus-visible:ring-3 aria-invalid:ring-3 sm:text-sm";
-const SELECT = `${INPUT} sm:w-44`;
 
 type Repo = Role["repos"][number];
 type Mount = Role["mounts"][number];
@@ -191,10 +191,8 @@ export function RoleForm({
       </TabsList>
       <TabsContent value="general" keepMounted className="space-y-6">
         <div className="max-w-sm space-y-1.5">
-          <label htmlFor={`${id}-alias`} className="text-sm font-medium">
-            Name
-          </label>
-          <input
+          <Label htmlFor={`${id}-alias`}>Name</Label>
+          <Input
             id={`${id}-alias`}
             value={value.alias}
             onChange={(event) => set({ alias: event.target.value })}
@@ -203,7 +201,6 @@ export function RoleForm({
             autoComplete="off"
             spellCheck={false}
             placeholder="backend"
-            className={INPUT}
           />
           <FieldErrors id={`${id}-alias-error`} texts={errorsAt("alias")} />
         </div>
@@ -215,9 +212,7 @@ export function RoleForm({
 
         <div className="max-w-sm space-y-1.5">
           <div className="flex items-baseline justify-between gap-2">
-            <label htmlFor={`${id}-memory`} className="text-sm font-medium">
-              Memory limit per pod
-            </label>
+            <Label htmlFor={`${id}-memory`}>Memory limit per pod</Label>
             <output htmlFor={`${id}-memory`} className="text-sm tabular-nums">
               {value.resources ? value.resources.memory : `${DEFAULT_MEMORY_GI}Gi (default)`}
             </output>
@@ -300,7 +295,7 @@ export function RoleForm({
               {value.repos.map((repo, index) => (
                 <li key={index} className="space-y-1">
                   <div className="flex flex-col gap-2 sm:flex-row">
-                    <input
+                    <Input
                       aria-label={`Repository ${index + 1} address`}
                       value={repo.url}
                       onChange={(event) => setRepo(index, { ...repo, url: event.target.value })}
@@ -311,19 +306,18 @@ export function RoleForm({
                       autoComplete="off"
                       spellCheck={false}
                       placeholder="https://github.com/acme/api.git"
-                      className={INPUT}
                     />
-                    <select
+                    <NativeSelect
                       aria-label={`Repository ${index + 1} access`}
                       value={repo.access}
                       onChange={(event) =>
                         setRepo(index, { ...repo, access: event.target.value as Repo["access"] })
                       }
-                      className={SELECT}
+                      className="w-full sm:w-44"
                     >
-                      <option value="read">Read</option>
-                      <option value="write">Read and write</option>
-                    </select>
+                      <NativeSelectOption value="read">Read</NativeSelectOption>
+                      <NativeSelectOption value="write">Read and write</NativeSelectOption>
+                    </NativeSelect>
                     <Button
                       type="button"
                       variant="outline"
@@ -359,7 +353,7 @@ export function RoleForm({
               {value.mounts.map((mount, index) => (
                 <li key={index} className="space-y-1">
                   <div className="flex flex-col gap-2 sm:flex-row">
-                    <input
+                    <Input
                       aria-label={`Folder ${index + 1} path`}
                       value={mount.path}
                       onChange={(event) => setMount(index, { ...mount, path: event.target.value })}
@@ -370,19 +364,18 @@ export function RoleForm({
                       autoComplete="off"
                       spellCheck={false}
                       placeholder="/data/fixtures"
-                      className={INPUT}
                     />
-                    <select
+                    <NativeSelect
                       aria-label={`Folder ${index + 1} access`}
                       value={mount.access}
                       onChange={(event) =>
                         setMount(index, { ...mount, access: event.target.value as Mount["access"] })
                       }
-                      className={SELECT}
+                      className="w-full sm:w-44"
                     >
-                      <option value="read-only">Read only</option>
-                      <option value="read-write">Read and write</option>
-                    </select>
+                      <NativeSelectOption value="read-only">Read only</NativeSelectOption>
+                      <NativeSelectOption value="read-write">Read and write</NativeSelectOption>
+                    </NativeSelect>
                     <Button
                       type="button"
                       variant="outline"
@@ -415,13 +408,11 @@ export function RoleForm({
       </TabsContent>
       <TabsContent value="network" keepMounted className="space-y-6">
         <div className="max-w-xl space-y-1.5">
-          <label htmlFor={`${id}-hosts`} className="text-sm font-medium">
-            Allowed hosts
-          </label>
+          <Label htmlFor={`${id}-hosts`}>Allowed hosts</Label>
           <p id={`${id}-hosts-hint`} className="text-muted-foreground text-xs">
             One hostname per line, such as api.anthropic.com. Pods can reach these and nothing else.
           </p>
-          <textarea
+          <Textarea
             id={`${id}-hosts`}
             value={hostsText}
             onChange={(event) => {
@@ -435,7 +426,7 @@ export function RoleForm({
             )}
             rows={6}
             spellCheck={false}
-            className={`${INPUT} h-auto py-2 font-mono`}
+            className="font-mono"
           />
           <FieldErrors id={`${id}-hosts-error`} texts={errorsAt("egressHosts")} />
         </div>
@@ -470,11 +461,9 @@ export function RoleForm({
               <FieldErrors id={`${id}-models-error`} texts={errorsAt("allowedModels")} />
             </div>
             <div className="space-y-1.5">
-              <label htmlFor={`${id}-budget`} className="text-sm font-medium">
-                Spend limit per pod, in US dollars
-              </label>
+              <Label htmlFor={`${id}-budget`}>Spend limit per pod, in US dollars</Label>
               <div className="flex flex-col gap-2 sm:flex-row">
-                <input
+                <Input
                   id={`${id}-budget`}
                   inputMode="decimal"
                   value={budgetText}
@@ -496,9 +485,8 @@ export function RoleForm({
                   )}
                   autoComplete="off"
                   placeholder="No limit"
-                  className={INPUT}
                 />
-                <select
+                <NativeSelect
                   aria-label="Spend limit period"
                   value={value.budget?.period ?? "month"}
                   disabled={!value.budget}
@@ -508,12 +496,12 @@ export function RoleForm({
                       budget: { ...value.budget, period: event.target.value as BudgetPeriod },
                     })
                   }
-                  className={SELECT}
+                  className="w-full sm:w-44"
                 >
-                  <option value="day">per day</option>
-                  <option value="week">per week</option>
-                  <option value="month">per month</option>
-                </select>
+                  <NativeSelectOption value="day">per day</NativeSelectOption>
+                  <NativeSelectOption value="week">per week</NativeSelectOption>
+                  <NativeSelectOption value="month">per month</NativeSelectOption>
+                </NativeSelect>
               </div>
               <FieldErrors id={`${id}-budget-error`} texts={errorsAt("budget")} />
               <p className="text-muted-foreground text-xs">
@@ -625,8 +613,6 @@ function McpServerPicker({
   );
 }
 
-const SETTING_SELECT = `${INPUT} h-9 sm:w-32`;
-
 function SettingSelect({
   label,
   value,
@@ -637,15 +623,16 @@ function SettingSelect({
   onChange: (setting: McpToolSetting) => void;
 }) {
   return (
-    <select
+    <NativeSelect
       aria-label={label}
       value={value}
       onChange={(event) => onChange(event.target.value as McpToolSetting)}
-      className={SETTING_SELECT}
+      size="sm"
+      className="w-full sm:w-32"
     >
-      <option value="allow">Allowed</option>
-      <option value="block">Blocked</option>
-    </select>
+      <NativeSelectOption value="allow">Allowed</NativeSelectOption>
+      <NativeSelectOption value="block">Blocked</NativeSelectOption>
+    </NativeSelect>
   );
 }
 
@@ -710,7 +697,7 @@ function McpToolRules({
         />
       </div>
       <div className="flex flex-col gap-2 sm:max-w-md sm:flex-row">
-        <input
+        <Input
           id={`${id}-tool`}
           aria-label={`A tool of ${title} to ${fallback === "allow" ? "block" : "allow"}, by name`}
           value={added}
@@ -718,7 +705,7 @@ function McpToolRules({
           autoComplete="off"
           spellCheck={false}
           placeholder="delete_issue"
-          className={`${INPUT} h-9 font-mono`}
+          className="h-9 font-mono"
         />
         <Button
           type="button"
