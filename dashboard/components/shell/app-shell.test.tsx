@@ -159,13 +159,13 @@ describe("the installation's navigation", () => {
     ]);
   });
 
-  it("treats a mode the agent has not reported as chat", () => {
+  it("offers no page of either mode for a machine that was never seen", () => {
     const quiet: NavInstallation = { ...LYON, name: "nice-03", mode: null };
     pathname = `/installations/${quiet.id}`;
     render(shell(<p>page content</p>, [quiet]));
     expect(
       links(screen.getByRole("navigation", { name: "nice-03" })).map(([label]) => label),
-    ).toEqual(["Overview", "Settings", "History"]);
+    ).toEqual(["Overview", "History"]);
   });
 
   it("keeps the organization's group below it, so both scopes are always reachable", () => {

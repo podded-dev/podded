@@ -6,6 +6,7 @@ import { storedChatAddress } from "@/lib/chat-address";
 import { installationModeSchema, statusStateSchema } from "@/lib/contracts";
 import { STORED_INSTALLATION_STATES } from "@/lib/installation-state";
 import type { InstallationDetail } from "@/lib/installations/detail";
+import { installationMode } from "@/lib/installations/mode";
 import { storedPods } from "@/lib/installations/pods";
 import { parseSelfcheck } from "@/lib/installations/summarize-selfcheck";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -98,7 +99,10 @@ export async function loadInstallationDetail(
   }));
 
   return {
-    installation: installation.data,
+    installation: {
+      ...installation.data,
+      mode: installationMode(installation.data.mode, installation.data.last_seen_at),
+    },
     desiredVersion: version?.success ? version.data.version : null,
     timeline,
     // The newest report may predate self-checks or no longer match the contract: show nothing then.

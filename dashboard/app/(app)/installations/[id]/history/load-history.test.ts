@@ -32,7 +32,10 @@ const ANA = "1c7bd3a5-4c8f-4e8d-9e3d-6b2a1f8c0d22";
 beforeEach(() => {
   getAuthorEmails.mockReset();
   getAuthorEmails.mockResolvedValue(new Map([[ANA, "ana@example.com"]]));
-  state.installation = { data: { id: INSTALLATION, name: "Server 1", org_id: ORG }, error: null };
+  state.installation = {
+    data: { id: INSTALLATION, name: "Server 1", org_id: ORG, mode: null, last_seen_at: null },
+    error: null,
+  };
   state.versions = {
     data: [
       { version: 1, settings: { a: 1 }, created_at: "2026-11-01T10:00:00+00:00", created_by: ANA },

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { NotConnectedNotice } from "@/components/installations/not-connected-notice";
 import { PageHeader } from "@/components/shell/page-header";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { parsePeriod, periodRange, summarize } from "@/lib/cost";
@@ -31,6 +32,15 @@ async function CostContent({
   const loaded = await loadInstallationSettings(id);
   if (!loaded) notFound();
   const { installation, latest } = loaded;
+
+  if (installation.mode === null) {
+    return (
+      <>
+        <PageHeader title="Cost" />
+        <NotConnectedNotice />
+      </>
+    );
+  }
 
   if (installation.mode !== "workspaces") {
     return (

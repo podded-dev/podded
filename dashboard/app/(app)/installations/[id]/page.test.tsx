@@ -1,0 +1,98 @@
+// @vitest-environment jsdom
+import { cleanup, render, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const ID = "0b6ac2f4-3b7e-4d7c-8d2c-5a1f0e7b9c11";
+
+let installation: Record<string, unknown>;
+function builder(table: string) {
+  const chain: Record<string, unknown> = {};
+  for (const method of ["select", "eq", "order", "limit"]) chain[method] = () => chain;
+  chain.maybeSingle = async () => ({
+    data: table === "installations" ? installation : null,
+    error: null,
+  });
+  chain.then = (resolve: (value: unknown) => unknown) => resolve({ data: [], error: null });
+  return chain;
+}
+vi.mock("@/lib/supabase/server", () => ({
+  createServerSupabase: async () => ({ from: (table: string) => builder(table) }),
+}));
+vi.mock("@/lib/supabase/require-user", () => ({ requireUser: async () => ({ id: "user" }) }));
+vi.mock("next/navigation", () => ({
+  notFound: () => {
+    throw new Error("not found");
+  },
+  useRouter: () => ({ push: () => {}, refresh: () => {} }),
+}));
+
+import InstallationPage from "./page";
+
+/** Renders what the page streams in: the async content inside its Suspense boundary. */
+async function renderPage() {
+  const page = InstallationPage({
+    params: Promise.resolve({ id: ID }),
+    searchParams: Promise.resolve({}),
+  }) as ReactElement<{
+    children: ReactElement<object, (props: object) => Promise<ReactElement>>;
+  }>;
+  const content = page.props.children;
+  render(await content.type(content.props));
+}
+
+const heading = (name: string) => screen.queryByRole("heading", { name });
+
+beforeEach(() => {
+  installation = {
+    id: ID,
+    name: "paris-01",
+    state: "ok",
+    applied_version: null,
+    agent_version: "0.10.0",
+    chart_version: null,
+    last_seen_at: new Date().toISOString(),
+    chat_url: null,
+    mode: null,
+    pods: null,
+    release_version: null,
+    target_release_version: null,
+    target_release_at: null,
+  };
+});
+afterEach(cleanup);
+
+describe("the installation page, by what the machine reported", () => {
+  it("shows neither chat nor pods for a machine that never connected", async () => {
+    Object.assign(installation, { state: "pending", agent_version: null, last_seen_at: null });
+    await renderPage();
+    expect(heading("Chat app")).toBeNull();
+    expect(heading("Pods")).toBeNull();
+    expect(screen.queryByText(/Sign in as/)).toBeNull();
+    expect(screen.getByText(/has not connected yet/)).toBeTruthy();
+    expect(screen.getByText("Mode not reported yet")).toBeTruthy();
+  });
+
+  it("shows the chat app for a machine that reported chat", async () => {
+    installation.mode = "chat";
+    await renderPage();
+    expect(heading("Chat app")).not.toBeNull();
+    expect(heading("Pods")).toBeNull();
+    expect(screen.getByText("Chat mode")).toBeTruthy();
+  });
+
+  it("shows the pods for a machine that reported workspaces", async () => {
+    installation.mode = "workspaces";
+    await renderPage();
+    expect(heading("Pods")).not.toBeNull();
+    expect(heading("Chat app")).toBeNull();
+    expect(screen.getByText("Workspaces mode")).toBeTruthy();
+  });
+
+  it("shows the chat app for an old agent, which reports without a mode", async () => {
+    await renderPage();
+    expect(heading("Chat app")).not.toBeNull();
+    expect(heading("Pods")).toBeNull();
+    expect(screen.getByText("Chat mode")).toBeTruthy();
+  });
+});

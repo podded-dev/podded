@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { NotConnectedNotice } from "@/components/installations/not-connected-notice";
 import { PageHeader } from "@/components/shell/page-header";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { listCatalog } from "@/lib/catalog";
@@ -23,6 +24,15 @@ async function SettingsContent({ params }: { params: Promise<{ id: string }> }) 
 
   const loaded = await loadInstallationSettings(id);
   if (!loaded) notFound();
+
+  if (loaded.installation.mode === null) {
+    return (
+      <>
+        <PageHeader title="Settings" />
+        <NotConnectedNotice />
+      </>
+    );
+  }
 
   // Models and groups are chat mode settings: an installation that runs pods has none.
   if (loaded.installation.mode === "workspaces") {

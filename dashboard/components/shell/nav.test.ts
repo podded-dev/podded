@@ -88,16 +88,20 @@ describe("installationNavItems", () => {
     ]);
   });
 
-  it.each([["chat" as const], [null]])(
-    "offers Overview, Settings and History in chat mode (%s), as for a mode not reported yet",
-    (mode) => {
-      expect(installationNavItems(ID, mode).map((item) => [item.label, item.href])).toEqual([
-        ["Overview", `/installations/${ID}`],
-        ["Settings", `/installations/${ID}/settings`],
-        ["History", `/installations/${ID}/history`],
-      ]);
-    },
-  );
+  it("offers Overview, Settings and History in chat mode", () => {
+    expect(installationNavItems(ID, "chat").map((item) => [item.label, item.href])).toEqual([
+      ["Overview", `/installations/${ID}`],
+      ["Settings", `/installations/${ID}/settings`],
+      ["History", `/installations/${ID}/history`],
+    ]);
+  });
+
+  it("offers only what both modes have for a machine that was never seen", () => {
+    expect(installationNavItems(ID, null).map((item) => item.label)).toEqual([
+      "Overview",
+      "History",
+    ]);
+  });
 
   it("builds every href inside the installation it was given", () => {
     const other = "1c7bd3a5";

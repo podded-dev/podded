@@ -40,9 +40,12 @@ async function HistoryContent({ params }: { params: Promise<{ id: string }> }) {
           title="No versions yet"
           description="Settings you save for this installation appear here."
           action={
-            <Link href={settingsHref} className={buttonVariants()}>
-              Create the first version
-            </Link>
+            // A machine never seen has no settings page to send anyone to yet.
+            history.installation.mode === null ? undefined : (
+              <Link href={settingsHref} className={buttonVariants()}>
+                Create the first version
+              </Link>
+            )
           }
         />
       ) : (

@@ -3,6 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { ChatAppBlock } from "@/components/installations/chat-app-block";
+import { NotConnectedNotice } from "@/components/installations/not-connected-notice";
 import { PodsBlock } from "@/components/installations/pods-block";
 import { ReleaseBlock } from "@/components/installations/release-block";
 import { SelfcheckTable } from "@/components/installations/selfcheck-table";
@@ -71,12 +72,10 @@ async function DetailContent({ params }: { params: Promise<{ id: string }> }) {
           chartVersion={installation.chart_version}
           selfcheck={detail.selfcheck}
         />
-        {/* Workspace mode has pods instead of the chat app. */}
-        {installation.mode === "workspaces" ? (
-          <PodsBlock pods={installation.pods} />
-        ) : (
-          <ChatAppBlock chatUrl={installation.chat_url} />
-        )}
+        {/* Workspace mode has pods instead of the chat app; a machine never seen has neither yet. */}
+        {installation.mode === null ? <NotConnectedNotice /> : null}
+        {installation.mode === "workspaces" ? <PodsBlock pods={installation.pods} /> : null}
+        {installation.mode === "chat" ? <ChatAppBlock chatUrl={installation.chat_url} /> : null}
         <ReleaseBlock
           installationId={installation.id}
           name={installation.name}
