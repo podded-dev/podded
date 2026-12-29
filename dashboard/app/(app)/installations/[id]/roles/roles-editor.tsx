@@ -410,7 +410,7 @@ export function RolesEditor({
               {current.roles.map((role, index) => {
                 const pods = current.pods.filter((pod) => pod.role === role.alias).length;
                 return (
-                  <tr key={role.alias}>
+                  <tr key={role.alias} id={`role-${role.alias}`}>
                     <th scope="row" className="px-4 py-3 font-medium whitespace-nowrap">
                       {role.alias}
                     </th>

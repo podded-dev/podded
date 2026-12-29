@@ -119,7 +119,7 @@ export function HistoryList({
           within a minute.
         </p>
       ) : null}
-      <div className="overflow-x-auto rounded-xl border">
+      <div id="versions" className="overflow-x-auto rounded-xl border">
         <table className="w-full text-left text-sm">
           <thead className="text-muted-foreground border-b text-xs">
             <tr>

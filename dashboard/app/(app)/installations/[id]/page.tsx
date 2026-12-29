@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { AttentionList } from "@/components/installations/attention-list";
 import { ChatAppBlock } from "@/components/installations/chat-app-block";
 import { NotReportedNotice } from "@/components/installations/not-reported";
 import { PodsBlock } from "@/components/installations/pods-block";
@@ -9,10 +10,13 @@ import { ReleaseBlock } from "@/components/installations/release-block";
 import { SelfcheckTable } from "@/components/installations/selfcheck-table";
 import { StatusTiles } from "@/components/installations/status-tiles";
 import { StatusTimeline } from "@/components/installations/status-timeline";
+import { MenuInStep } from "@/components/shell/menu-in-step";
 import { PageHeader } from "@/components/shell/page-header";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { getDisplayState } from "@/lib/installation-state";
+import { attentionCounts } from "@/lib/installations/attention";
 import { formatLastSeen, formatMode, formatUtcDateTime } from "@/lib/installations/format";
+import { loadAttention } from "@/lib/installations/load-attention";
 import { loadInstallationDetail } from "@/lib/installations/load-detail";
 import { installationRelease } from "@/lib/installations/release";
 import { readInstallScriptConfig } from "@/lib/install-script/build";
@@ -29,7 +33,7 @@ async function DetailContent({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   await requireUser();
 
-  const detail = await loadInstallationDetail(id);
+  const [detail, attention] = await Promise.all([loadInstallationDetail(id), loadAttention()]);
   if (!detail) notFound();
   // After the data: reading the clock earlier would make the page time-dependent while prerendering.
   const now = new Date();
@@ -37,6 +41,7 @@ async function DetailContent({ params }: { params: Promise<{ id: string }> }) {
   const { installation, timeline } = detail;
   const display = getDisplayState(installation, now);
   const newest = timeline[0];
+  const needed = attention.get(installation.id) ?? [];
   // The release this dashboard offers is the same one /install.sh serves, read at request time.
   const release = installationRelease({
     running: installation.release_version,
@@ -63,6 +68,8 @@ async function DetailContent({ params }: { params: Promise<{ id: string }> }) {
           )
         }
       />
+      <MenuInStep attention={{ [installation.id]: attentionCounts(needed) }} />
+      <AttentionList items={needed} />
       <div className="space-y-8">
         <StatusTiles
           state={display}

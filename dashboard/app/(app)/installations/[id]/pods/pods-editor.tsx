@@ -298,7 +298,7 @@ export function PodsEditor({
             <tbody className="divide-y">
               {rows.map((row) => {
                 return (
-                  <tr key={row.id}>
+                  <tr key={row.id} id={`pod-${row.id}`}>
                     <th scope="row" className="px-4 py-3 font-medium whitespace-nowrap">
                       {row.id}
                     </th>

@@ -50,7 +50,8 @@ export async function recordAgentStatus(
     p_release_version: report.release_version ?? null,
     // The latest pods, replacing the stored ones; null leaves them as they are. The reason is a fixed
     // sentence from the agent, redacted like any free text. How to reach a pod is kept only for a
-    // host of a local network, as for the chat address. Its agent actions (#316) are a count, a time
+    // host of a local network, as for the chat address. That it reached its spend limit (#189) is a
+    // yes. Its agent actions (#316) are a count, a time
     // and a tool's name, its MCP calls (#349) counts, a time and a server's and a tool's name (the
     // contract allows nothing else): nothing to redact.
     p_pods:
@@ -59,6 +60,7 @@ export async function recordAgentStatus(
         state: pod.state,
         reason: pod.reason === null ? null : redact(pod.reason),
         ssh: pod.ssh && isLocalHost(pod.ssh.host) ? pod.ssh : null,
+        ...(pod.budget_reached ? { budget_reached: true } : {}),
         ...(pod.actions ? { actions: pod.actions } : {}),
         ...(pod.mcp ? { mcp: pod.mcp } : {}),
       })) ?? null,

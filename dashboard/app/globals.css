@@ -143,6 +143,8 @@
   }
   html {
     @apply font-sans;
+    /* A link to a section stops below the header (h-14), which stays on screen. */
+    scroll-padding-top: 4.5rem;
   }
 }
 

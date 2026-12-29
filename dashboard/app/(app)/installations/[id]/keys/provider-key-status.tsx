@@ -1,7 +1,11 @@
 import Link from "next/link";
 
 import type { SecretTest } from "@/lib/contracts";
-import type { EnterAgainReason, ProviderKeyStatus } from "@/lib/installations/provider-key";
+import {
+  type EnterAgainReason,
+  providerKeyProblem,
+  type ProviderKeyStatus,
+} from "@/lib/installations/provider-key";
 
 const ENTER_AGAIN: Record<EnterAgainReason, string> = {
   "not-sealed":
@@ -113,7 +117,9 @@ export function ProviderKeyStatusText({
       ) : (
         <>
           {label("Set on the machine.")} The gateway sends it to <code>{status.gatewayHost}</code>.
-          It never passed through Podded, which can neither read nor replace it.{ignored}
+          It never passed through Podded, which can neither read nor replace it.
+          <MachineKeyTested status={status} />
+          {ignored}
         </>
       );
     }
@@ -124,6 +130,22 @@ export function ProviderKeyStatusText({
         <>{label("Removed.")} The machine takes it off the gateway at its next poll.</>
       );
   }
+}
+
+/** What is wrong with a key set on the machine, once the machine tried it. Nothing when it works. */
+function MachineKeyTested({ status }: { status: ProviderKeyStatus }) {
+  const found = providerKeyProblem(status);
+  if (!found) return null;
+  const host = <code>{found.host}</code>;
+  return found.problem === "refused" ? (
+    <>
+      {" "}
+      The machine tried it, and {host} answered HTTP {found.httpStatus}: check it, and set it again
+      there.
+    </>
+  ) : (
+    <> The machine cannot reach {host}: check that it can reach the internet.</>
+  );
 }
 
 function UpdateTheMachine({ installationId }: { installationId: string }) {

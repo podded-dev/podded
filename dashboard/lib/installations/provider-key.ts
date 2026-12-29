@@ -37,6 +37,9 @@ export type StoredProviderKey = {
   removedAt: string | null;
 };
 
+/** The columns of sealed_secrets that storedProviderKey reads. */
+export const PROVIDER_KEY_COLUMNS = "version, fingerprint, destination, saved_at, removed_at";
+
 const storedRow = z.object({
   version: z.number().int().min(1),
   fingerprint: z.string(),
@@ -125,7 +128,28 @@ export type ProviderKeyStatus =
       gatewayHost: string;
       /** The version of a key saved here, which the machine ignores until its own is removed. */
       ignoredVersion: number | null;
+      /** What the provider answered the machine that tested it, when it reported that. */
+      test?: SecretTest;
     };
+
+/** What is wrong with the key in use, as the provider answered the machine that tested it. */
+export type ProviderKeyProblem =
+  | { problem: "refused"; host: string; httpStatus: number }
+  | { problem: "unreachable"; host: string };
+
+/**
+ * Whether the provider refused the key in use, or could not be reached. A busy (429) or failing (5xx)
+ * provider says nothing of the key (#288), so that is no problem of its.
+ */
+export function providerKeyProblem(status: ProviderKeyStatus): ProviderKeyProblem | null {
+  if (status.status !== "saved" && status.status !== "set-on-machine") return null;
+  const host = status.status === "saved" ? status.destination : status.gatewayHost;
+  const { test } = status;
+  if (test?.result === "unreachable") return { problem: "unreachable", host };
+  if (test?.result !== "refused" || test.http_status === 429 || test.http_status >= 500)
+    return null;
+  return { problem: "refused", host, httpStatus: test.http_status };
+}
 
 /** What a new key is sealed to, for where, at which version; or why none can be sealed now. */
 export type ProviderKeySealing =
@@ -184,6 +208,7 @@ export function providerKeyView(facts: {
         destinationChanged: entry.state === "destination_changed",
         gatewayHost,
         ignoredVersion: stored && !stored.removedAt ? stored.version : null,
+        test: entry.test,
       };
     }
     if (stored?.removedAt) {

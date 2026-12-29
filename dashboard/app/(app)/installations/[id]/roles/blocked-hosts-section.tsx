@@ -46,7 +46,7 @@ export function BlockedHostsSection({
         </p>
       ) : (
         shown.map((role) => (
-          <div key={role} className="overflow-x-auto rounded-xl border">
+          <div key={role} id={`blocked-${role}`} className="overflow-x-auto rounded-xl border">
             <table aria-label={`Blocked for ${role}`} className="w-full text-left text-sm">
               <caption className="px-4 pt-3 text-left font-medium">{role}</caption>
               <thead className="text-muted-foreground border-b text-xs">
