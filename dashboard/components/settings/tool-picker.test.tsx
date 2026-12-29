@@ -15,6 +15,7 @@ const previousCodex: CatalogTool = {
   alias: "codex-previous",
   previousOf: "codex",
   version: "0.1.0",
+  sizeMb: 123,
 };
 
 function Harness({ initial, onTools }: { initial: string[]; onTools: (tools: string[]) => void }) {
@@ -31,21 +32,69 @@ function Harness({ initial, onTools }: { initial: string[]; onTools: (tools: str
   );
 }
 
+const card = (name: RegExp) => screen.getByRole("checkbox", { name }).closest("li")!;
+
 describe("ToolPicker", () => {
-  it("offers a tool's previous version, said to be one, with its own version", () => {
-    render(<Harness initial={[]} onTools={() => {}} />);
-    const label = screen.getByRole("checkbox", { name: /previous version/ }).closest("label")!;
-    expect(label.textContent).toContain("Codex (previous version) 0.1.0");
+  it("shows one card per tool of the catalog, not one per version", () => {
+    render(<ToolPicker tools={TOOL_CATALOG} value={[]} onChange={() => {}} />);
+    const names = new Set(TOOL_CATALOG.map((t) => t.name));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(names.size);
+    expect(screen.getAllByRole("checkbox", { name: /^Claude Code / })).toHaveLength(1);
   });
 
-  it("has one version of a tool at a time: ticking one unticks the other", () => {
+  it("opens a role on a previous version with the tool ticked, and that version's number and size", () => {
+    render(<Harness initial={["codex-previous"]} onTools={() => {}} />);
+    expect(screen.getByRole("checkbox", { name: /^Codex 0\.1\.0/ })).toHaveProperty(
+      "checked",
+      true,
+    );
+    expect(card(/^Codex /).textContent).toContain("123 MB");
+    expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true");
+    expect(screen.getByText("1 selected, 123 MB in each pod.")).toBeTruthy();
+  });
+
+  it("switches a ticked tool to its previous version and back, and unticks whichever is in use", () => {
     let latest: string[] = [];
     render(<Harness initial={["codex", "node"]} onTools={(tools) => (latest = tools)} />);
-    fireEvent.click(screen.getByRole("checkbox", { name: /previous version/ }));
+    const previous = () =>
+      screen.getByRole("switch", { name: "Use the previous version of Codex (0.1.0)" });
+
+    expect(previous().getAttribute("aria-checked")).toBe("false");
+    fireEvent.click(previous());
     expect(latest).toEqual(["node", "codex-previous"]);
-    fireEvent.click(screen.getByRole("checkbox", { name: /^Codex \d/ }));
+    expect(previous().getAttribute("aria-checked")).toBe("true");
+    fireEvent.click(previous());
     expect(latest).toEqual(["node", "codex"]);
-    fireEvent.click(screen.getByRole("checkbox", { name: /^Codex \d/ }));
+
+    fireEvent.click(previous());
+    fireEvent.click(screen.getByRole("checkbox", { name: /^Codex / }));
     expect(latest).toEqual(["node"]);
+  });
+
+  it("explains the switch, and puts it right after its tool's checkbox", () => {
+    render(<Harness initial={["codex", "node"]} onTools={() => {}} />);
+    const previous = screen.getByRole("switch");
+    const described = document.getElementById(previous.getAttribute("aria-describedby")!)!;
+    expect(described.textContent).toMatch(/step back .* update breaks something/);
+    expect(previous.tabIndex).toBe(0);
+    const order = [...screen.getAllByRole("checkbox"), previous].sort((a, b) =>
+      a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+    );
+    expect(order.indexOf(previous)).toBe(1);
+  });
+
+  it("shows no switch for a tool without a previous version, nor for one that is not ticked", () => {
+    render(<Harness initial={["node"]} onTools={() => {}} />);
+    expect(screen.queryByRole("switch")).toBeNull();
+    fireEvent.click(screen.getByRole("checkbox", { name: /^Codex / }));
+    expect(screen.getAllByRole("switch")).toHaveLength(1);
+  });
+
+  it("keeps a tool the catalog no longer has listed until it is unticked", () => {
+    let latest: string[] | undefined;
+    render(<Harness initial={["gone", "node"]} onTools={(tools) => (latest = tools)} />);
+    fireEvent.click(screen.getByRole("checkbox", { name: /^gone ?Not in the tool catalog/ }));
+    expect(latest).toEqual(["node"]);
+    expect(screen.queryByText("gone")).toBeNull();
   });
 });
