@@ -45,6 +45,12 @@ export function parseStoredSettings(value: unknown): StoredSettings | null {
   return workspace.success ? workspace.data : null;
 }
 
+/** The same, or null for settings that are not workspace mode's. */
+export function parseWorkspaceSettings(value: unknown): WorkspaceSettings | null {
+  const settings = parseStoredSettings(value);
+  return settings && isWorkspaceSettings(settings) ? settings : null;
+}
+
 /**
  * What saving `next` over `previous` changes, whichever the mode. A `previous` of the other mode
  * counts as none: everything in `next` is then listed as added.

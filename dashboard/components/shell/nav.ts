@@ -74,7 +74,7 @@ export function installationNavItems(
   };
   const history: NavItem = { label: "History", href: at("/history"), icon: History };
 
-  const hosts = attention?.refusedHosts ?? 0;
+  const hosts = attention?.blockedHosts ?? 0;
   const keys = attention?.keys ?? 0;
 
   if (mode === "workspaces")
@@ -84,7 +84,7 @@ export function installationNavItems(
         label: "Roles",
         href: at("/roles"),
         icon: Shield,
-        ...waiting(hosts, hosts === 1 ? "refused host" : "refused hosts"),
+        ...waiting(hosts, hosts === 1 ? "blocked host" : "blocked hosts"),
       },
       { label: "Pods", href: at("/pods"), icon: Boxes },
       { label: "Previews", href: at("/previews"), icon: Eye },

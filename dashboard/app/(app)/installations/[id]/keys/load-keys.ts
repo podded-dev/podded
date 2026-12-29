@@ -15,6 +15,8 @@ import {
   storedSecretUses,
 } from "@/lib/installations/application-secrets";
 import {
+  MACHINE_KEY_COLUMNS,
+  MACHINE_KEYS_READ,
   type MachineKeyState,
   machineKeyState,
   type StoredMachineKey,
@@ -22,6 +24,7 @@ import {
 } from "@/lib/installations/machine-key";
 import {
   destinationOf,
+  PROVIDER_KEY_COLUMNS,
   providerKeyView,
   type ProviderKeyView,
   type ReportedSecrets,
@@ -43,9 +46,6 @@ import { createServerSupabase } from "@/lib/supabase/server";
 // (getAuthorEmails). A failed query throws.
 
 const LOAD_ERROR = "Could not load the keys.";
-
-/** Far more keys than one machine reports (the database keeps at most 20 waiting at once). */
-const MACHINE_KEYS_READ = 100;
 
 export type KeysPageData = {
   /** The repositories the machine reported, or null when not reported yet (or unreadable). */
@@ -77,15 +77,13 @@ export async function loadKeysPage(installationId: string): Promise<KeysPageData
         .maybeSingle(),
       supabase
         .from("machine_keys")
-        .select(
-          "recipient, fingerprint, reported_at, last_reported_at, confirmed_at, confirmed_by, superseded_at, dismissed_at",
-        )
+        .select(MACHINE_KEY_COLUMNS)
         .eq("installation_id", installationId)
         .order("reported_at", { ascending: false })
         .limit(MACHINE_KEYS_READ),
       supabase
         .from("sealed_secrets")
-        .select("version, fingerprint, destination, saved_at, removed_at")
+        .select(PROVIDER_KEY_COLUMNS)
         .eq("installation_id", installationId)
         .eq("kind", PROVIDER_KEY_KIND)
         .eq("name", PROVIDER_KEY_NAME)

@@ -5,6 +5,12 @@ import { type MachineKey, machineKeySchema } from "@/lib/contracts";
 // The machine keys of a workspace installation (#286, ADR 16) as the Keys & access page shows them:
 // every key the machine reported, what an owner or admin decided about each, and how they stand.
 
+/** The columns of machine_keys that storedMachineKeys reads. */
+export const MACHINE_KEY_COLUMNS =
+  "recipient, fingerprint, reported_at, last_reported_at, confirmed_at, confirmed_by, superseded_at, dismissed_at";
+/** Far more keys than one machine reports (the database keeps at most 20 waiting at once). */
+export const MACHINE_KEYS_READ = 100;
+
 const rowSchema = z.object({
   ...machineKeySchema.shape,
   reported_at: z.string(),

@@ -94,6 +94,17 @@ describe("attentionItems", () => {
       ]);
     });
 
+    it("says an update failed, not the settings, linking to the release", () => {
+      const message = "Installing release 1.5.0 failed (install.sh status 1).";
+      const report = { ...healthy.report!, error: { code: "update_install_failed", message } };
+      expect(lines({ state: "error", report })).toEqual([
+        [
+          "The machine reported that its update failed: Installing release 1.5.0 failed (install.sh status 1).",
+          "#release-heading",
+        ],
+      ]);
+    });
+
     it("says only that it is offline when it also failed before: that is old news", () => {
       const report = { ...healthy.report!, error: { code: "helm_failed" } };
       expect(
@@ -148,8 +159,14 @@ describe("attentionItems", () => {
       expect(lines({ pods, settings, applied: settings })).toEqual([
         ["The pod alice-api reached its spend limit on the model gateway.", "/roles#role-backend"],
       ]);
-      // A pod the settings no longer have has no role to point to.
-      expect(lines({ pods })[0][1]).toBe("/roles");
+    });
+
+    it("says nothing of a pod the settings no longer have: the machine is deleting it", () => {
+      const pods = [
+        { id: "gone", state: "failed" as const, reason: "An image could not be pulled." },
+        { id: "gone-too", state: "ready" as const, reason: null, budget_reached: true },
+      ];
+      expect(items({ pods, settings, applied: settings })).toEqual([]);
     });
   });
 
@@ -272,7 +289,7 @@ describe("attentionItems", () => {
     });
   });
 
-  describe("refused hosts", () => {
+  describe("blocked hosts", () => {
     const refused = (pod: string, host: string, last = "2026-12-29T09:00:00Z") => ({
       pod,
       host,
@@ -290,14 +307,8 @@ describe("attentionItems", () => {
 
     it("counts them per role, a host once however many pods asked for it", () => {
       expect(lines(facts)).toEqual([
-        [
-          "2 hosts were refused to the pods of the role backend: allow or dismiss them.",
-          "/roles#blocked-backend",
-        ],
-        [
-          "1 host was refused to the pods of the role data: allow or dismiss it.",
-          "/roles#blocked-data",
-        ],
+        ["2 blocked hosts for the role backend: allow or dismiss them.", "/roles#blocked-backend"],
+        ["1 blocked host for the role data: allow or dismiss it.", "/roles#blocked-data"],
       ]);
     });
 
@@ -333,6 +344,11 @@ describe("attentionItems", () => {
         items({ release: { ...release, target: "1.5.0", targetAt: "2026-12-29T11:00:00Z" } }),
       ).toEqual([]);
     });
+
+    it("is listed when an older release was asked for and the machine still does not run it", () => {
+      const older = { ...release, target: "1.4.1", targetAt: "2026-12-20T11:00:00Z" };
+      expect(items({ release: older }).map((item) => item.kind)).toEqual(["update"]);
+    });
   });
 
   describe("an installation with nothing to act on", () => {
@@ -360,7 +376,7 @@ describe("attentionItems", () => {
 
 describe("attentionCounts", () => {
   it("is all zero when the list is empty", () => {
-    expect(attentionCounts([])).toEqual({ problems: 0, refusedHosts: 0, keys: 0 });
+    expect(attentionCounts([])).toEqual({ problems: 0, blockedHosts: 0, keys: 0 });
   });
 
   it("counts the hosts for Roles, the keys for Keys & access, and the problems of the list", () => {
@@ -393,9 +409,9 @@ describe("attentionCounts", () => {
       release: { running: "1.4.0", offered: "1.5.0", target: null, targetAt: null },
     });
 
-    // A failed pod, two repositories, two roles with refused hosts and a spend limit. The spend limit
-    // is fixed on the Roles page but is no refused host, and the update is no problem.
+    // A failed pod, two repositories, two roles with blocked hosts and a spend limit. The spend limit
+    // is fixed on the Roles page but is no blocked host, and the update is no problem.
     expect(list).toHaveLength(7);
-    expect(attentionCounts(list)).toEqual({ problems: 6, refusedHosts: 3, keys: 2 });
+    expect(attentionCounts(list)).toEqual({ problems: 6, blockedHosts: 3, keys: 2 });
   });
 });

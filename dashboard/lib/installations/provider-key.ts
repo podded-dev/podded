@@ -37,6 +37,9 @@ export type StoredProviderKey = {
   removedAt: string | null;
 };
 
+/** The columns of sealed_secrets that storedProviderKey reads. */
+export const PROVIDER_KEY_COLUMNS = "version, fingerprint, destination, saved_at, removed_at";
+
 const storedRow = z.object({
   version: z.number().int().min(1),
   fingerprint: z.string(),

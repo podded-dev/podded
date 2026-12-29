@@ -33,5 +33,5 @@ export function MenuInStep({
 }
 
 function sameCounts(a: AttentionCounts | undefined, b: AttentionCounts): boolean {
-  return a?.problems === b.problems && a.refusedHosts === b.refusedHosts && a.keys === b.keys;
+  return a?.problems === b.problems && a.blockedHosts === b.blockedHosts && a.keys === b.keys;
 }

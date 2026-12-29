@@ -52,13 +52,14 @@ export type AttentionFacts = {
 export type AttentionKind =
   | "offline"
   | "settings-failed"
+  | "update-failed"
   | "lockdown-off"
   | "selfcheck-failed"
   | "pod-failed"
   | "machine-key"
   | "provider-key"
   | "repository"
-  | "refused-hosts"
+  | "blocked-hosts"
   | "spend-limit"
   | "update";
 
@@ -74,7 +75,7 @@ export type AttentionItem = {
 };
 
 /** The numbers shown away from the list: on the installation, on Roles and on Keys & access. */
-export type AttentionCounts = { problems: number; refusedHosts: number; keys: number };
+export type AttentionCounts = { problems: number; blockedHosts: number; keys: number };
 
 const KEY_KINDS: readonly AttentionKind[] = ["machine-key", "provider-key", "repository"];
 
@@ -86,7 +87,7 @@ export function attentionCounts(items: readonly AttentionItem[]): AttentionCount
       .reduce((sum, item) => sum + (item.things ?? 1), 0);
   return {
     problems: items.filter((item) => item.kind !== "update").length,
-    refusedHosts: things(["refused-hosts"]),
+    blockedHosts: things(["blocked-hosts"]),
     keys: things(KEY_KINDS),
   };
 }
@@ -103,7 +104,7 @@ export function attentionItems(facts: AttentionFacts, now: Date): AttentionItem[
     ...machineKeyItems(facts, at),
     ...providerKeyItems(facts, at),
     ...repositoryItems(facts, at),
-    ...refusedHostItems(facts, at),
+    ...blockedHostItems(facts, at),
     ...spendLimitItems(facts, at),
     ...updateItems(facts, at),
   ];
@@ -126,12 +127,22 @@ function machineItems({ state, lastSeenAt, report }: AttentionFacts, at: At, now
     });
   }
   if (display === "error") {
-    const reason = report?.error?.message ?? report?.error?.code;
-    items.push({
-      kind: "settings-failed",
-      text: sentence("The machine reported that its last settings failed to apply", reason),
-      href: at("/history#versions"),
-    });
+    const { code, message } = report?.error ?? {};
+    const reason = message ?? code;
+    // The agent reports a release it could not install the same way, under codes of its own (ADR 9).
+    items.push(
+      code?.startsWith("update_")
+        ? {
+            kind: "update-failed",
+            text: sentence("The machine reported that its update failed", reason),
+            href: at("#release-heading"),
+          }
+        : {
+            kind: "settings-failed",
+            text: sentence("The machine reported that its last settings failed to apply", reason),
+            href: at("/history#versions"),
+          },
+    );
   }
   return items;
 }
@@ -157,8 +168,15 @@ function selfcheckItems({ report }: AttentionFacts, at: At) {
   return items;
 }
 
-function failedPodItems({ pods }: AttentionFacts, at: At): AttentionItem[] {
-  return (pods ?? [])
+/** The pods to say something of: one the settings no longer have is being deleted by the machine. */
+function keptPods({ pods, settings }: AttentionFacts) {
+  return (pods ?? []).filter(
+    (reported) => !settings || settings.pods.some((pod) => pod.id === reported.id),
+  );
+}
+
+function failedPodItems(facts: AttentionFacts, at: At): AttentionItem[] {
+  return keptPods(facts)
     .filter((pod) => pod.state === "failed")
     .map((pod) => ({
       kind: "pod-failed",
@@ -212,7 +230,7 @@ function repositoryItems({ settings, repos }: AttentionFacts, at: At): Attention
   });
 }
 
-function refusedHostItems(facts: AttentionFacts, at: At): AttentionItem[] {
+function blockedHostItems(facts: AttentionFacts, at: At): AttentionItem[] {
   const { settings, blockedHosts, dismissals, applied } = facts;
   if (!settings) return [];
   const byRole = blockedHostsByRole(settings, blockedHosts, dismissals, applied);
@@ -220,12 +238,11 @@ function refusedHostItems(facts: AttentionFacts, at: At): AttentionItem[] {
     // One the latest settings allow waits for the machine, not for someone.
     const waiting = (byRole[alias] ?? []).filter((request) => !request.allowedNotApplied).length;
     if (waiting === 0) return [];
-    const were = waiting === 1 ? "was" : "were";
     const them = waiting === 1 ? "it" : "them";
     return [
       {
-        kind: "refused-hosts",
-        text: `${plural(waiting, "host")} ${were} refused to the pods of the role ${alias}: allow or dismiss ${them}.`,
+        kind: "blocked-hosts",
+        text: `${plural(waiting, "blocked host")} for the role ${alias}: allow or dismiss ${them}.`,
         href: at(`/roles#blocked-${alias}`),
         things: waiting,
       },
@@ -237,11 +254,11 @@ function refusedHostItems(facts: AttentionFacts, at: At): AttentionItem[] {
 const keysState = ({ machineKeys, lastSeenAt }: AttentionFacts) =>
   machineKeyState(machineKeys, lastSeenAt, null);
 
-function spendLimitItems({ pods, settings }: AttentionFacts, at: At): AttentionItem[] {
-  return (pods ?? [])
+function spendLimitItems(facts: AttentionFacts, at: At): AttentionItem[] {
+  return keptPods(facts)
     .filter((pod) => pod.budget_reached)
     .map((pod) => {
-      const role = settings?.pods.find((candidate) => candidate.id === pod.id)?.role;
+      const role = facts.settings?.pods.find((candidate) => candidate.id === pod.id)?.role;
       return {
         kind: "spend-limit",
         text: `The pod ${pod.id} reached its spend limit on the model gateway.`,
@@ -250,10 +267,10 @@ function spendLimitItems({ pods, settings }: AttentionFacts, at: At): AttentionI
     });
 }
 
-/** Not a problem, so last. One already asked for waits for the machine, not for someone. */
+/** Not a problem, so last. Once this very release was asked for, it waits for the machine. */
 function updateItems({ release }: AttentionFacts, at: At): AttentionItem[] {
   const { behind, offered, pending } = installationRelease(release);
-  if (!behind || pending) return [];
+  if (!behind || pending?.version === offered) return [];
   return [
     {
       kind: "update",

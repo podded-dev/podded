@@ -114,7 +114,7 @@ describe("InstallationsContent", () => {
     ]);
     const items: AttentionItem[] = [
       { kind: "lockdown-off", text: "The lockdown is off.", href: "/a" },
-      { kind: "refused-hosts", text: "3 hosts were refused.", href: "/b", things: 3 },
+      { kind: "blocked-hosts", text: "3 blocked hosts.", href: "/b", things: 3 },
       { kind: "update", text: "An update is available.", href: "/c" },
     ];
     loadAttention.mockResolvedValue(new Map([["i-1", items]]));

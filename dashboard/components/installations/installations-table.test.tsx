@@ -43,7 +43,7 @@ describe("InstallationsTable", () => {
   });
 
   it("says how many problems an installation's Overview lists, and nothing when none", () => {
-    const counts = (problems: number) => ({ problems, refusedHosts: 0, keys: 0 });
+    const counts = (problems: number) => ({ problems, blockedHosts: 0, keys: 0 });
     render(
       <InstallationsTable
         rows={[row({}), row({ id: "i-2", name: "Server 2" }), row({ id: "i-3", name: "Server 3" })]}

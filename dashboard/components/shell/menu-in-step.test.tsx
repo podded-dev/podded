@@ -10,7 +10,7 @@ import type { NavInstallation } from "@/lib/installations/nav-installation";
 
 import { MenuInStep, MenuInstallations } from "./menu-in-step";
 
-const counts = (problems: number) => ({ problems, refusedHosts: 0, keys: 0 });
+const counts = (problems: number) => ({ problems, blockedHosts: 0, keys: 0 });
 const paris = (problems: number): NavInstallation => ({
   id: "0b6ac2f4",
   name: "paris-01",

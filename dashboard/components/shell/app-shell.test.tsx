@@ -232,23 +232,23 @@ describe("the installation's navigation", () => {
 });
 
 describe("the numbers in the menu", () => {
-  const withCounts = (refusedHosts: number, keys: number): NavInstallation => ({
+  const withCounts = (blockedHosts: number, keys: number): NavInstallation => ({
     ...PARIS,
-    attention: { problems: 9, refusedHosts, keys },
+    attention: { problems: 9, blockedHosts, keys },
   });
   const link = (name: string) =>
     within(screen.getByRole("navigation", { name: "paris-01" })).getByRole("link", { name });
 
-  it("shows how many refused hosts and keys wait, in words for screen readers", () => {
+  it("shows how many blocked hosts and keys wait, in words for screen readers", () => {
     pathname = `/installations/${PARIS.id}`;
     render(shell(<p>page content</p>, [withCounts(2, 1)]));
-    expect(link("Roles 2 refused hosts").getAttribute("href")).toBe(
+    expect(link("Roles 2 blocked hosts").getAttribute("href")).toBe(
       `/installations/${PARIS.id}/roles`,
     );
     expect(link("Keys & access 1 key needs attention").getAttribute("href")).toBe(
       `/installations/${PARIS.id}/keys`,
     );
-    expect(within(link("Roles 2 refused hosts")).getByText("2")).toBeTruthy();
+    expect(within(link("Roles 2 blocked hosts")).getByText("2")).toBeTruthy();
   });
 
   it("shows no number when nothing waits", () => {

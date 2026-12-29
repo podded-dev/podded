@@ -3,10 +3,12 @@ import "server-only";
 import type { BlockedHost, WorkspaceSettings } from "@/lib/contracts";
 import {
   type BlockedHostDismissal,
+  DISMISSAL_COLUMNS,
+  DISMISSALS_READ,
   storedBlockedHosts,
   storedDismissals,
 } from "@/lib/installations/blocked-hosts";
-import { isWorkspaceSettings, parseStoredSettings } from "@/lib/settings/stored";
+import { parseWorkspaceSettings } from "@/lib/settings/stored";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 // What the Roles page reads besides the settings (#315): the hosts the egress proxy refused each pod, as
@@ -15,9 +17,6 @@ import { createServerSupabase } from "@/lib/supabase/server";
 // logged-in user, so row level security decides what is visible. A failed query throws.
 
 const LOAD_ERROR = "Could not load the blocked hosts.";
-
-/** Far more than one installation's roles and hosts: the agent reports at most 300 hosts. */
-const DISMISSALS_READ = 2000;
 
 export async function loadBlockedHosts(installationId: string): Promise<{
   blockedHosts: BlockedHost[] | null;
@@ -33,7 +32,7 @@ export async function loadBlockedHosts(installationId: string): Promise<{
       .maybeSingle(),
     supabase
       .from("blocked_host_dismissals")
-      .select("role, host, dismissed_through")
+      .select(DISMISSAL_COLUMNS)
       .eq("installation_id", installationId)
       .limit(DISMISSALS_READ),
   ]);
@@ -60,6 +59,5 @@ async function appliedSettings(
     .eq("version", version)
     .maybeSingle();
   if (error) throw new Error(LOAD_ERROR);
-  const settings = parseStoredSettings(data?.settings);
-  return settings && isWorkspaceSettings(settings) ? settings : null;
+  return parseWorkspaceSettings(data?.settings);
 }

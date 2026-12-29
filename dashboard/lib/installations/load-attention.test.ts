@@ -128,7 +128,7 @@ describe("loadAttention", () => {
       "selfcheck-failed",
       "machine-key",
       "repository",
-      "refused-hosts",
+      "blocked-hosts",
       "update",
     ]);
   });
@@ -142,7 +142,7 @@ describe("loadAttention", () => {
     expect(await kinds(A)).toEqual([]);
   });
 
-  it("reads the settings the machine applied when they are not the newest, only for refused hosts", async () => {
+  it("reads the settings the machine applied when they are not the newest, only for blocked hosts", async () => {
     // The newest settings no longer allow the host; the ones on the machine still do.
     results.installations = {
       data: [
@@ -157,7 +157,7 @@ describe("loadAttention", () => {
     };
     expect(await kinds(A)).toEqual([]);
     results.settings_versions = { data: [], error: null };
-    expect(await kinds(A)).toEqual(["refused-hosts"]);
+    expect(await kinds(A)).toEqual(["blocked-hosts"]);
     expect(
       calls
         .filter((call) => call.method === "or")

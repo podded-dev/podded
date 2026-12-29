@@ -7,30 +7,39 @@ import { PROVIDER_KEY_KIND, PROVIDER_KEY_NAME, type WorkspaceSettings } from "@/
 import { readInstallScriptConfig } from "@/lib/install-script/build";
 import { STORED_INSTALLATION_STATES } from "@/lib/installation-state";
 import { type AttentionItem, attentionItems } from "@/lib/installations/attention";
-import { storedBlockedHosts, storedDismissals } from "@/lib/installations/blocked-hosts";
-import { storedMachineKeys } from "@/lib/installations/machine-key";
+import {
+  DISMISSAL_COLUMNS,
+  DISMISSALS_READ,
+  storedBlockedHosts,
+  storedDismissals,
+} from "@/lib/installations/blocked-hosts";
+import {
+  MACHINE_KEY_COLUMNS,
+  MACHINE_KEYS_READ,
+  storedMachineKeys,
+} from "@/lib/installations/machine-key";
 import { storedPods } from "@/lib/installations/pods";
-import { reportedSecrets, storedProviderKey } from "@/lib/installations/provider-key";
+import {
+  PROVIDER_KEY_COLUMNS,
+  reportedSecrets,
+  storedProviderKey,
+} from "@/lib/installations/provider-key";
 import { storedRepos } from "@/lib/installations/repo-keys";
 import { parseSelfcheck } from "@/lib/installations/summarize-selfcheck";
 import { revokedInstallations } from "@/lib/server/revoked-installations";
-import { isWorkspaceSettings, parseStoredSettings } from "@/lib/settings/stored";
+import { parseWorkspaceSettings } from "@/lib/settings/stored";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 const LOAD_ERROR = "Could not load what needs attention.";
-
-/** The same limits as the pages that show them: far more than one installation has. */
-const MACHINE_KEYS_READ = 100;
-const DISMISSALS_READ = 2000;
 
 const COLUMNS = [
   "id, state, last_seen_at, applied_version, pods, repos, secrets, secrets_reported_at",
   "blocked_hosts, release_version, target_release_version, target_release_at",
   "status_reports(error, selfcheck)",
   "settings_versions(version, settings)",
-  "machine_keys(recipient, fingerprint, reported_at, last_reported_at, confirmed_at, confirmed_by, superseded_at, dismissed_at)",
-  "sealed_secrets(version, fingerprint, destination, saved_at, removed_at)",
-  "blocked_host_dismissals(role, host, dismissed_through)",
+  `machine_keys(${MACHINE_KEY_COLUMNS})`,
+  `sealed_secrets(${PROVIDER_KEY_COLUMNS})`,
+  `blocked_host_dismissals(${DISMISSAL_COLUMNS})`,
 ].join(", ");
 
 // What does not read as expected counts as not reported, as on the pages that show it: one
@@ -55,7 +64,10 @@ const installationRow = z.object({
     }),
   ),
   settings_versions: z.array(
-    z.object({ version: z.number().int(), settings: z.unknown().transform(workspaceSettings) }),
+    z.object({
+      version: z.number().int(),
+      settings: z.unknown().transform(parseWorkspaceSettings),
+    }),
   ),
   machine_keys: z.unknown().transform(storedMachineKeys),
   sealed_secrets: z.array(z.unknown()),
@@ -65,13 +77,8 @@ type Row = z.infer<typeof installationRow>;
 
 const appliedRow = z.object({
   installation_id: z.uuid(),
-  settings: z.unknown().transform(workspaceSettings),
+  settings: z.unknown().transform(parseWorkspaceSettings),
 });
-
-function workspaceSettings(value: unknown): WorkspaceSettings | null {
-  const settings = parseStoredSettings(value);
-  return settings && isWorkspaceSettings(settings) ? settings : null;
-}
 
 /**
  * What needs attention on every installation of the user's organization, by installation id: the one

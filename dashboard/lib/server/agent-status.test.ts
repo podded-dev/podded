@@ -247,6 +247,17 @@ describe("recordAgentStatus", () => {
       ]);
     });
 
+    it("keep that a pod reached its spend limit, and nothing for one that has not (#189)", async () => {
+      const pods = await record([
+        { id: "a", state: "ready", reason: null, ssh: null, budget_reached: true },
+        { id: "b", state: "ready", reason: null, ssh: null },
+      ]);
+      expect(pods).toEqual([
+        { id: "a", state: "ready", reason: null, ssh: null, budget_reached: true },
+        { id: "b", state: "ready", reason: null, ssh: null },
+      ]);
+    });
+
     it("keep a local name", async () => {
       const local = { ...ssh, host: "pods-box.lan" };
       const pods = await record([{ id: "a", state: "ready", reason: null, ssh: local }]);

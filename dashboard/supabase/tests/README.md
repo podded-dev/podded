@@ -14,8 +14,8 @@ anonymous visitors read nothing, no direct writes by any logged-in role (both by
 second layer, by policy), the token tables are unreadable, the service role still works, and the key
 constraints, foreign-key indexes, and that `org_id` can never change.
 
-`installations_list.test.sql` runs the installations list page's two queries as a user of each of two
-organizations (no cross-reading). `audit_log.test.sql` checks that the service role can write the row
+`installations_list.test.sql` runs the installations list page's two queries, and the one for what needs
+attention on each installation (#23), as a user of each of two organizations (no cross-reading). `audit_log.test.sql` checks that the service role can write the row
 `writeAudit` builds and that a signed-in user can read the audit log but not add to it.
 
 `enrollment.test.sql` covers the three enrollment functions (who may execute them, an installation and

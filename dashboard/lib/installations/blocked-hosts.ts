@@ -29,6 +29,11 @@ export function storedBlockedHosts(value: unknown): BlockedHost[] {
   });
 }
 
+/** The columns of blocked_host_dismissals that storedDismissals reads. */
+export const DISMISSAL_COLUMNS = "role, host, dismissed_through";
+/** Far more than one installation's roles and hosts: the agent reports at most 300 hosts. */
+export const DISMISSALS_READ = 2000;
+
 const dismissalRow = z.object({
   role: z.string(),
   host: z.string(),
