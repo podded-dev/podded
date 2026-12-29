@@ -22,7 +22,7 @@ function renderTiles(props: Partial<Props> = {}) {
   render(
     <StatusTiles
       state="connected"
-      mode="Workspaces"
+      mode="Workspace mode"
       lastSeen="2 minutes ago"
       lastSeenAt="2026-12-24T10:00:00Z"
       apply={{ desiredVersion: 4, appliedVersion: 4, state: "ok", error: null }}
@@ -49,7 +49,7 @@ describe("StatusTiles", () => {
       "Self-check",
     ]);
     expect(tile("Machine").textContent).toMatch(
-      /Connected.*Last seen 2 minutes ago.*Workspaces mode/,
+      /Connected.*Last seen 2 minutes ago.*Workspace mode/,
     );
     expect(tile("Settings").textContent).toMatch(/Up to date \(v4\)/);
     expect(tile("Release").textContent).toMatch(

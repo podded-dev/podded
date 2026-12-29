@@ -3,6 +3,8 @@ import "server-only";
 import { z } from "zod";
 
 import { type InstallationMode, installationModeSchema } from "@/lib/contracts";
+import { STORED_INSTALLATION_STATES } from "@/lib/installation-state";
+import { installationMode } from "@/lib/installations/mode";
 import { getAuthorEmails } from "@/lib/server/author-emails";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -12,8 +14,9 @@ const installationRow = z.object({
   id: z.uuid(),
   name: z.string(),
   org_id: z.uuid(),
-  // Null until the agent reports it (then: chat). Only picks the tabs, so unreadable is unknown.
+  // As the agent reported it. Only picks the tabs, so unreadable is unknown.
   mode: installationModeSchema.nullable().catch(null),
+  state: z.enum(STORED_INSTALLATION_STATES),
 });
 const versionRow = z.object({
   version: z.number().int().min(1),
@@ -42,7 +45,7 @@ export async function loadHistory(installationId: string): Promise<{
 
   const lookup = await supabase
     .from("installations")
-    .select("id, name, org_id, mode")
+    .select("id, name, org_id, mode, state")
     .eq("id", installationId)
     .maybeSingle();
   if (lookup.error) throw new Error(LOAD_ERROR);
@@ -68,7 +71,7 @@ export async function loadHistory(installationId: string): Promise<{
     installation: {
       id: installation.data.id,
       name: installation.data.name,
-      mode: installation.data.mode,
+      mode: installationMode(installation.data.mode, installation.data.state),
     },
     versions: rows.data.map((row) => ({
       version: row.version,

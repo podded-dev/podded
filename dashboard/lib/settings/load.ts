@@ -8,6 +8,8 @@ import {
   type InstallationMode,
   installationModeSchema,
 } from "@/lib/contracts";
+import { STORED_INSTALLATION_STATES } from "@/lib/installation-state";
+import { installationMode } from "@/lib/installations/mode";
 import { type ReportedPod, storedPods } from "@/lib/installations/pods";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -19,8 +21,9 @@ const installationRow = z.object({
   // The latest facts the machine reported. Unreadable or missing counts as "unknown", never as an
   // error: the library only uses it to show a badge.
   hardware: hardwareSchema.nullable().catch(null),
-  // Null until the agent reports it (then: chat).
+  // As the agent reported it: installationMode() says what a missing one means.
   mode: installationModeSchema.nullable().catch(null),
+  state: z.enum(STORED_INSTALLATION_STATES),
   // The pods as the agent last reported them (workspace mode), or null until reported.
   pods: z.unknown().transform(storedPods),
 });
@@ -34,6 +37,7 @@ export type InstallationSettings = {
     id: string;
     name: string;
     hardware: Hardware | null;
+    /** What it runs (`installationMode`); null until its machine has reported. */
     mode: InstallationMode | null;
     pods: ReportedPod[] | null;
   };
@@ -61,13 +65,15 @@ export async function loadInstallationSettings(
 
   const installation = await supabase
     .from("installations")
-    .select("id, name, hardware, mode, pods")
+    .select("id, name, hardware, mode, state, pods")
     .eq("id", installationId)
     .maybeSingle();
   if (installation.error) throw new Error(LOAD_ERROR);
   if (!installation.data) return null;
   const parsedInstallation = installationRow.safeParse(installation.data);
   if (!parsedInstallation.success) throw new Error(LOAD_ERROR);
+  const { id, name, hardware, mode, state, pods } = parsedInstallation.data;
+  const found = { id, name, hardware, mode: installationMode(mode, state), pods };
 
   const version = await supabase
     .from("settings_versions")
@@ -77,14 +83,14 @@ export async function loadInstallationSettings(
     .limit(1)
     .maybeSingle();
   if (version.error) throw new Error(LOAD_ERROR);
-  if (!version.data) return { installation: parsedInstallation.data, latest: null };
+  if (!version.data) return { installation: found, latest: null };
 
   const row = versionRow.safeParse(version.data);
   if (!row.success) throw new Error(LOAD_ERROR);
   const settings = parseStoredSettings(row.data.settings);
   if (!settings) throw new Error(LOAD_ERROR);
   return {
-    installation: parsedInstallation.data,
+    installation: found,
     latest: { version: row.data.version, settings },
   };
 }

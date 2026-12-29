@@ -27,7 +27,7 @@ export function StatusTiles({
   selfcheck,
 }: {
   state: DisplayState;
-  /** The mode as shown ("Workspaces"). */
+  /** The mode as shown ("Workspace mode"). */
   mode: string;
   /** When the machine was last seen, as shown ("2 minutes ago"), and the time itself. */
   lastSeen: string;
@@ -48,7 +48,7 @@ export function StatusTiles({
         <p className="text-muted-foreground">
           Last seen <time dateTime={lastSeenAt ?? undefined}>{lastSeen.toLowerCase()}</time>
         </p>
-        <p className="text-muted-foreground">{mode} mode</p>
+        <p className="text-muted-foreground">{mode}</p>
       </Tile>
 
       <Tile title="Settings">

@@ -51,8 +51,8 @@ const overviewHref = (installationId: string) => `/installations/${installationI
 /**
  * The pages of one installation, for its sidebar group. What a machine has depends on its mode:
  * one running pods has Roles, Pods, Previews, Model gateway, Keys & access and Cost where a chat
- * one has Settings. A mode the agent has not reported yet is chat, the only thing an older agent's
- * machine can run.
+ * one has Settings. A machine that has not reported (null) has neither yet, only what every
+ * installation has.
  */
 export function installationNavItems(
   installationId: string,
@@ -77,6 +77,7 @@ export function installationNavItems(
       { label: "Cost", href: at("/cost"), icon: Banknote },
       history,
     ];
+  if (mode === null) return [overview, history];
   return [overview, { label: "Settings", href: at("/settings"), icon: Settings }, history];
 }
 

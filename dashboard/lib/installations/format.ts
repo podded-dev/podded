@@ -49,12 +49,9 @@ export function formatExpiry(expiresAt: string): string {
   return formatDateTime(expiresAt);
 }
 
-/**
- * "Chat", "Workspaces": what an installation runs, as its agent reported it. An agent from before
- * workspace mode never reports one, and its machine can only run chat.
- */
+/** "Chat mode", "Workspace mode": what an installation runs, or that its machine has not said yet. */
 export function formatMode(mode: InstallationMode | null): string {
-  if (mode === "workspaces") return "Workspaces";
-  if (mode === "chat") return "Chat";
-  return "Chat (not reported by the agent yet)";
+  if (mode === "workspaces") return "Workspace mode";
+  if (mode === "chat") return "Chat mode";
+  return "Mode not reported yet";
 }

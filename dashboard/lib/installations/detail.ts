@@ -23,7 +23,7 @@ export type InstallationDetail = {
     last_seen_at: string | null;
     /** The chat address an administrator entered, or null. Only for the dashboard. */
     chat_url: string | null;
-    /** What the installation runs, as its agent reported it; null until reported (then: chat). */
+    /** What the installation runs (`installationMode`); null until its machine has reported. */
     mode: InstallationMode | null;
     /** The pods as the agent last reported them (workspace mode), or null until reported. */
     pods: ReportedPod[] | null;

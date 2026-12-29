@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { NotReportedPage } from "@/components/installations/not-reported";
 import { PageHeader } from "@/components/shell/page-header";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { applicationSecretsView } from "@/lib/installations/application-secrets";
@@ -41,6 +42,8 @@ async function KeysContent({ params }: { params: Promise<{ id: string }> }) {
   const loaded = await loadInstallationSettings(id);
   if (!loaded) notFound();
   const { installation, latest } = loaded;
+
+  if (installation.mode === null) return <NotReportedPage title="Keys & access" />;
 
   // Deploy keys are for the roles' repositories, and the machine key and the provider key for its pods
   // and their gateway: an installation that runs the chat app has none of them.

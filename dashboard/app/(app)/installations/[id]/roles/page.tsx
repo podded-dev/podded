@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
+import { NotReportedPage } from "@/components/installations/not-reported";
 import { PageHeader } from "@/components/shell/page-header";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { loadInstallationSettings } from "@/lib/settings/load";
@@ -23,6 +24,8 @@ async function RolesContent({ params }: { params: Promise<{ id: string }> }) {
   const loaded = await loadInstallationSettings(id);
   if (!loaded) notFound();
   const { installation, latest } = loaded;
+
+  if (installation.mode === null) return <NotReportedPage title="Roles" />;
 
   // Roles are workspace mode settings: an installation that runs the chat app has models instead.
   if (installation.mode !== "workspaces") {

@@ -4,6 +4,6 @@ import type { InstallationMode } from "@/lib/contracts";
 export type NavInstallation = {
   id: string;
   name: string;
-  /** What it runs, as its agent reported it; null until reported (then: chat). */
+  /** What it runs (`installationMode`); null until its machine has reported. */
   mode: InstallationMode | null;
 };
