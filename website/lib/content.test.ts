@@ -15,7 +15,7 @@ describe("page content", () => {
     const limits = content.limits.join(" ");
     expect(limits).toMatch(/Ubuntu 24\.04/);
     expect(limits).toMatch(/backups/);
-    expect(limits).toMatch(/[Gg]ateway mode is not released/);
+    expect(limits).toMatch(/Claude Code does not go through the model gateway/);
   });
 
   it("does not mention the dashboard in the hero", () => {
@@ -41,21 +41,11 @@ describe("page content", () => {
     expect([...content.hero.agents].sort()).toEqual(agents.sort());
   });
 
-  it("draws the role form with tools the catalog offers", () => {
-    const catalog = JSON.parse(
-      readFileSync(new URL("../../dashboard/lib/tool-catalog.data.json", import.meta.url), "utf8"),
-    ) as { tools: { name: string }[] };
-    const names = catalog.tools.map((t) => t.name);
-    for (const tool of content.shots.role.tools) expect(names).toContain(tool.name);
-  });
-
-  it("prices plans honestly: unbuilt features marked as coming", () => {
-    const planned = /SSO|SIEM|retention|organization-wide/i;
-    for (const plan of content.pricing.plans) {
-      for (const feature of plan.features) {
-        if (planned.test(feature.text)) expect(feature).toHaveProperty("coming", true);
-      }
-    }
+  it("names no price or plan while the product has none, and does not promise the hosted one forever", () => {
+    const pricing = JSON.stringify(content.pricing);
+    expect(pricing).not.toMatch(/[€$£]\s?\d|per month|forever/i);
+    expect(pricing).toMatch(/may charge for the hosted dashboard/);
+    expect(pricing).toMatch(/AGPL-3\.0/);
   });
 
   it("lists the header's links in the order the sections appear on the page", () => {
@@ -65,12 +55,60 @@ describe("page content", () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
 
-  it("keeps the diagram's log in step with its hosts", () => {
-    const log = content.diagram.log.join(" ");
-    expect(log).toContain(content.diagram.allowedHost);
-    expect(log).toContain(content.diagram.blockedHost);
-    expect(log).toMatch(/allowed/);
-    expect(log).toMatch(/blocked/);
+  it("does not offer the gVisor runtime, which nothing installs yet", () => {
+    expect(everything).not.toMatch(/gvisor/i);
+  });
+
+  it("tells one story: the hero's scene, the lockdown and the log refuse the same host", () => {
+    const { host, command } = content.scene.blocked;
+    expect(command).toContain(host);
+    expect(content.lockdown.attempts.find((a) => a.target === "outside")?.title).toContain(host);
+    expect(content.activity.log.events).toContainEqual({ pod: "ben", to: host, refused: true });
+    expect(content.roleConsole.hosts).toContain(content.scene.allowed.host);
+    expect(content.roleConsole.hosts).not.toContain(host);
+  });
+
+  it("starts the role to play with on a history its switches can show", () => {
+    const { hosts, versions, demo } = content.roleConsole;
+    for (const version of versions) for (const host of version.hosts) expect(hosts).toContain(host);
+    expect(versions[0].hosts).not.toContain(demo);
+    expect(hosts).toContain(demo);
+    expect(versions.map((v) => v.number)).toEqual([7, 6, 5]);
+  });
+
+  it("does not offer a role's folders, which are saved but not applied yet", () => {
+    const { lockdown, ...rest } = content;
+    expect(JSON.stringify(rest).replace("In your home folder", "")).not.toMatch(/folder/i);
+    expect(lockdown.attempts[0].answer).toMatch(/No folder of the machine is mounted/);
+  });
+
+  it("says of each part on the server what it does, holds and reaches", () => {
+    const { parts } = content.server;
+    for (const part of parts)
+      for (const fact of [part.does, part.holds, part.reaches]) expect(fact).toMatch(/\.$/);
+    const of = (name: string) => parts.find((part) => part.name === name);
+    expect(of("Agent")?.does).toMatch(/root/);
+    expect(of("Agent")?.reaches).toMatch(/opens no port/);
+    expect(of("Git relay")?.holds).toMatch(/deploy keys/);
+    expect(of("Model gateway")?.does).not.toMatch(/Claude Code/);
+  });
+
+  it("offers the model gateway only for the agents that go through it", () => {
+    expect(content.gateway.text).toMatch(/Codex and OpenCode/);
+    expect(content.gateway.text).not.toMatch(/Claude Code|every agent|all AI/i);
+    expect(content.gateway.limits).toContain(content.gateway.limit);
+    // The scene opens with everyone at work: the visitor sees the first one stop.
+    for (const pod of content.gateway.pods) expect(pod.spent).toBeLessThan(content.gateway.limit);
+  });
+
+  it("says what stops each attempt on the lockdown, and what the lockdown does not cover", () => {
+    const answers = Object.fromEntries(content.lockdown.attempts.map((a) => [a.target, a.answer]));
+    expect(answers.machine).toMatch(/mounted.*root/);
+    expect(answers.cluster).toMatch(/no Kubernetes account/);
+    expect(answers.pod).toMatch(/SSH/);
+    expect(answers.outside).toMatch(/role lists/);
+    expect(content.lockdown.limit.text).toMatch(/kernel/);
+    expect(content.lockdown.limit.href).toMatch(/security-model$/);
   });
 });
 

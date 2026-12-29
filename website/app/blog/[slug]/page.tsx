@@ -93,7 +93,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
             </p>
             <a
               href={cta.href}
-              className="btn-hover bg-brand-gradient text-brand-foreground mt-6 inline-flex h-11 items-center justify-center rounded-full px-6 text-sm font-medium shadow-sm"
+              className="btn-hover bg-brand text-brand-foreground mt-6 inline-flex h-11 items-center justify-center rounded-xl px-6 text-sm font-semibold"
             >
               {cta.label}
             </a>

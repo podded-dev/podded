@@ -24,87 +24,169 @@ export const login = {
 export const docs = { label: "Docs", href: site.docsUrl } as const;
 
 export const hero = {
-  badge: "Workspaces for AI agents",
   title: "AI agents touch everything they can reach.",
-  twist: "You decide what that is.",
-  lead: "Podded gives each developer a sealed pod on your machine, stocked with the repositories, tools and hosts their role allows. Developers SSH in and work as usual.",
+  // The last three words stay on one line.
+  twist: "You decide what\u00a0that\u00a0is.",
+  lead: "Podded gives each developer a sealed pod on your own machine, with only the repositories, tools and hosts their role allows.",
   // The agents in the tool catalog (dashboard/lib/tool-catalog.data.json); a test keeps them in step.
-  agentsLabel: "Runs",
   agents: ["Claude Code", "Codex", "OpenCode"],
-  facts: ["One sealed pod per developer", "One way out", "Every connection logged"],
+  security: {
+    label: "Read the security model",
+    href: `${site.docsUrl}/how-it-works/security-model`,
+  },
 } as const;
 
-// Labels for the hero's station: the machine as a station, pods as modules, the egress proxy as
-// the airlock, the dashboard as mission control.
-export const station = {
-  mission: "mission control",
-  missionNote: "settings & status only",
-  machine: "your machine",
-  pods: ["ana", "ben", "eva"],
-  airlock: "airlock · egress proxy →",
-  allowedHost: "api.anthropic.com",
-  allowedNote: "✓ allowed · pod-ana",
-  blockedHost: "tracker.example",
-  blockedNote: "✕ blocked · pod-ben",
+// The hero's scene (app/airlock-scene.tsx): one request let out, one refused, and the refusal coming
+// back as a request to decide on. Same story as the scenes below.
+export const scene = {
+  pod: "pod-ben",
+  proxy: "egress proxy",
+  terminal: "Terminal in pod-ben",
+  allowed: {
+    host: "registry.npmjs.org",
+    command: "npm install",
+    output: "added 212 packages in 6s",
+  },
+  blocked: {
+    host: "tracker.example",
+    command: "curl https://tracker.example",
+    output: "curl: (56) CONNECT tunnel failed, response 403",
+  },
+  ask: {
+    title: "pod-ben asked for",
+    text: "Not in the backend role, so it was blocked and logged.",
+    allow: "Allow",
+    dismiss: "Dismiss",
+  },
+  answers: {
+    allowed: {
+      title: "Allowed for the backend role",
+      text: "Saved as a new settings version, with your name on it.",
+    },
+    dismissed: {
+      title: "Dismissed",
+      text: "It stays blocked, and comes back here if a pod tries it again.",
+    },
+  },
+  note: "Example pod and hosts.",
+  skip: "Skip to the end",
+  replay: "Replay",
   summary:
-    "Illustration: a porthole onto your machine, drawn as a station in orbit with one sealed pod per developer. A request from pod ana passes the airlock, the egress proxy, to an allowed host and is logged as allowed; a request from pod ben to a host off the allowlist stops at the airlock and is logged as blocked. Mission control above receives settings and status only.",
+    "Illustration: a robot, the AI agent, sealed in a glass dome, its pod. A tunnel joins the dome to an amber airlock, the egress proxy, the only way out. A request to registry.npmjs.org passes; a request to tracker.example is stopped.",
 } as const;
 
-// An example session: what a developer sees when they connect.
-export const terminal = {
-  host: "your terminal",
-  command: "ssh dev@pods.your-company.com",
-  ready: "pod ready · role:",
-  role: "backend",
-  checks: [
-    "repos: platform, api",
-    "tools: claude-code, node 22, python 3.12",
-    "egress: 12 hosts allowed, everything else blocked",
-  ],
-  prompt: "dev@pod",
-  run: "claude",
-  caption: "Developers bring their own AI subscription and work as usual: terminal, editor, git.",
-} as const;
-
-export const steps = [
-  {
-    title: "Define roles once",
-    text: "Which repositories, which tools, which internet hosts and which folders. That's a role.",
-  },
-  {
-    title: "Create pods from a role",
-    text: "Each developer gets their own sealed environment on your machine, with exactly what the role allows.",
-  },
-  {
-    title: "Developers SSH in",
-    text: "Terminal, editor, git, and AI coding agents with their own subscription. Their key is the only way in.",
-  },
-] as const;
-
-// Labels for the "How it works" scene: a role's blueprint, the pods made from it on the machine, and
-// a developer's terminal. The three steps above are its captions.
-export const rolesScene = {
-  roleLabel: "role",
-  role: "backend",
+// What an agent can reach, row by row, on a developer's laptop and in a pod.
+export const comparison = {
+  title: "The same agent, with a different reach",
+  lead: "On a laptop, an agent has its developer's access. In a pod, it has its role's.",
+  laptop: "On a laptop",
+  pod: "In a pod",
   rows: [
-    { kind: "repos", value: "platform, api" },
-    { kind: "tools", value: "claude-code, node 26" },
-    { kind: "hosts", value: "12 allowed" },
+    {
+      what: "Files",
+      laptop: "Everything your account can open",
+      pod: "The role's repositories, and its own home",
+    },
+    { what: "Git keys", laptop: "In your home folder", pod: "Outside the pod, behind a relay" },
+    { what: "Internet", laptop: "Any host", pod: "Only the hosts the role lists" },
+    {
+      what: "Your network",
+      laptop: "Whatever your laptop can reach",
+      pod: "Private addresses refused by default",
+    },
+    {
+      what: "Afterwards",
+      laptop: "No list of where it connected",
+      pod: "Every connection logged, by pod",
+    },
   ],
-  count: "pods from this role",
-  machine: "your machine",
-  sealed: "sealed",
-  pods: ["ana", "ben", "eva"],
-  connected: "connected",
-  // What eva's terminal shows once she is in: the role, applied.
-  session: "✓ repos, tools, hosts: as the role says",
-  summary:
-    "Illustration: a role, drawn as a blueprint card listing its repositories, tools and allowed hosts. Three pods, ana, ben and eva, are created from it on your machine, each receiving the same repositories, tools and hosts. Eva connects to her pod from her terminal with her SSH key, and the terminal shows the pod ready with what the role allows.",
 } as const;
 
+// How it works, in three steps (app/steps-scene.tsx). Same story as the scenes below: the backend
+// role, and pods ana, ben and eva made from it. A role's folders are left out: they are saved in the
+// settings but not applied yet (the docs' "Known limits").
+export const story = {
+  title: "Roles once, pods for everyone",
+  steps: [
+    {
+      title: "Define a role",
+      text: "Which repositories, which tools and which internet hosts. You do this once.",
+    },
+    {
+      title: "Create pods from it",
+      text: "Each developer gets a sealed pod on your machine, with exactly what the role allows.",
+    },
+    {
+      title: "Developers connect",
+      text: "Over SSH, from their terminal or editor, with their own key. Then they work as usual.",
+    },
+  ],
+  role: {
+    label: "Role",
+    name: "backend",
+    rows: [
+      { what: "Repositories", value: "platform, api" },
+      { what: "Tools", value: "Claude Code, Node.js" },
+      { what: "Hosts", value: "api.anthropic.com and 2 more" },
+    ],
+  },
+  pods: ["ana", "ben", "eva"],
+  machine: "Your machine",
+  session: {
+    pod: "eva",
+    window: "Eva's laptop",
+    command: "ssh eva",
+    ready: "pod ready, role: backend",
+    prompt: "dev@pod:~$",
+    run: "claude",
+  },
+  summary:
+    "Illustration: a role named backend lists its repositories, tools and hosts. Three pods, ana, ben and eva, are made from it on your machine. Eva connects to her pod over SSH from her laptop, and the robot in it wakes up.",
+} as const;
+
+// The lockdown, for the visitor to attack (app/lockdown-scene.tsx). Each answer names what stops the
+// attempt, as the docs' security model has it ("Pods reaching the machine, the cluster or each
+// other"); keep the two in step.
 export const lockdown = {
   title: "Pods can't reach the machine, the cluster or each other.",
-  muted: "One way out: the egress proxy, allowlisted by role, logged by pod.",
+  lead: "Don't take our word for it. Pick an attack and see where it stops.",
+  pod: "pod-ana",
+  attempts: [
+    {
+      target: "machine",
+      title: "Read the machine's disk",
+      answer: "No folder of the machine is mounted in a pod, and nothing in it runs as root.",
+    },
+    {
+      target: "cluster",
+      title: "Take over the cluster",
+      answer: "A pod has no Kubernetes account, and no way through to the cluster's API.",
+    },
+    {
+      target: "pod",
+      title: "Get into ben's pod",
+      answer: "Pods only answer SSH from outside, with their developer's key. Never each other.",
+    },
+    {
+      target: "outside",
+      title: "Send the code to tracker.example",
+      answer:
+        "The airlock opens only for hosts the role lists. This one isn't, so it's logged too.",
+    },
+  ],
+  offer: "Try it",
+  stopped: "Stopped",
+  start: "What would you go for first?",
+  invite: "Your turn: try the others.",
+  done: "Four attempts, nothing reached. The only way out is the airlock.",
+  // The boundary's own limit, said here and not only in the docs.
+  limit: {
+    text: "What this doesn't cover: pods share the machine's kernel, so a flaw in it could let one out.",
+    link: "Read what Podded does not protect against",
+    href: `${site.docsUrl}/how-it-works/security-model`,
+  },
+  summary:
+    "Illustration: a robot, the AI agent, sealed in a glass dome, its pod, with a barrier on each side. Its attempts to reach the machine, the cluster, another pod and a host off the list all stop at the barriers.",
   // What the scene cannot show, led by the strongest: the keys to the repositories stay outside.
   facts: [
     {
@@ -113,374 +195,266 @@ export const lockdown = {
       text: "Pods fetch and push through a relay on the server. It holds each repository's key and checks every request; the key itself never reaches the shell an agent works in.",
     },
     {
-      icon: "log",
-      title: "Every connection, logged by pod",
-      text: "The egress proxy knows each pod by its own credentials and records every connection with the pod's id.",
+      icon: "swap",
+      title: "Application secrets stay outside too",
+      text: "A pod gets a placeholder instead of the real key. The machine puts the key in, only in requests to the hosts you choose.",
     },
     {
-      icon: "layers",
-      title: "An extra layer against escapes",
-      text: "An optional sandboxed kernel (gVisor) puts a further boundary between pods and the machine.",
+      icon: "check",
+      title: "Every install tries it as well",
+      text: "A test pod goes for the network, the cluster and a host off the list, and the dashboard shows you what it could and couldn't reach.",
     },
   ],
-} as const;
-
-// Labels for the lockdown scene: pods on the station's deck, each inside its own shield, with the
-// machine and the cluster behind them and the airlock checking the role's allowlist. The proxy's log
-// only shows what goes through the proxy; the other attempts are stopped by the lockdown itself and
-// are marked where they hit.
-export const diagram = {
-  pods: ["ana", "ben", "eva"],
-  machine: "the machine",
-  machineHas: "disk · ~/.ssh",
-  cluster: "cluster api",
-  proxy: "egress proxy",
-  allowlist: {
-    title: "allowlist · role: backend",
-    hosts: ["api.anthropic.com", "registry.npmjs.org"],
-    more: "+ 10 more hosts",
-    reject: "tracker.example · not on the list",
-  },
-  blocked: { machine: "✕ the machine", pod: "✕ pod-eva", cluster: "✕ cluster api" },
-  allowedHost: "api.anthropic.com",
-  blockedHost: "tracker.example",
-  logTitle: "egress proxy · log",
-  log: [
-    "pod-eva → registry.npmjs.org · allowed",
-    "pod-ana → api.anthropic.com · allowed",
-    "pod-ben → tracker.example · blocked",
-  ],
-  logTimes: ["10:42:01", "10:42:07", "10:42:09"],
-  logCaption: "every connection, logged by pod id",
-  rail: ["✕ the machine", "✕ other pods", "✕ the cluster", "✓ on the list", "✕ off the list"],
-  srSummary:
-    "Illustration: pods ana, ben and eva on your machine, each inside its own shield, with the machine and the cluster behind them. Ana's attempt to reach the machine, ben's attempt to reach eva's pod and eva's attempt to reach the cluster all stop at their shields. The only way out is the airlock, the egress proxy, which checks the role's allowlist: ana's request to api.anthropic.com is on the list and passes; ben's request to tracker.example is not and is stopped. Both are logged by pod.",
 } as const;
 
 export const features = {
   title: "Controlled access, not surveillance",
-  lead: "You decide what each agent can reach. The dashboard holds intent — roles, pods, allowlists — never code or conversations.",
-  roles: {
-    title: "Roles, defined once",
-    text: "Repositories, tools, allowed hosts and folders — set per role, applied to every pod made from it.",
-  },
-  allowlist: {
-    title: "An egress allowlist per role",
-    text: "The hostnames a pod may reach, one per line. Everything else is blocked, and the default deny is not configurable.",
-  },
-  pods: {
-    title: "Every pod, and how to reach it",
-    text: "Each pod's state, its SSH command and host key fingerprint, and how many actions its agent took this week. What those actions were stays on your machine.",
-  },
-  versions: {
-    title: "Versions and rollback",
-    text: "Every settings change is saved as a numbered version. Restoring an old one saves it as a new version: history is never edited.",
-  },
-  blocked: {
-    title: "Refused hosts come back to you",
-    text: "When the proxy refuses a host, you see which pods asked for it and how often. Allow it for the role, or dismiss it.",
-  },
-  log: {
-    title: "A connection log per pod",
-    text: "Every connection, git operation and pod event, by pod id, not by guesswork. Written on your machine, where no pod can reach it; one command exports a period.",
-  },
-  // What crosses to the dashboard, and what does not: the lists are itTeams.sends and neverSends.
-  boundary: {
-    title: "What leaves your machine, and what never does",
-    sends: "Your machine sends",
-    never: "It never sends",
-  },
+  lead: "You decide what each agent can reach. What it does in there stays on your machine.",
   more: [
+    {
+      icon: "back",
+      title: "Refused hosts come back to you",
+      text: "You see which pods asked for a host and how often. Allow it for the role, or dismiss it.",
+    },
     {
       icon: "catalog",
       title: "A tool catalog, pinned",
-      text: "Claude Code, Codex, Node, Python and more — each pinned to an exact version, chosen per role.",
+      text: "Claude Code, Codex, Node, Python and more, each at an exact version, chosen per role.",
     },
     {
       icon: "key",
       title: "SSH keys, the only way in",
-      text: "Each developer connects with their own key. Git credentials stay on the server, out of the shell.",
-    },
-  ],
-  shotsNote: "Screens from the dashboard, with example data.",
-} as const;
-
-// The example data in the dashboard screens under "What you get". Same story as the scenes: the
-// backend role, pods ana, ben and eva, and ben's request to tracker.example refused. The wording of
-// each screen follows the dashboard's own (dashboard/components/settings/role-form.tsx,
-// components/installations/pods-block.tsx, and the Roles and History pages).
-export const shots = {
-  organization: "Acme",
-  installation: "prod-01",
-  user: "lea@acme.example",
-  role: {
-    version: 7,
-    name: "backend",
-    repos: [
-      { url: "https://github.com/acme/platform.git", access: "Read and write" },
-      { url: "https://github.com/acme/api.git", access: "Read" },
-    ],
-    // The tool catalog, as the role form lists it (a test keeps the names in step with it).
-    tools: [
-      {
-        name: "Claude Code",
-        version: "2.1.325",
-        kind: "AI coding agent",
-        size: 348,
-        license: "Proprietary (Anthropic)",
-        on: true,
-      },
-      {
-        name: "Codex",
-        version: "0.169.0",
-        kind: "AI coding agent",
-        size: 403,
-        license: "Apache-2.0",
-        on: false,
-      },
-      {
-        name: "OpenCode",
-        version: "2.5.1",
-        kind: "AI coding agent",
-        size: 256,
-        license: "MIT",
-        on: false,
-      },
-      {
-        name: "Node.js",
-        version: "26.13.1",
-        kind: "Language runtime",
-        size: 163,
-        license: "MIT",
-        on: true,
-      },
-      {
-        name: "Python",
-        version: "3.14.10",
-        kind: "Language runtime",
-        size: 89,
-        license: "PSF-2.0",
-        on: true,
-      },
-      {
-        name: "Go",
-        version: "1.27.4",
-        kind: "Language runtime",
-        size: 278,
-        license: "BSD-3-Clause",
-        on: false,
-      },
-      {
-        name: "PostgreSQL",
-        version: "15.20",
-        kind: "Language runtime",
-        size: 81,
-        license: "PostgreSQL",
-        on: false,
-      },
-    ],
-    hosts: [
-      "api.anthropic.com",
-      "registry.npmjs.org",
-      "pypi.org",
-      "files.pythonhosted.org",
-      "deb.debian.org",
-      "sentry.acme.example",
-    ],
-  },
-  pods: [
-    {
-      id: "ana",
-      state: "Ready",
-      actions: "212 agent actions in the last 7 days, the last one Bash at 2026-12-21 10:42 UTC.",
-      ssh: "ssh -p 30122 dev@pods.acme.example",
-      fingerprint: "SHA256:u1Gq0kXb7cP4nVtY2hRzJ9sLw3mEoA5dFiK8yTxNpQe",
-      config: ["Host ana", "  HostName pods.acme.example", "  Port 30122", "  User dev"],
-    },
-    {
-      id: "ben",
-      state: "Ready",
-      actions: "87 agent actions in the last 7 days, the last one Edit at 2026-12-21 09:58 UTC.",
-      ssh: "ssh -p 30123 dev@pods.acme.example",
-      fingerprint: "SHA256:Zt4wM9cHq2LxB7vKe0RjP5nYs8dUaG1fOi3XyCzEhWk",
-      config: ["Host ben", "  HostName pods.acme.example", "  Port 30123", "  User dev"],
-    },
-  ],
-  blocked: {
-    role: "backend",
-    rows: [
-      { host: "tracker.example", pods: "ben", count: 3, last: "21 Dec 2026, 10:42" },
-      { host: "paste.example", pods: "ana, ben", count: 1, last: "19 Dec 2026, 16:05" },
-    ],
-  },
-  restore: {
-    version: 5,
-    changes: ['Role "backend" changed: hosts removed registry.npmjs.org', 'Pod "eva" removed'],
-  },
-  summary: {
-    role: "Screen from the dashboard, with example data: editing the backend role. Its name, its two repositories with read or write access, the tools ticked in the catalog (Claude Code, Node.js and Python, each with its version), and the allowed hosts, one hostname per line.",
-    pods: "Screen from the dashboard, with example data: the overview of an installation. Each pod, ana and ben, with its state, how many actions its agent took in the last 7 days, the SSH command to reach it and its host key fingerprint.",
-    blocked:
-      "Screen from the dashboard, with example data: the hosts the egress proxy refused the backend role's pods. tracker.example, asked for by ben three times, and paste.example, each with Allow for this role and Dismiss.",
-    restore:
-      "Screen from the dashboard, with example data: restoring version 5 of the settings. It lists what the restore changes against the current settings, and says it is saved as a new version.",
-  },
-} as const;
-
-// An excerpt of the machine's audit log, as its export prints it (agent/audit_log.py): JSON lines, one
-// record each, in time order. Example data, the same morning as the scenes and the dashboard screens.
-export const auditLog = {
-  window: "your server",
-  command: "sudo python3 /opt/private-ai/agent/private_ai_agent.py audit export --since 2026-12-21",
-  records: [
-    {
-      time: "2026-12-21T08:02:11.004512Z",
-      kind: "pod",
-      pod: "eva",
-      event: "started",
-      role: "backend",
-      version: 7,
-    },
-    {
-      time: "2026-12-21T10:41:52.730164Z",
-      kind: "git",
-      pod: "eva",
-      repo: "https://github.com/acme/platform.git",
-      operation: "push",
-      outcome: "allowed",
-    },
-    {
-      time: "2026-12-21T10:42:07.512883Z",
-      kind: "connection",
-      pod: "ana",
-      method: "CONNECT",
-      host: "api.anthropic.com",
-      port: 443,
-      outcome: "allowed",
-    },
-    {
-      time: "2026-12-21T10:42:09.108347Z",
-      kind: "connection",
-      pod: "ben",
-      method: "CONNECT",
-      host: "tracker.example",
-      port: 443,
-      outcome: "refused",
+      text: "Each developer connects with their own key, from a terminal or their editor.",
     },
   ],
 } as const;
 
+// The role to play with (app/role-console.tsx). Same story as the scenes: the backend role, and pods
+// ana, ben and eva made from it.
+export const roleConsole = {
+  title: "Change the role once. Every pod follows.",
+  text: "Switch a host on or off and watch the pods. Every change is saved as a version you can go back to.",
+  role: "backend",
+  pods: ["ana", "ben", "eva"],
+  hosts: [
+    "api.anthropic.com",
+    "registry.npmjs.org",
+    "pypi.org",
+    "deb.debian.org",
+    "sentry.acme.example",
+  ],
+  // The host the scene allows by itself, once, to show what happens.
+  demo: "pypi.org",
+  hint: "Everything else is blocked. There is no switch for that.",
+  history: "Versions",
+  // Newest first, as they stand when the visitor arrives.
+  versions: [
+    {
+      number: 7,
+      hosts: ["api.anthropic.com", "registry.npmjs.org", "sentry.acme.example"],
+      note: "sentry.acme.example allowed",
+    },
+    {
+      number: 6,
+      hosts: ["api.anthropic.com", "registry.npmjs.org"],
+      note: "registry.npmjs.org allowed",
+    },
+    { number: 5, hosts: ["api.anthropic.com"], note: "api.anthropic.com allowed" },
+  ],
+} as const;
+
+// An agent at work, and the machine's log beside it (app/activity.tsx).
+export const activity = {
+  work: {
+    title: "You see that it works, not what it writes",
+    text: "The dashboard counts what an agent does. The commands themselves never reach it.",
+    actions: 212,
+    counted: "actions this week in ana's pod",
+    hidden: "Stays on your machine",
+  },
+  log: {
+    title: "Every connection leaves a line",
+    text: "Written on your machine, where no pod can reach it. One command exports any period.",
+    events: [
+      { pod: "ana", to: "api.anthropic.com" },
+      { pod: "eva", to: "registry.npmjs.org" },
+      { pod: "ben", to: "tracker.example", refused: true },
+      { pod: "eva", to: "push acme/platform" },
+      { pod: "ben", to: "api.anthropic.com" },
+      { pod: "ana", to: "registry.npmjs.org" },
+      { pod: "ana", to: "fetch acme/api" },
+      { pod: "eva", to: "paste.example", refused: true },
+    ],
+  },
+  note: "Example data. Actions are counted for Claude Code today.",
+} as const;
+
+// What crosses to the dashboard, and what does not (app/crossing.tsx): the things themselves are
+// itTeams.sends and neverSends.
+export const crossing = {
+  title: "Your code stops at the wall",
+  text: "Your machine tells the dashboard how it is doing. It never sends what your team is making.",
+  machine: "Your machine",
+  dashboard: "The dashboard",
+  goes: "sent to the dashboard",
+  stays: "never leaves your machine",
+} as const;
+
+// The model gateway's spend limit (app/budget-scene.tsx). As the product has it (ADR 13): in US
+// dollars, for each pod of a role, enforced by the gateway, for Codex and OpenCode. Claude Code does
+// not go through the gateway, which `limits` below says.
 export const gateway = {
-  badge: "Next",
-  name: "Gateway mode",
-  title: "One gateway for all AI traffic",
-  text: "Route every agent through a company gateway: only approved models, spend limits per developer. Route to Claude or OpenAI, or to open models on rented GPUs — choose models without buying hardware.",
-  policy: {
-    allow: "claude-sonnet · gpt-5 · qwen-72b",
-    deny: "everything else",
-    spend: "per developer",
-    spendExample: "ana €40 / month · ben €25 / month",
-  },
+  title: "Set a budget. The gateway holds it.",
+  text: "Codex and OpenCode run on the open models you allow, through a gateway on your machine. A pod never holds the provider's key, and its requests are refused once its budget is spent.",
+  control: "Spend limit for each pod, per month",
+  limits: [20, 40, 80],
+  limit: 40,
+  // What each pod has spent when the visitor arrives, and how much more at each tick.
+  pods: [
+    { name: "ana", spent: 28.4, pace: 2.35 },
+    { name: "ben", spent: 15.1, pace: 1.6 },
+    { name: "eva", spent: 8.75, pace: 1.15 },
+  ],
+  working: "Working",
+  stopped: "Spend limit reached",
+  note: "Example data, sped up. A new limit applies at the next request.",
 } as const;
 
 const PLATFORM = "Ubuntu 24.04";
 
+// The machine, opened up (app/server-scene.tsx): what each part does, holds and reaches, as the docs
+// have it ("How it works" and the security model); keep them in step. The first two are drawn wide.
+export const server = {
+  dashboard: "The dashboard",
+  machine: "Your server",
+  facts: { does: "What it does", holds: "What it holds", reaches: "What it can reach" },
+  parts: [
+    {
+      name: "Agent",
+      short: "Asks the dashboard for settings. Never the other way round.",
+      does: "Asks for your settings about once a minute, applies them and reports status. It is a system service and runs as root.",
+      holds:
+        "Its own key for the dashboard, and the keys it makes on the machine for the other parts.",
+      reaches: "The dashboard, and the release downloads when you update. It opens no port.",
+    },
+    {
+      name: "Pods",
+      short: "One per developer, sealed by the lockdown.",
+      does: "Gives each developer a shell with the role's tools, each at an exact version. No root.",
+      holds: "The developer's work and logins, and tokens that only identify the pod.",
+      reaches:
+        "Only the parts below, and name lookups. Developers come in over SSH, one port per pod.",
+    },
+    {
+      name: "Egress proxy",
+      short: "The way to the internet",
+      does: "Lets a pod reach the hosts its role lists, and logs every connection. It never decrypts one.",
+      holds: "A fingerprint of each pod's token. No key of yours.",
+      reaches: "The internet, over HTTPS only. Private networks are refused by default.",
+    },
+    {
+      name: "Git relay",
+      short: "Holds your deploy keys",
+      does: "Clones and pushes for the pods, after checking the repository belongs to the role.",
+      holds: "Your deploy keys. They never enter a pod or the dashboard.",
+      reaches: "Your git hosts, over SSH.",
+    },
+    {
+      name: "Model gateway",
+      short: "Holds your provider key",
+      does: "Runs Codex and OpenCode on the models you allow, and refuses a pod whose budget is spent.",
+      holds: "Your model provider's key.",
+      reaches: "Your model provider.",
+    },
+    {
+      name: "MCP relay",
+      short: "Holds developers' service keys",
+      does: "Calls services like Linear for each developer, and refuses the tools you block.",
+      holds: "Each developer's own key for those services.",
+      reaches: "Only those services, over HTTPS.",
+    },
+    {
+      name: "Secret broker",
+      short: "Holds your application secrets",
+      does: "Puts the real key into a request on its way out, so the pod only ever has a placeholder.",
+      holds: "Your application secrets.",
+      reaches: "Only the hosts you bound each secret to.",
+    },
+    {
+      name: "Actions collector",
+      short: "Holds nothing",
+      does: "Receives what Claude Code reports doing in each pod, for the log on your machine.",
+      holds: "No key.",
+      reaches: "Nothing.",
+    },
+  ],
+  base: ["k3s and Helm", PLATFORM],
+} as const;
+
 export const limits = [
   "Early stage: expect rough edges.",
   `${PLATFORM} on a Linux server is the only supported platform.`,
-  "Gateway mode is not released yet.",
+  "Claude Code does not go through the model gateway, so its spend is not limited.",
   "No automatic backups yet.",
 ] as const;
 
 export const itTeams = {
-  lead: "One command installs it. You can download the script and read it first — the stack is plain k3s and Helm, nothing hidden.",
-  runs: [
-    {
-      name: "Installer",
-      text: "One script. Sets up a single-node Kubernetes (k3s) and the stack with Helm.",
-    },
-    {
-      name: "Agent",
-      text: "Asks the dashboard for settings and reports status. Outbound only — the dashboard never reaches in.",
-    },
-    {
-      name: "Pods",
-      text: "One per developer, built from the role and the tool catalog, sealed by the lockdown.",
-    },
+  lead: "No black box. Pick a part: what it does, what it holds, what it can reach.",
+  sends: [
+    "Pod status",
+    "How many actions",
+    "Refused hosts",
+    "Self-check results",
+    "Agent version",
+    "Lockdown on or off",
   ],
-  sends: ["Agent version", "Pod status", "Lockdown on or off", "Self-check results"],
-  neverSends: ["Your code", "Your developers' conversations with agents", "Your credentials"],
-  platform: [PLATFORM, "x86_64 or aarch64"],
+  neverSends: ["Your code", "Conversations with agents", "Your credentials", "Commands agents ran"],
+  install: {
+    title: "One command installs it",
+    text: "This is an example. The dashboard gives you the real one, with your own token, and you can download the script and read it first.",
+    needs: [PLATFORM, "4 GB of RAM or more", "20 GB of free disk or more", "x86_64 or aarch64"],
+    remove:
+      "An uninstall script takes it all out again. It leaves the audit log, until you say otherwise.",
+  },
   // An example: the real command, with your own token, is shown in the dashboard.
   command: `curl -fsSL ${site.dashboardUrl}/install.sh | sudo bash -s -- --agent-token enr_...`,
 } as const;
 
-// Pricing: per active developer. The client runs the servers
-// and pays their model provider directly, so the price covers the software and the service.
-// Anything not built yet is marked `coming` (a test keeps it so).
+// Pricing: none, for now. The product has no plans, no limits and no billing, so the page names none.
+// The hosted dashboard may have a price one day, which is said here; do not promise it "forever".
 export const pricing = {
-  title: "Pay per active developer",
-  lead: "You run the servers and pay your model provider directly, so the price covers the software and the service, not the machines.",
-  coming: "coming",
-  plans: [
+  title: "Free, and open source",
+  lead: "Every feature, no limit on developers. You pay for your server and your AI provider, and nothing to us.",
+  ways: [
     {
-      name: "Free",
-      price: "€0",
-      per: "forever",
-      audience: "To try it: a solo developer or a small team.",
-      features: [
-        { text: "1 machine" },
-        { text: "Up to 3 developers" },
-        { text: "Every security feature: lockdown, allowlist, connection log" },
+      name: "Use our dashboard",
+      text: "Sign up, run one command on your server, and create your first pod.",
+      points: [
+        "Your pods run on your machine",
+        "The dashboard never holds your code",
+        "We keep the dashboard up to date",
       ],
-      action: "start",
+      action: { label: cta.label, href: cta.href },
     },
     {
-      name: "Team",
-      price: "€20",
-      per: "per active developer / month",
-      detail: "Minimum 5 developers",
-      audience: "For teams of 10 to 150 developers, without a platform team.",
-      badge: "Most teams",
-      features: [
-        { text: "Unlimited machines and pods" },
-        { text: "Roles, and the git relay for private repositories" },
-        { text: "Email support" },
-        { text: "Model gateway, with a budget per pod" },
-        { text: "The Cost page" },
-        { text: "Blocked attempts in the dashboard" },
+      name: "Run everything yourself",
+      text: "Host the dashboard too. It takes a small server and a Supabase project.",
+      points: [
+        "The same code, the same features",
+        "Your accounts and settings stay with you",
+        "Open source, under the AGPL-3.0",
       ],
-      action: "start",
-    },
-    {
-      name: "Business",
-      price: "€40",
-      per: "per active developer / month",
-      detail: "Billed annually",
-      audience: "For companies with security or compliance requirements.",
-      features: [
-        { text: "Everything in Team" },
-        { text: "Priority support and installation help" },
-        { text: "Documents for your security review" },
-        { text: "SSO", coming: true },
-        { text: "Log export to your SIEM", coming: true },
-        { text: "Organization-wide rules", coming: true },
-        { text: "Longer log retention", coming: true },
-      ],
-      action: "contact",
+      action: { label: "Get the code on GitHub", href: site.repositoryUrl },
     },
   ],
-  actions: { start: "Start with a pod", contact: "Talk to us" },
-  notes: [
-    {
-      title: "Active developers only",
-      text: "A developer counts in a month when they have at least one pod. Nobody pays for someone who stopped using it.",
-    },
-    {
-      title: "Your servers, your model bills",
-      text: "Podded runs on your machines, and agents use your own provider account. You pay those directly, at cost.",
-    },
-  ],
+  later: {
+    title: "Will it stay free?",
+    text: "We may charge for the hosted dashboard one day. We'll tell you well before, and running it yourself stays free.",
+  },
+  help: {
+    title: "Need a hand?",
+    text: "With an installation, or with your security review:",
+  },
 } as const;
 
 export const closing = {

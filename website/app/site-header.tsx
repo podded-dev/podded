@@ -19,8 +19,8 @@ const LIGHT = {
   bar: "text-foreground",
   glass:
     "border-border/80 bg-white/90 shadow-[0_10px_30px_-14px_rgba(11,16,32,0.3)] backdrop-blur-xl",
-  link: "hover:text-brand-text hover:bg-[#2878f0]/[0.06]",
-  current: "text-brand-text bg-[#2878f0]/10",
+  link: "hover:bg-muted",
+  current: "text-brand-text bg-brand-soft",
   plain: "hover:text-brand-text",
   item: "hover:bg-muted",
   menu: "border-border/80 bg-white/90 shadow-[0_16px_40px_-16px_rgba(11,16,32,0.35)]",
@@ -43,7 +43,8 @@ const DARK: typeof LIGHT = {
 export function SiteHeader({ page = "home" }: { page?: "home" | "blog" }) {
   const home = page === "home";
   const [scrolled, setScrolled] = useState(false);
-  const [dark, setDark] = useState(false);
+  // The home page opens on a dark section, so its bar is drawn dark from the first paint.
+  const [dark, setDark] = useState(home);
   const [open, setOpen] = useState(false);
   const [active, setActive] = useState<string | null>(null);
 
@@ -119,7 +120,10 @@ export function SiteHeader({ page = "home" }: { page?: "home" | "blog" }) {
           <Logo />
         </Link>
 
-        <nav aria-label="Main" className="hidden items-center gap-1 text-sm md:flex">
+        <nav
+          aria-label="Main"
+          className="hidden items-center gap-1 text-sm whitespace-nowrap lg:flex"
+        >
           {links.map((link) => {
             const current = home && active === link.id;
             return (
@@ -152,13 +156,13 @@ export function SiteHeader({ page = "home" }: { page?: "home" | "blog" }) {
         <div className="flex items-center gap-1.5">
           <a
             href={login.href}
-            className={`hidden rounded-full px-3 py-1.5 text-sm font-medium transition-colors sm:inline-flex ${tone.plain}`}
+            className={`hidden rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors sm:inline-flex ${tone.plain}`}
           >
             {login.label}
           </a>
           <a
             href={start.href}
-            className="btn-hover bg-brand-gradient text-brand-foreground inline-flex h-10 items-center justify-center rounded-full px-3.5 text-sm font-medium whitespace-nowrap shadow-[0_8px_20px_-8px_rgba(40,120,240,0.6)] sm:px-4"
+            className="btn-hover bg-brand text-brand-foreground inline-flex h-10 items-center justify-center rounded-full px-3.5 text-sm font-semibold whitespace-nowrap sm:px-4"
           >
             {start.label}
           </a>
@@ -168,7 +172,7 @@ export function SiteHeader({ page = "home" }: { page?: "home" | "blog" }) {
             aria-controls="site-menu"
             aria-label={open ? "Close the menu" : "Open the menu"}
             onClick={() => setOpen((o) => !o)}
-            className={`inline-flex size-10 items-center justify-center rounded-full md:hidden ${tone.item}`}
+            className={`inline-flex size-10 items-center justify-center rounded-full lg:hidden ${tone.item}`}
           >
             <svg
               viewBox="0 0 16 16"
@@ -188,7 +192,7 @@ export function SiteHeader({ page = "home" }: { page?: "home" | "blog" }) {
       {open ? (
         <div
           id="site-menu"
-          className={`absolute inset-x-3 top-full mt-2 rounded-3xl border p-2 backdrop-blur-md md:hidden ${tone.bar} ${tone.menu}`}
+          className={`absolute inset-x-3 top-full mt-2 rounded-3xl border p-2 backdrop-blur-md lg:hidden ${tone.bar} ${tone.menu}`}
         >
           <nav aria-label="Main" className="grid text-[15px]">
             {links.map((link) => (

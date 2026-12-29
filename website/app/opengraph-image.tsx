@@ -1,5 +1,7 @@
 import { ImageResponse } from "next/og";
+import { hero } from "@/lib/content";
 import { site } from "@/lib/site";
+import { Mark } from "./logo";
 
 export const dynamic = "force-static";
 export const alt = `${site.name}: ${site.tagline}`;
@@ -14,14 +16,21 @@ export default function OpenGraphImage() {
         height: "100%",
         display: "flex",
         flexDirection: "column",
-        justifyContent: "center",
-        padding: 96,
-        background: "#0a0a0a",
-        color: "#fafafa",
+        justifyContent: "space-between",
+        padding: 80,
+        background: "#0b1020",
+        borderBottom: "24px solid #ffc24b",
+        color: "#f3f5fc",
       }}
     >
-      <div style={{ fontSize: 96, fontWeight: 700 }}>{site.name}</div>
-      <div style={{ fontSize: 48, marginTop: 24, color: "#d4d4d4" }}>{site.tagline}</div>
+      <div style={{ display: "flex", alignItems: "center", gap: 28, fontSize: 60 }}>
+        <Mark size={104} />
+        {site.name}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", fontSize: 68, lineHeight: 1.1 }}>
+        <span>{hero.title}</span>
+        <span>{hero.twist}</span>
+      </div>
     </div>,
     size,
   );
