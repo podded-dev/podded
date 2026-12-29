@@ -369,72 +369,41 @@ export const itTeams = {
   command: `curl -fsSL ${site.dashboardUrl}/install.sh | sudo bash -s -- --agent-token enr_...`,
 } as const;
 
-// Pricing: per active developer. The client runs the servers
-// and pays their model provider directly, so the price covers the software and the service.
-// Anything not built yet is marked `coming` (a test keeps it so).
+// Pricing: none, for now. The product has no plans, no limits and no billing, so the page names none.
+// The hosted dashboard may have a price one day, which is said here; do not promise it "forever".
 export const pricing = {
-  title: "Pay per active developer",
-  lead: "You run the servers and pay your model provider directly, so the price covers the software and the service, not the machines.",
-  coming: "coming",
-  plans: [
+  title: "Free, and open source",
+  lead: "Every feature, no limit on developers. You pay for your server and your AI provider, and nothing to us.",
+  ways: [
     {
-      name: "Free",
-      price: "€0",
-      per: "forever",
-      audience: "To try it: a solo developer or a small team.",
-      features: [
-        { text: "1 machine" },
-        { text: "Up to 3 developers" },
-        { text: "Every security feature: lockdown, allowlist, connection log" },
+      name: "Use our dashboard",
+      text: "Sign up, run one command on your server, and create your first pod.",
+      points: [
+        "Your pods run on your machine",
+        "The dashboard never holds your code",
+        "We keep the dashboard up to date",
       ],
-      action: "start",
+      action: { label: cta.label, href: cta.href },
     },
     {
-      name: "Team",
-      price: "€20",
-      per: "per active developer / month",
-      detail: "Minimum 5 developers",
-      audience: "For teams of 10 to 150 developers, without a platform team.",
-      badge: "Most teams",
-      features: [
-        { text: "Unlimited machines and pods" },
-        { text: "Roles, and the git relay for private repositories" },
-        { text: "Email support" },
-        { text: "Model gateway, with a budget per pod" },
-        { text: "The Cost page" },
-        { text: "Blocked attempts in the dashboard" },
+      name: "Run everything yourself",
+      text: "Host the dashboard too. It takes a small server and a Supabase project.",
+      points: [
+        "The same code, the same features",
+        "Your accounts and settings stay with you",
+        "Open source, under the AGPL-3.0",
       ],
-      action: "start",
-    },
-    {
-      name: "Business",
-      price: "€40",
-      per: "per active developer / month",
-      detail: "Billed annually",
-      audience: "For companies with security or compliance requirements.",
-      features: [
-        { text: "Everything in Team" },
-        { text: "Priority support and installation help" },
-        { text: "Documents for your security review" },
-        { text: "SSO", coming: true },
-        { text: "Log export to your SIEM", coming: true },
-        { text: "Organization-wide rules", coming: true },
-        { text: "Longer log retention", coming: true },
-      ],
-      action: "contact",
+      action: { label: "Get the code on GitHub", href: site.repositoryUrl },
     },
   ],
-  actions: { start: "Start with a pod", contact: "Talk to us" },
-  notes: [
-    {
-      title: "Active developers only",
-      text: "A developer counts in a month when they have at least one pod. Nobody pays for someone who stopped using it.",
-    },
-    {
-      title: "Your servers, your model bills",
-      text: "Podded runs on your machines, and agents use your own provider account. You pay those directly, at cost.",
-    },
-  ],
+  later: {
+    title: "Will it stay free?",
+    text: "We may charge for the hosted dashboard one day. We'll tell you well before, and running it yourself stays free.",
+  },
+  help: {
+    title: "Need a hand?",
+    text: "With an installation, or with your security review:",
+  },
 } as const;
 
 export const closing = {

@@ -22,6 +22,7 @@ export function SiteFooter({ page = "home" }: { page?: "home" | "blog" }) {
       links: [
         { label: "Documentation", href: docs.href },
         { label: "Blog", href: "/blog" },
+        { label: "GitHub", href: site.repositoryUrl },
         { label: "Feedback", href: `mailto:${site.contactEmail}` },
       ],
     },
@@ -70,8 +71,7 @@ export function SiteFooter({ page = "home" }: { page?: "home" | "blog" }) {
           </div>
         </div>
         <p className="text-muted-foreground border-border mt-12 border-t pt-6 text-xs">
-          &copy; 2026 Podded. The software is provided under the licence in the repository&apos;s
-          LICENSE file.
+          &copy; 2026 Podded. Open source, under the AGPL-3.0.
         </p>
       </div>
     </footer>

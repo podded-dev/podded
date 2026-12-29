@@ -41,13 +41,11 @@ describe("page content", () => {
     expect([...content.hero.agents].sort()).toEqual(agents.sort());
   });
 
-  it("prices plans honestly: unbuilt features marked as coming", () => {
-    const planned = /SSO|SIEM|retention|organization-wide/i;
-    for (const plan of content.pricing.plans) {
-      for (const feature of plan.features) {
-        if (planned.test(feature.text)) expect(feature).toHaveProperty("coming", true);
-      }
-    }
+  it("names no price or plan while the product has none, and does not promise the hosted one forever", () => {
+    const pricing = JSON.stringify(content.pricing);
+    expect(pricing).not.toMatch(/[€$£]\s?\d|per month|forever/i);
+    expect(pricing).toMatch(/may charge for the hosted dashboard/);
+    expect(pricing).toMatch(/AGPL-3\.0/);
   });
 
   it("lists the header's links in the order the sections appear on the page", () => {

@@ -35,7 +35,6 @@ const nightButton = `${buttonBase} border border-[#47547f] hover:border-[#f3f5fc
 
 const ICONS = {
   check: "M3.5 8.5l3 3 6-7",
-  cross: "M4.5 4.5l7 7M11.5 4.5l-7 7",
 };
 
 // One per feature told in words alone.
@@ -139,55 +138,16 @@ function Card({ title, mono, children }: { title: string; mono?: boolean; childr
   );
 }
 
-// The page's one mark for a list row: allowed (green check), refused (red cross), or not built
-// yet (a grey check). `onDark` picks the colours that read on navy.
-const MARK_TONES = {
-  yes: { light: "bg-[#34b27d]/15 text-[#1f8a5c]", dark: "bg-[#5dd39e]/15 text-[#5dd39e]" },
-  no: { light: "bg-red-500/10 text-red-600", dark: "bg-[#f0847c]/15 text-[#f0847c]" },
-  soon: { light: "bg-muted text-muted-foreground/60", dark: "bg-white/10 text-white/50" },
-};
-
-function Mark({
-  kind = "yes",
-  onDark,
-  className,
-}: {
-  kind?: keyof typeof MARK_TONES;
-  onDark?: boolean;
-  className?: string;
-}) {
+/** The mark of a list row: a green check. */
+function Check({ onDark }: { onDark?: boolean }) {
   return (
     <span
       aria-hidden="true"
-      className={`flex size-5 flex-none items-center justify-center rounded-full ${MARK_TONES[kind][onDark ? "dark" : "light"]} ${className ?? ""}`}
+      className={`mt-0.5 flex size-5 flex-none items-center justify-center rounded-full ${
+        onDark ? "bg-[#5dd39e]/15 text-[#5dd39e]" : "bg-[#34b27d]/15 text-[#1f8a5c]"
+      }`}
     >
-      <Icon d={kind === "no" ? ICONS.cross : ICONS.check} className="size-3" />
-    </span>
-  );
-}
-
-// The page's chips, in two tones: `brand` names something the product has, `quiet` notes a
-// status. (The featured plan's badge is the one solid one.)
-const TAG_TONES = {
-  brand: "border-transparent bg-brand-soft text-brand-text",
-  quiet: "border-border text-muted-foreground",
-  solid: "border-transparent bg-brand text-brand-foreground",
-};
-
-function Tag({
-  tone = "brand",
-  className,
-  children,
-}: {
-  tone?: keyof typeof TAG_TONES;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium ${TAG_TONES[tone]} ${className ?? ""}`}
-    >
-      {children}
+      <Icon d={ICONS.check} className="size-3" />
     </span>
   );
 }
@@ -424,7 +384,9 @@ export default function Home() {
           <ul className="mt-5 flex flex-wrap gap-2">
             {itTeams.platform.map((p) => (
               <li key={p}>
-                <Tag>{p}</Tag>
+                <span className="bg-brand-soft text-brand-text inline-flex rounded-full px-2.5 py-1 text-xs font-medium">
+                  {p}
+                </span>
               </li>
             ))}
           </ul>
@@ -456,75 +418,60 @@ export default function Home() {
         </Section>
 
         <Section id="pricing" eyebrow="Pricing" title={pricing.title} lead={pricing.lead} centered>
-          <ul className="grid gap-5 lg:grid-cols-3">
-            {pricing.plans.map((plan) => {
-              const featured = "badge" in plan;
-              const quiet = featured ? "text-[#9aa3c2]" : "text-muted-foreground";
-              const href =
-                plan.action === "contact"
-                  ? `mailto:${site.contactEmail}?subject=Podded%20${plan.name}`
-                  : start.href;
+          <ul className="grid gap-5 lg:grid-cols-2">
+            {pricing.ways.map((way, i) => {
+              const hosted = i === 0;
               return (
                 <li
-                  key={plan.name}
-                  className={`reveal relative flex flex-col rounded-2xl border p-7 ${
-                    featured
-                      ? "border-transparent bg-[#0b1020] text-[#edf0fa]"
-                      : "border-border bg-card"
+                  key={way.name}
+                  className={`reveal flex flex-col rounded-3xl p-7 sm:p-10 ${
+                    hosted ? "bg-[#0b1020] text-[#edf0fa]" : "border-border bg-card border"
                   }`}
                 >
-                  {featured ? (
-                    <Tag tone="solid" className="absolute -top-3 left-7">
-                      {plan.badge}
-                    </Tag>
-                  ) : null}
-                  <h3 className="text-lg font-semibold">{plan.name}</h3>
-                  <p className={`${quiet} mt-1 min-h-10 text-sm`}>{plan.audience}</p>
-                  <p className="mt-5">
-                    <span className="block text-5xl font-semibold tracking-[-0.03em]">
-                      {plan.price}
-                    </span>
-                    <span className={`${quiet} mt-1 block text-sm`}>{plan.per}</span>
-                  </p>
-                  <p className={`${quiet} mt-1 min-h-4 text-xs`}>
-                    {"detail" in plan ? plan.detail : null}
-                  </p>
-                  <a
-                    href={href}
-                    className={`mt-6 w-full ${featured ? primaryButton : secondaryButton}`}
+                  <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">{way.name}</h3>
+                  <p
+                    className={`mt-3 text-base leading-relaxed sm:text-lg ${hosted ? "text-[#9aa3c2]" : "text-muted-foreground"}`}
                   >
-                    {pricing.actions[plan.action]}
-                  </a>
-                  <ul
-                    className={`mt-7 grid gap-3 border-t pt-6 text-sm ${featured ? "border-white/12" : "border-border"}`}
-                  >
-                    {plan.features.map((feature) => {
-                      const coming = "coming" in feature;
-                      return (
-                        <li key={feature.text} className="flex items-start gap-3">
-                          <Mark kind={coming ? "soon" : "yes"} onDark={featured} />
-                          <span className={coming ? quiet : undefined}>{feature.text}</span>
-                          {coming ? (
-                            <Tag tone="quiet" className="-my-0.5 ml-auto flex-none">
-                              {pricing.coming}
-                            </Tag>
-                          ) : null}
-                        </li>
-                      );
-                    })}
+                    {way.text}
+                  </p>
+                  <ul className="mt-7 mb-9 grid gap-3.5">
+                    {way.points.map((point) => (
+                      <li key={point} className="flex items-start gap-3">
+                        <Check onDark={hosted} />
+                        {point}
+                      </li>
+                    ))}
                   </ul>
+                  <a
+                    href={way.action.href}
+                    className={`mt-auto ${hosted ? primaryButton : secondaryButton}`}
+                  >
+                    {way.action.label}
+                  </a>
                 </li>
               );
             })}
           </ul>
-          <ul className="mt-12 grid gap-8 sm:grid-cols-2">
-            {pricing.notes.map((note) => (
-              <li key={note.title} className="reveal">
-                <h3 className="font-medium">{note.title}</h3>
-                <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">{note.text}</p>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-12 grid gap-8 sm:grid-cols-2">
+            <div className="reveal">
+              <h3 className="text-lg font-semibold tracking-tight">{pricing.later.title}</h3>
+              <p className="text-muted-foreground mt-1.5 max-w-lg text-base leading-relaxed">
+                {pricing.later.text}
+              </p>
+            </div>
+            <div className="reveal">
+              <h3 className="text-lg font-semibold tracking-tight">{pricing.help.title}</h3>
+              <p className="text-muted-foreground mt-1.5 max-w-lg text-base leading-relaxed">
+                {pricing.help.text}{" "}
+                <a
+                  href={`mailto:${site.contactEmail}?subject=Help%20with%20Podded`}
+                  className="text-brand-text underline underline-offset-4"
+                >
+                  {site.contactEmail}
+                </a>
+              </p>
+            </div>
+          </div>
         </Section>
 
         <section aria-labelledby="closing-title" className="px-5 py-16 sm:py-24">

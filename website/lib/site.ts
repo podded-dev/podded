@@ -13,6 +13,7 @@ export const site = {
   dashboardUrl: process.env.DASHBOARD_URL ?? dashboardDefault,
   docsUrl: process.env.DOCS_URL ?? docsDefault,
   contactEmail: "hello@podded.dev",
+  repositoryUrl: "https://github.com/podded-dev/podded",
   tagline: "AI coding agents, sealed on your own machine.",
   description:
     "Podded gives each developer a sealed pod on your machine, with the repositories, tools and hosts their role allows. Developers SSH in and work as usual; every connection out is logged.",
