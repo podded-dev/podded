@@ -11,9 +11,18 @@ const itemClassName =
 /**
  * The "⋯" menu at the end of an installation's row: straight to its overview, its settings or its
  * history without opening the overview first. Revoking is deliberately not here: it cannot be
- * undone, so it stays on the overview page behind its confirmation.
+ * undone, so it stays on the overview page behind its confirmation. An archived installation has no
+ * settings to edit.
  */
-export function RowActions({ installationId, name }: { installationId: string; name: string }) {
+export function RowActions({
+  installationId,
+  name,
+  archived,
+}: {
+  installationId: string;
+  name: string;
+  archived: boolean;
+}) {
   const base = `/installations/${installationId}`;
   return (
     <Menu.Root>
@@ -29,9 +38,11 @@ export function RowActions({ installationId, name }: { installationId: string; n
             <Menu.LinkItem href={base} className={itemClassName}>
               Overview
             </Menu.LinkItem>
-            <Menu.LinkItem href={`${base}/settings`} className={itemClassName}>
-              Edit settings
-            </Menu.LinkItem>
+            {archived ? null : (
+              <Menu.LinkItem href={`${base}/settings`} className={itemClassName}>
+                Edit settings
+              </Menu.LinkItem>
+            )}
             <Menu.LinkItem href={`${base}/history`} className={itemClassName}>
               Settings history
             </Menu.LinkItem>

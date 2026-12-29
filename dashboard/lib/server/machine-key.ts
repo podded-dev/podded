@@ -5,6 +5,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 
 import { AGE_RECIPIENT_PATTERN } from "@/lib/contracts";
+import { ARCHIVED_MESSAGE } from "@/lib/installations/archived";
 
 import { createAdminClient } from "./admin-client";
 import { writeAudit } from "./audit";
@@ -27,6 +28,7 @@ export function machineKeyFingerprint(recipient: string): string {
 
 const MESSAGES = {
   forbidden: "You are not allowed to do that.",
+  archived: ARCHIVED_MESSAGE,
   invalid: "Check the machine key and try again.",
   not_workspaces: "Only an installation in workspace mode has a machine key.",
   changed: "This key is no longer waiting for confirmation: reload the page.",
@@ -73,6 +75,7 @@ async function decide(
   const admin = createAdminClient();
   const installation = await managedInstallation(admin, userId, installationId);
   if (!installation) throw new MachineKeyError("forbidden");
+  if (installation.archived) throw new MachineKeyError("archived");
   if (installation.mode !== "workspaces") throw new MachineKeyError("not_workspaces");
   const { orgId, name } = installation;
 
@@ -106,7 +109,7 @@ async function decide(
  * Confirms a key the installation's agent reported, still waiting for a decision: it becomes the key
  * secrets are sealed to, in place of the one confirmed before.
  *
- * Throws MachineKeyError "forbidden", "invalid", "not_workspaces", "changed" (the key is no longer
+ * Throws MachineKeyError "forbidden", "archived", "invalid", "not_workspaces", "changed" (the key is no longer
  * waiting) or "audit_failed"; any other error is our failure.
  */
 export async function confirmMachineKey(args: {

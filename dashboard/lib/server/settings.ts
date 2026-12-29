@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { type InstallationMode, installationModeSchema } from "@/lib/contracts";
+import { ARCHIVED_MESSAGE } from "@/lib/installations/archived";
 import {
   diffStoredSettings,
   parseStoredSettings,
@@ -15,6 +16,7 @@ import { writeAudit } from "./audit";
 
 const MESSAGES = {
   forbidden: "You are not allowed to do that.",
+  archived: ARCHIVED_MESSAGE,
   invalid: "These settings are not valid. Check them and try again.",
   unchanged: "Nothing changed since the last saved version, so there is nothing to save.",
   conflict:
@@ -47,6 +49,7 @@ const installationRow = z.object({
   name: z.string(),
   // Null until the agent reports it (an agent from before workspace mode: chat).
   mode: installationModeSchema.nullable().optional(),
+  archived_at: z.string().nullable().optional(),
 });
 const saveAnswer = z.discriminatedUnion("out_status", [
   z.object({
@@ -79,7 +82,7 @@ async function authorize(
 ): Promise<{ orgId: string; name: string; mode: InstallationMode | null }> {
   const lookup = await admin
     .from("installations")
-    .select("org_id, name, mode")
+    .select("org_id, name, mode, archived_at")
     .eq("id", installationId)
     .maybeSingle();
   if (lookup.error) throw new Error("Could not save the settings.");
@@ -95,6 +98,7 @@ async function authorize(
     .maybeSingle();
   if (membership.error) throw new Error("Could not check your permissions.");
   if (!managerRow.safeParse(membership.data).success) throw new SettingsError("forbidden");
+  if (installation.data.archived_at) throw new SettingsError("archived");
 
   return { orgId, name: installation.data.name, mode: installation.data.mode ?? null };
 }
@@ -189,7 +193,7 @@ async function storeVersion(
  * identical to the latest version are "unchanged", and the version number is given there, so two
  * simultaneous saves never share one.
  *
- * Throws SettingsError "forbidden", "invalid", "other_mode", "unchanged", "conflict", or
+ * Throws SettingsError "forbidden", "archived", "invalid", "other_mode", "unchanged", "conflict", or
  * "audit_failed" (the version stands: saved settings are never taken back because the audit entry
  * failed).
  */
@@ -223,7 +227,7 @@ export async function saveSettings(input: {
  * version saved since `baseVersion` is a conflict, restoring what is already the latest is
  * "unchanged"), and the audit action is settings.restored.
  *
- * Throws SettingsError "forbidden", "invalid", "version_not_found", "other_mode", "unreadable"
+ * Throws SettingsError "forbidden", "archived", "invalid", "version_not_found", "other_mode", "unreadable"
  * (the old settings no longer match the contract), "unchanged", "conflict", or "audit_failed" (the
  * new version stands).
  */

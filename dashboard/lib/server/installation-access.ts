@@ -15,6 +15,7 @@ const installationRow = z.object({
   org_id: z.uuid(),
   name: z.string(),
   mode: installationModeSchema.nullable().optional(),
+  archived_at: z.string().nullable().optional(),
 });
 
 export type ManagedInstallation = {
@@ -22,6 +23,8 @@ export type ManagedInstallation = {
   name: string;
   /** Null until the agent reports it (then: chat). */
   mode: z.infer<typeof installationModeSchema> | null;
+  /** Archived: read-only, so the caller refuses any write. */
+  archived: boolean;
 };
 
 /**
@@ -36,13 +39,13 @@ export async function managedInstallation(
 ): Promise<ManagedInstallation | null> {
   const lookup = await admin
     .from("installations")
-    .select("org_id, name, mode")
+    .select("org_id, name, mode, archived_at")
     .eq("id", installationId)
     .maybeSingle();
   if (lookup.error) throw new Error("Could not read the installation.");
   const installation = installationRow.safeParse(lookup.data);
   if (!installation.success) return null;
-  const { org_id: orgId, name, mode } = installation.data;
+  const { org_id: orgId, name, mode, archived_at } = installation.data;
   if (!(await canManageOrg(admin, userId, orgId))) return null;
-  return { orgId, name, mode: mode ?? null };
+  return { orgId, name, mode: mode ?? null, archived: Boolean(archived_at) };
 }

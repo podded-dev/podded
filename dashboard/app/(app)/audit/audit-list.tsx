@@ -12,6 +12,8 @@ import type { AuditPage } from "./load-audit";
 const ACTION_LABELS = {
   "installation.created": "Installation added",
   "installation.revoked": "Installation revoked",
+  "installation.archived": "Installation archived",
+  "installation.restored": "Installation restored",
   "installation.update_requested": "Update requested",
   "settings.saved": "Settings saved",
   "settings.restored": "Settings restored",

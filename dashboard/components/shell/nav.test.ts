@@ -143,7 +143,12 @@ describe("activeHref", () => {
 });
 
 describe("breadcrumbTrail", () => {
-  const PARIS: NavInstallation = { id: "0b6ac2f4", name: "paris-01", mode: "workspaces" };
+  const PARIS: NavInstallation = {
+    id: "0b6ac2f4",
+    name: "paris-01",
+    mode: "workspaces",
+    archived: false,
+  };
   const trail = (pathname: string) => breadcrumbTrail(pathname, "Acme Corp", [PARIS]);
   const ORGANIZATION = { label: "Acme Corp" };
 
@@ -206,8 +211,18 @@ describe("breadcrumbTrail", () => {
 });
 
 describe("installationSwitchHref", () => {
-  const PARIS: NavInstallation = { id: "0b6ac2f4", name: "paris-01", mode: "workspaces" };
-  const lille: NavInstallation = { id: "2d8ce4b6", name: "lille-04", mode: "workspaces" };
+  const PARIS: NavInstallation = {
+    id: "0b6ac2f4",
+    name: "paris-01",
+    mode: "workspaces",
+    archived: false,
+  };
+  const lille: NavInstallation = {
+    id: "2d8ce4b6",
+    name: "lille-04",
+    mode: "workspaces",
+    archived: false,
+  };
 
   it("keeps the admin on the page they were on when the target has it", () => {
     expect(installationSwitchHref(`/installations/${PARIS.id}/pods`, lille)).toBe(
@@ -216,7 +231,12 @@ describe("installationSwitchHref", () => {
   });
 
   it("lands on the target's overview when the target has no such page", () => {
-    const lyon: NavInstallation = { id: "1c7bd3a5", name: "lyon-02", mode: "chat" };
+    const lyon: NavInstallation = {
+      id: "1c7bd3a5",
+      name: "lyon-02",
+      mode: "chat",
+      archived: false,
+    };
     expect(installationSwitchHref(`/installations/${PARIS.id}/pods`, lyon)).toBe(
       `/installations/${lyon.id}`,
     );

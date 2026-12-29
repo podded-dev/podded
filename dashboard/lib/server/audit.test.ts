@@ -50,6 +50,8 @@ describe("writeAudit", () => {
     expect([...AUDIT_ACTIONS]).toEqual([
       "installation.created",
       "installation.revoked",
+      "installation.archived",
+      "installation.restored",
       "installation.update_requested",
       "settings.saved",
       "settings.restored",

@@ -2,15 +2,16 @@
 
 import { revalidatePath } from "next/cache";
 
+import * as archive from "@/lib/server/archive";
 import * as enrollment from "@/lib/server/enrollment";
 import { redact } from "@/lib/server/redact";
 import { ReleaseTargetError, setTargetRelease } from "@/lib/server/release-target";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 import type {
+  ChangeInstallationResult,
   CreateInstallationResult,
   RequestUpdateResult,
-  RevokeInstallationResult,
 } from "./action-results";
 
 const INSTALLATIONS_PATH = "/installations";
@@ -31,6 +32,7 @@ async function currentUserId(): Promise<string | null> {
 function messageFor(error: unknown, action: string): string {
   if (error instanceof enrollment.EnrollmentError) return error.message;
   if (error instanceof ReleaseTargetError) return error.message;
+  if (error instanceof archive.ArchiveError) return error.message;
   console.error(`${action} failed:`, redact(error));
   return SOMETHING_WENT_WRONG;
 }
@@ -56,20 +58,48 @@ export async function createInstallation(
   }
 }
 
-/** Revokes an installation's agent keys. Only an owner or admin of its organization may. */
-export async function revokeInstallation(
+/** Runs `change` as the logged-in user, then refreshes the list and the installation's own page. */
+async function changeInstallation(
+  action: string,
   installationId: string,
-): Promise<RevokeInstallationResult> {
+  change: (input: { userId: string; installationId: string }) => Promise<void>,
+): Promise<ChangeInstallationResult> {
   try {
     const userId = await currentUserId();
     if (!userId) return { status: "error", message: SESSION_ENDED };
 
-    await enrollment.revokeInstallation({ userId, installationId });
+    await change({ userId, installationId });
     revalidatePath(INSTALLATIONS_PATH);
+    revalidatePath(`${INSTALLATIONS_PATH}/${installationId}`);
     return { status: "ok" };
   } catch (error) {
-    return { status: "error", message: messageFor(error, "revokeInstallation") };
+    return { status: "error", message: messageFor(error, action) };
   }
+}
+
+/** Revokes an installation's agent keys. Only an owner or admin of its organization may. */
+export async function revokeInstallation(
+  installationId: string,
+): Promise<ChangeInstallationResult> {
+  return changeInstallation("revokeInstallation", installationId, enrollment.revokeInstallation);
+}
+
+/**
+ * Archives a revoked installation: hidden from the list and the switcher, nothing deleted. Only an
+ * owner or admin of its organization may, and only once its access is revoked; the database checks
+ * both.
+ */
+export async function archiveInstallation(
+  installationId: string,
+): Promise<ChangeInstallationResult> {
+  return changeInstallation("archiveInstallation", installationId, archive.archiveInstallation);
+}
+
+/** Brings an archived installation back to the list, still revoked. Same rules as archiving. */
+export async function restoreInstallation(
+  installationId: string,
+): Promise<ChangeInstallationResult> {
+  return changeInstallation("restoreInstallation", installationId, archive.restoreInstallation);
 }
 
 /**

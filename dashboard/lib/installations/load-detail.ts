@@ -30,6 +30,8 @@ const installationRow = z.object({
   release_version: z.string().nullable().catch(null),
   target_release_version: z.string().nullable().catch(null),
   target_release_at: z.string().nullable().catch(null),
+  revoked_at: z.string().nullable(),
+  archived_at: z.string().nullable(),
 });
 const reportRow = z.object({
   id: z.number(),
@@ -59,7 +61,7 @@ export async function loadInstallationDetail(
     .from("installations")
     .select(
       "id, name, state, applied_version, agent_version, chart_version, last_seen_at, chat_url, mode, pods, " +
-        "release_version, target_release_version, target_release_at",
+        "release_version, target_release_version, target_release_at, revoked_at, archived_at",
     )
     .eq("id", installationId)
     .maybeSingle();

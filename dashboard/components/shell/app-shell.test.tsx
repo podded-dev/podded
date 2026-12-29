@@ -17,17 +17,20 @@ const PARIS: NavInstallation = {
   id: "0b6ac2f4-3b7e-4d7c-8d2c-5a1f0e7b9c11",
   name: "paris-01",
   mode: "workspaces",
+  archived: false,
 };
 const LYON: NavInstallation = {
   id: "1c7bd3a5-4c8f-4e8d-9e3d-6b2a1f8c0d22",
   name: "lyon-02",
   mode: "chat",
+  archived: false,
 };
 
 const LILLE: NavInstallation = {
   id: "2d8ce4b6-5d9a-4f9e-af4e-7c3b2a9d1e33",
   name: "lille-04",
   mode: "workspaces",
+  archived: false,
 };
 
 const shell = (
@@ -315,6 +318,40 @@ describe("the installation switcher", () => {
     expect(
       screen.getByRole("menuitem", { name: "lyon-02" }).getAttribute("aria-current"),
     ).toBeNull();
+  });
+
+  describe("with an archived installation", () => {
+    const OLD: NavInstallation = {
+      id: "3e9df5c7-6e0b-4a0f-ba5f-8d4c3b0e2f44",
+      name: "old-05",
+      mode: "workspaces",
+      archived: true,
+    };
+
+    it("does not offer it", async () => {
+      pathname = `/installations/${PARIS.id}/pods`;
+      render(shell(<p>page content</p>, [PARIS, OLD, LYON]));
+      await openSwitcher();
+      expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual([
+        "paris-01",
+        "lyon-02",
+      ]);
+    });
+
+    it("is an inert label when the only other installation is archived", () => {
+      pathname = `/installations/${PARIS.id}/pods`;
+      const { container } = render(shell(<p>page content</p>, [PARIS, OLD]));
+      expect(container.querySelector("aside")!.querySelector("button")).toBeNull();
+    });
+
+    it("still names it and its pages while you are on them, and leads back to the others", async () => {
+      pathname = `/installations/${OLD.id}/history`;
+      render(shell(<p>page content</p>, [PARIS, OLD]));
+      expect(crumbs()).toEqual(["Acme Corp", "old-05", "History"]);
+      expect(current()).toEqual(["History"]);
+      await openSwitcher();
+      expect(screen.getAllByRole("menuitem").map((item) => item.textContent)).toEqual(["paris-01"]);
+    });
   });
 
   it("is an inert label with one installation: no menu, and no chevron promising one", () => {

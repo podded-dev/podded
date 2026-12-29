@@ -31,18 +31,24 @@ beforeEach(() => {
 });
 
 describe("listInstallationsForNav", () => {
-  it("gives the id, name and mode of each installation, newest first", async () => {
+  it("gives the id, name and mode of each installation, and whether it is archived, newest first", async () => {
     result = {
       data: [
-        { id: A, name: "paris-01", mode: "workspaces", state: "ok" },
-        { id: B, name: "lyon-02", mode: "chat", state: "ok" },
+        { id: A, name: "paris-01", mode: "workspaces", state: "ok", archived_at: null },
+        {
+          id: B,
+          name: "lyon-02",
+          mode: "chat",
+          state: "ok",
+          archived_at: "2026-12-29T10:00:00+00:00",
+        },
       ],
       error: null,
     };
 
     await expect(listInstallationsForNav()).resolves.toEqual([
-      { id: A, name: "paris-01", mode: "workspaces" },
-      { id: B, name: "lyon-02", mode: "chat" },
+      { id: A, name: "paris-01", mode: "workspaces", archived: false },
+      { id: B, name: "lyon-02", mode: "chat", archived: true },
     ]);
     expect(from).toHaveBeenCalledWith("installations");
     expect(calls.find((call) => call.method === "order")?.args).toEqual([
@@ -53,7 +59,9 @@ describe("listInstallationsForNav", () => {
 
   it("asks only for what the navigation shows, never settings, tokens or credentials", async () => {
     await listInstallationsForNav();
-    expect(calls.find((call) => call.method === "select")?.args[0]).toBe("id, name, mode, state");
+    expect(calls.find((call) => call.method === "select")?.args[0]).toBe(
+      "id, name, mode, state, archived_at",
+    );
   });
 
   it.each([
@@ -62,9 +70,9 @@ describe("listInstallationsForNav", () => {
     ["a machine that never enrolled as having no mode", null, "pending", null],
     ["a machine that enrolled but has not reported as having no mode", null, "connected", null],
   ])("gives %s", async (_what, mode, state, expected) => {
-    result = { data: [{ id: A, name: "paris-01", mode, state }], error: null };
+    result = { data: [{ id: A, name: "paris-01", mode, state, archived_at: null }], error: null };
     await expect(listInstallationsForNav()).resolves.toEqual([
-      { id: A, name: "paris-01", mode: expected },
+      { id: A, name: "paris-01", mode: expected, archived: false },
     ]);
   });
 
@@ -79,7 +87,7 @@ describe("listInstallationsForNav", () => {
 
   it("throws on a row it does not understand", async () => {
     result = {
-      data: [{ id: "not-a-uuid", name: "paris-01", mode: "chat", state: "ok" }],
+      data: [{ id: "not-a-uuid", name: "paris-01", mode: "chat", state: "ok", archived_at: null }],
       error: null,
     };
     await expect(listInstallationsForNav()).rejects.toThrow("Could not load installations.");

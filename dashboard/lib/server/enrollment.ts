@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import { AGENT_KEY_PREFIX, ENROLLMENT_TOKEN_PREFIX } from "@/lib/contracts";
 
+import { ARCHIVED_MESSAGE } from "@/lib/installations/archived";
 import { installationNameSchema } from "@/lib/installations/name";
 
 import { createAdminClient } from "./admin-client";
@@ -15,6 +16,7 @@ export const ENROLLMENT_TOKEN_TTL_SECONDS = 24 * 60 * 60;
 
 const MESSAGES = {
   forbidden: "You are not allowed to do that.",
+  archived: ARCHIVED_MESSAGE,
   invalid: "Check the name and try again.",
   audit_failed: "The change was made, but it could not be recorded in the audit log.",
 } as const;
@@ -39,7 +41,11 @@ const revokeInput = z.object({ userId: z.uuid(), installationId: z.uuid() });
 const createdRow = z.object({ installation_id: z.uuid(), expires_at: z.string() });
 const enrolledRow = z.object({ installation_id: z.uuid() });
 const consumedRow = z.object({ installation_id: z.uuid(), org_id: z.uuid() });
-const installationRow = z.object({ org_id: z.uuid(), name: z.string() });
+const installationRow = z.object({
+  org_id: z.uuid(),
+  name: z.string(),
+  archived_at: z.string().nullable().optional(),
+});
 
 // The plain token is `enr_` plus url-safe base64, and never longer than the contract allows.
 const TOKEN_FORMAT = new RegExp(`^${ENROLLMENT_TOKEN_PREFIX}[A-Za-z0-9_-]{1,196}$`);
@@ -163,7 +169,7 @@ export async function enrollAgent(input: {
  * yet is spent. The caller must be an owner or admin of the installation's organization; an
  * installation that does not exist is refused the same way, so ids cannot be probed.
  *
- * Throws EnrollmentError "forbidden" or "invalid", or "audit_failed" (the revocation stands: a
+ * Throws EnrollmentError "forbidden", "archived" or "invalid", or "audit_failed" (the revocation stands: a
  * revoked key is never restored just because the audit entry failed).
  */
 export async function revokeInstallation(input: {
@@ -177,7 +183,7 @@ export async function revokeInstallation(input: {
   const admin = createAdminClient();
   const lookup = await admin
     .from("installations")
-    .select("org_id, name")
+    .select("org_id, name, archived_at")
     .eq("id", installationId)
     .maybeSingle();
   if (lookup.error) throw new Error("Could not revoke the installation.");
@@ -186,6 +192,8 @@ export async function revokeInstallation(input: {
   const orgId = installation.data.org_id;
 
   await assertCanManage(admin, userId, orgId);
+  // Archived, so revoked already: nothing to do but add to its history.
+  if (installation.data.archived_at) throw new EnrollmentError("archived");
 
   const { data, error } = await admin.rpc("revoke_installation", {
     p_installation_id: installationId,

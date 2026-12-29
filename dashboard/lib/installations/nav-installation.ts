@@ -6,4 +6,6 @@ export type NavInstallation = {
   name: string;
   /** What it runs (`installationMode`); null until its machine has reported. */
   mode: InstallationMode | null;
+  /** Archived: its pages still have their menu, but the switcher does not offer it. */
+  archived: boolean;
 };

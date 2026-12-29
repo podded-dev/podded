@@ -31,6 +31,7 @@ const installation = (id: string, overrides: Record<string, unknown> = {}) => ({
   last_seen_at: "2026-11-05T11:59:30.000Z",
   applied_version: 4,
   agent_version: "0.3.1",
+  archived_at: null,
   ...overrides,
 });
 
@@ -100,11 +101,25 @@ describe("listInstallations", () => {
     results.installations = { data: [installation(A)], error: null };
     await listInstallations();
     const select = calls.find((call) => call.table === "installations" && call.method === "select");
-    expect(select?.args[0]).toBe("id, name, state, last_seen_at, applied_version, agent_version");
+    expect(select?.args[0]).toBe(
+      "id, name, state, last_seen_at, applied_version, agent_version, archived_at",
+    );
     const versions = calls.find(
       (call) => call.table === "settings_versions" && call.method === "select",
     );
     expect(versions?.args[0]).toBe("installation_id, version");
+  });
+
+  it("says which are archived, for the page to hide them", async () => {
+    const archivedAt = "2026-12-29T10:00:00+00:00";
+    results.installations = {
+      data: [installation(A), installation(B, { archived_at: archivedAt })],
+      error: null,
+    };
+    expect((await listInstallations()).map((row) => [row.id, row.archived_at])).toEqual([
+      [A, null],
+      [B, archivedAt],
+    ]);
   });
 
   it("throws rather than showing an empty list when a query fails", async () => {

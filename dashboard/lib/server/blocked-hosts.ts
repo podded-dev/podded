@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { aliasSchema, HOSTNAME_PATTERN } from "@/lib/contracts";
+import { ARCHIVED_MESSAGE } from "@/lib/installations/archived";
 
 import { createAdminClient } from "./admin-client";
 import { writeAudit } from "./audit";
@@ -15,6 +16,7 @@ import { type ManagedInstallation, managedInstallation } from "./installation-ac
 
 const MESSAGES = {
   forbidden: "You are not allowed to do that.",
+  archived: ARCHIVED_MESSAGE,
   invalid: "Check the host and try again.",
   not_workspaces: "Only an installation in workspace mode has roles.",
   audit_failed: "The host was dismissed, but it could not be recorded in the audit log.",
@@ -58,6 +60,7 @@ async function workspaceInstallation(
 ): Promise<ManagedInstallation> {
   const installation = await managedInstallation(admin, userId, installationId);
   if (!installation) throw new BlockedHostError("forbidden");
+  if (installation.archived) throw new BlockedHostError("archived");
   if (installation.mode !== "workspaces") throw new BlockedHostError("not_workspaces");
   return installation;
 }
@@ -67,7 +70,7 @@ async function workspaceInstallation(
  * pod is refused it after that. The caller must be an owner or admin of the installation's
  * organization.
  *
- * Throws BlockedHostError "forbidden", "invalid", "not_workspaces" or "audit_failed"; any other error is
+ * Throws BlockedHostError "forbidden", "archived", "invalid", "not_workspaces" or "audit_failed"; any other error is
  * our failure.
  */
 export async function dismissBlockedHost(args: {

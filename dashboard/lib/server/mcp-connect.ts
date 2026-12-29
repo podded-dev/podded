@@ -14,6 +14,7 @@ import {
   mcpTokenName,
   POD_ID_PATTERN,
 } from "@/lib/contracts";
+import { ARCHIVED_MESSAGE } from "@/lib/installations/archived";
 import { machineKeyState, storedMachineKeys } from "@/lib/installations/machine-key";
 import { podMcpServers, storedMcpTokens } from "@/lib/installations/mcp-connections";
 import { isWorkspaceSettings } from "@/lib/settings/stored";
@@ -34,6 +35,7 @@ export const MCP_CONNECT_LINK_TTL_SECONDS = 24 * 60 * 60;
 
 const MESSAGES = {
   forbidden: "You are not allowed to do that.",
+  archived: ARCHIVED_MESSAGE,
   not_workspaces: "Only an installation in workspace mode has pods.",
   no_pod: "This pod is no longer in the settings. Reload the page.",
   no_servers:
@@ -74,13 +76,14 @@ const OPEN_ERROR = "Could not read the connect link.";
 const SAVE_ERROR = "Could not save the tokens.";
 const REMOVE_ERROR = "Could not remove the token.";
 
-/** The installation, once the user is known to manage it. Unknown and forbidden look the same. */
+/** The installation to write to, once the user is known to manage it. Unknown and forbidden look the same. */
 async function authorize(admin: Admin, userId: string, installationId: string) {
   if (!z.uuid().safeParse(userId).success || !z.uuid().safeParse(installationId).success) {
     throw new McpConnectError("forbidden");
   }
   const installation = await managedInstallation(admin, userId, installationId);
   if (!installation) throw new McpConnectError("forbidden");
+  if (installation.archived) throw new McpConnectError("archived");
   return installation;
 }
 

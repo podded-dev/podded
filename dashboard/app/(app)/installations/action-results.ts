@@ -12,7 +12,8 @@ export type CreateInstallationResult =
     }
   | { status: "error"; message: string };
 
-export type RevokeInstallationResult = { status: "ok" } | { status: "error"; message: string };
+/** What revoking, archiving and restoring an installation answer. */
+export type ChangeInstallationResult = { status: "ok" } | { status: "error"; message: string };
 
 export type RequestUpdateResult =
   { status: "ok"; version: string } | { status: "error"; message: string };

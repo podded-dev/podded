@@ -38,7 +38,7 @@ export type UpsertPreview = {
 export type PreviewEventStore = {
   /** The connected GitHub installation (its row id and organization), or null. */
   findGitHubInstallation(installationId: number): Promise<{ id: string; orgId: string } | null>;
-  /** Each installation of the organization, with the `previews` of its newest settings. */
+  /** Each installation of the organization that is not archived, with the `previews` of its newest settings. */
   previewSettings(
     orgId: string,
   ): Promise<{ installationId: string; previews: Previews | undefined }[]>;
@@ -176,7 +176,9 @@ function adminStore(): PreviewEventStore {
       const { data: installations, error } = await admin
         .from("installations")
         .select("id")
-        .eq("org_id", orgId);
+        .eq("org_id", orgId)
+        // Read-only, so no new preview; and its repositories are free for the machine replacing it.
+        .is("archived_at", null);
       if (error) throw new Error(DB_ERROR);
       const ids = (installations ?? []).map((row: { id: string }) => row.id);
       if (ids.length === 0) return [];

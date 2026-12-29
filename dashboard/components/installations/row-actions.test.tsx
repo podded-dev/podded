@@ -16,15 +16,15 @@ async function click(element: HTMLElement) {
   });
 }
 
-async function openMenu() {
-  render(<RowActions installationId="i-1" name="Server 1" />);
+async function openMenu(archived = false) {
+  render(<RowActions installationId="i-1" name="Server 1" archived={archived} />);
   await click(screen.getByRole("button", { name: "Actions for Server 1" }));
   await screen.findByRole("menu"); // the popup mounts a moment after the click
 }
 
 describe("RowActions", () => {
   it("is a button named after the installation, closed until used", () => {
-    render(<RowActions installationId="i-1" name="Server 1" />);
+    render(<RowActions installationId="i-1" name="Server 1" archived={false} />);
     expect(screen.getByRole("button", { name: "Actions for Server 1" })).toBeTruthy();
     expect(screen.queryByRole("menu")).toBeNull();
   });
@@ -38,6 +38,14 @@ describe("RowActions", () => {
       ["Overview", "/installations/i-1"],
       ["Edit settings", "/installations/i-1/settings"],
       ["Settings history", "/installations/i-1/history"],
+    ]);
+  });
+
+  it("does not offer to edit the settings of an archived installation", async () => {
+    await openMenu(true);
+    expect(screen.getAllByRole("menuitem").map((a) => a.textContent)).toEqual([
+      "Overview",
+      "Settings history",
     ]);
   });
 

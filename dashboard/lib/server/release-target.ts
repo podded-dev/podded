@@ -2,6 +2,7 @@ import "server-only";
 
 import { z } from "zod";
 
+import { ARCHIVED_MESSAGE } from "@/lib/installations/archived";
 import { readInstallScriptConfig } from "@/lib/install-script/build";
 
 import { createAdminClient } from "./admin-client";
@@ -10,6 +11,7 @@ import { canManageOrg } from "./manage-access";
 
 const MESSAGES = {
   forbidden: "You are not allowed to do that.",
+  archived: ARCHIVED_MESSAGE,
   invalid: "Check the installation and try again.",
   no_release: "No release is available to update to yet.",
   audit_failed: "The update was requested, but it could not be recorded in the audit log.",
@@ -26,7 +28,11 @@ export class ReleaseTargetError extends Error {
 }
 
 const input = z.object({ userId: z.uuid(), installationId: z.uuid() });
-const installationRow = z.object({ org_id: z.uuid(), name: z.string() });
+const installationRow = z.object({
+  org_id: z.uuid(),
+  name: z.string(),
+  archived_at: z.string().nullable().optional(),
+});
 
 const WRITE_ERROR = "Could not request the update.";
 
@@ -43,8 +49,8 @@ const WRITE_ERROR = "Could not request the update.";
  * The caller must be an owner or admin of the installation's organization. Users have no write
  * access to tables, so that check, in code, is what guards the write below.
  *
- * Returns the release that was chosen. Throws ReleaseTargetError "forbidden", "invalid",
- * "no_release" or "audit_failed".
+ * Returns the release that was chosen. Throws ReleaseTargetError "forbidden", "archived",
+ * "invalid", "no_release" or "audit_failed".
  */
 export async function setTargetRelease(args: {
   userId: string;
@@ -62,7 +68,7 @@ export async function setTargetRelease(args: {
   const admin = createAdminClient();
   const lookup = await admin
     .from("installations")
-    .select("org_id, name")
+    .select("org_id, name, archived_at")
     .eq("id", installationId)
     .maybeSingle();
   if (lookup.error) throw new Error(WRITE_ERROR);
@@ -73,6 +79,7 @@ export async function setTargetRelease(args: {
   const orgId = installation.data.org_id;
 
   if (!(await canManageOrg(admin, userId, orgId))) throw new ReleaseTargetError("forbidden");
+  if (installation.data.archived_at) throw new ReleaseTargetError("archived");
 
   // The version and the checksum are always written together: one without the other would be a
   // download nothing checks.

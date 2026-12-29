@@ -44,6 +44,12 @@ export function describeAudit(action: string, details: unknown): string {
       return quoted ? `added the installation ${quoted}` : "added an installation";
     case "installation.revoked":
       return quoted ? `revoked the installation ${quoted}` : "revoked an installation";
+    case "installation.archived":
+      return quoted ? `archived the installation ${quoted}` : "archived an installation";
+    case "installation.restored":
+      return quoted
+        ? `restored the installation ${quoted} to the list`
+        : "restored an installation to the list";
     case "settings.saved": {
       const version = whole(details, "version");
       if (version === null || !quoted)

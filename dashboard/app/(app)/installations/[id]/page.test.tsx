@@ -58,6 +58,8 @@ beforeEach(() => {
     release_version: null,
     target_release_version: null,
     target_release_at: null,
+    revoked_at: null,
+    archived_at: null,
   };
 });
 afterEach(cleanup);
@@ -98,5 +100,33 @@ describe("the installation page, by what the machine reported", () => {
     expect(heading("Chat app")).not.toBeNull();
     expect(heading("Pods")).toBeNull();
     expect(screen.getByText("Chat mode")).toBeTruthy();
+  });
+});
+
+describe("revoking, then archiving", () => {
+  const actions = () =>
+    screen
+      .getAllByRole("button")
+      .map((button) => button.textContent)
+      .filter((name) => name === "Revoke access" || name === "Archive");
+
+  it("offers to revoke an installation that is not, never to archive it", async () => {
+    await renderPage();
+    expect(actions()).toEqual(["Revoke access"]);
+  });
+
+  it("offers to archive it once revoked, and says since when it is", async () => {
+    installation.revoked_at = "2026-12-28T09:05:00+00:00";
+    await renderPage();
+    expect(actions()).toEqual(["Archive"]);
+    expect(screen.getByText(/Access revoked on 28 Dec 2026, 09:05 UTC/)).toBeTruthy();
+  });
+
+  it("offers neither once archived", async () => {
+    installation.revoked_at = "2026-12-28T09:05:00+00:00";
+    installation.archived_at = "2026-12-29T10:00:00+00:00";
+    await renderPage();
+    expect(screen.queryByRole("button", { name: "Revoke access" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Archive" })).toBeNull();
   });
 });
