@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 
 const ID = "0b6ac2f4-3b7e-4d7c-8d2c-5a1f0e7b9c11";
 
-let lastSeenAt: string | null;
+let state: string;
 function builder(table: string) {
   const chain: Record<string, unknown> = {};
   for (const method of ["select", "eq", "order", "limit"]) chain[method] = () => chain;
@@ -17,7 +17,7 @@ function builder(table: string) {
             name: "paris-01",
             hardware: null,
             mode: null,
-            last_seen_at: lastSeenAt,
+            state,
             pods: null,
           }
         : null,
@@ -75,12 +75,12 @@ afterEach(cleanup);
 
 describe("the pages that depend on the mode, when the agent reported none", () => {
   it.each([...WORKSPACE_PAGES, ["Settings", SettingsPage] as [string, Page]])(
-    "%s says a machine that was never seen has not connected, and claims no mode",
+    "%s says a machine that only enrolled has not reported, and claims no mode",
     async (title, Page) => {
-      lastSeenAt = null;
+      state = "connected";
       await renderPage(Page);
       expect(screen.getByRole("heading", { name: title })).toBeTruthy();
-      expect(screen.getByText(/has not connected yet/)).toBeTruthy();
+      expect(screen.getByText(/has not reported yet/)).toBeTruthy();
       expect(screen.queryByText(/runs (chat|workspace) mode/)).toBeNull();
       expect(screen.queryByRole("button")).toBeNull();
     },
@@ -89,10 +89,10 @@ describe("the pages that depend on the mode, when the agent reported none", () =
   it.each(WORKSPACE_PAGES)(
     "%s says an old agent's machine runs chat mode",
     async (_title, Page) => {
-      lastSeenAt = "2026-11-05T11:59:30.000Z";
+      state = "ok";
       await renderPage(Page);
       expect(screen.getByText(/runs chat mode/)).toBeTruthy();
-      expect(screen.queryByText(/has not connected yet/)).toBeNull();
+      expect(screen.queryByText(/has not reported yet/)).toBeNull();
     },
   );
 });

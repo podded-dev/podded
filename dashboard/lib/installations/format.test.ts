@@ -56,10 +56,10 @@ describe("formatExpiry", () => {
 describe("formatMode", () => {
   it("names the mode an agent reported", () => {
     expect(formatMode("chat")).toBe("Chat mode");
-    expect(formatMode("workspaces")).toBe("Workspaces mode");
+    expect(formatMode("workspaces")).toBe("Workspace mode");
   });
 
-  it("does not guess for a machine that was never seen", () => {
+  it("does not guess for a machine that has not reported", () => {
     expect(formatMode(null)).toBe("Mode not reported yet");
   });
 });

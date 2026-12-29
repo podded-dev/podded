@@ -159,7 +159,7 @@ describe("the installation's navigation", () => {
     ]);
   });
 
-  it("offers no page of either mode for a machine that was never seen", () => {
+  it("offers no page of either mode for a machine that has not reported", () => {
     const quiet: NavInstallation = { ...LYON, name: "nice-03", mode: null };
     pathname = `/installations/${quiet.id}`;
     render(shell(<p>page content</p>, [quiet]));

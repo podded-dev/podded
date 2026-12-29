@@ -96,7 +96,7 @@ describe("installationNavItems", () => {
     ]);
   });
 
-  it("offers only what both modes have for a machine that was never seen", () => {
+  it("offers only what both modes have for a machine that has not reported", () => {
     expect(installationNavItems(ID, null).map((item) => item.label)).toEqual([
       "Overview",
       "History",

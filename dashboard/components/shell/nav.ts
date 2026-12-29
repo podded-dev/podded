@@ -51,7 +51,7 @@ const overviewHref = (installationId: string) => `/installations/${installationI
 /**
  * The pages of one installation, for its sidebar group. What a machine has depends on its mode:
  * one running pods has Roles, Pods, Previews, Model gateway, Keys & access and Cost where a chat
- * one has Settings. A machine that was never seen (null) has neither yet, only what every
+ * one has Settings. A machine that has not reported (null) has neither yet, only what every
  * installation has.
  */
 export function installationNavItems(

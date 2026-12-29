@@ -33,7 +33,7 @@ beforeEach(() => {
   getAuthorEmails.mockReset();
   getAuthorEmails.mockResolvedValue(new Map([[ANA, "ana@example.com"]]));
   state.installation = {
-    data: { id: INSTALLATION, name: "Server 1", org_id: ORG, mode: null, last_seen_at: null },
+    data: { id: INSTALLATION, name: "Server 1", org_id: ORG, mode: null, state: "connected" },
     error: null,
   };
   state.versions = {

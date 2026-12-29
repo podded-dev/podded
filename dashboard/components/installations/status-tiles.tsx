@@ -27,7 +27,7 @@ export function StatusTiles({
   selfcheck,
 }: {
   state: DisplayState;
-  /** The mode as shown ("Workspaces mode"). */
+  /** The mode as shown ("Workspace mode"). */
   mode: string;
   /** When the machine was last seen, as shown ("2 minutes ago"), and the time itself. */
   lastSeen: string;

@@ -63,13 +63,17 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("the installation page, by what the machine reported", () => {
-  it("shows neither chat nor pods for a machine that never connected", async () => {
-    Object.assign(installation, { state: "pending", agent_version: null, last_seen_at: null });
+  it.each([
+    ["was never seen", "pending", null],
+    // Enrolling marks the machine as seen; its first report only comes at the end of the install.
+    ["enrolled and is still installing", "connected", new Date().toISOString()],
+  ])("shows neither chat nor pods for a machine that %s", async (_what, state, last_seen_at) => {
+    Object.assign(installation, { state, last_seen_at });
     await renderPage();
     expect(heading("Chat app")).toBeNull();
     expect(heading("Pods")).toBeNull();
     expect(screen.queryByText(/Sign in as/)).toBeNull();
-    expect(screen.getByText(/has not connected yet/)).toBeTruthy();
+    expect(screen.getByText(/has not reported yet/)).toBeTruthy();
     expect(screen.getByText("Mode not reported yet")).toBeTruthy();
   });
 
@@ -86,7 +90,7 @@ describe("the installation page, by what the machine reported", () => {
     await renderPage();
     expect(heading("Pods")).not.toBeNull();
     expect(heading("Chat app")).toBeNull();
-    expect(screen.getByText("Workspaces mode")).toBeTruthy();
+    expect(screen.getByText("Workspace mode")).toBeTruthy();
   });
 
   it("shows the chat app for an old agent, which reports without a mode", async () => {

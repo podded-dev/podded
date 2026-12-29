@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
-import { NotConnectedNotice } from "@/components/installations/not-connected-notice";
+import { NotReportedPage } from "@/components/installations/not-reported";
 import { PageHeader } from "@/components/shell/page-header";
 import { Button } from "@/components/ui/button";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
@@ -99,14 +99,7 @@ async function PreviewsContent({ params }: { params: Promise<{ id: string }> }) 
   if (!loaded) notFound();
   const { installation, latest } = loaded;
 
-  if (installation.mode === null) {
-    return (
-      <>
-        <PageHeader title="Previews" />
-        <NotConnectedNotice />
-      </>
-    );
-  }
+  if (installation.mode === null) return <NotReportedPage title="Previews" />;
 
   // Previews run like pods: an installation that runs the chat app has none.
   if (installation.mode !== "workspaces") {

@@ -101,7 +101,7 @@ export async function loadInstallationDetail(
   return {
     installation: {
       ...installation.data,
-      mode: installationMode(installation.data.mode, installation.data.last_seen_at),
+      mode: installationMode(installation.data.mode, installation.data.state),
     },
     desiredVersion: version?.success ? version.data.version : null,
     timeline,

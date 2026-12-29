@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { installationModeSchema } from "@/lib/contracts";
+import { STORED_INSTALLATION_STATES } from "@/lib/installation-state";
 import { installationMode } from "@/lib/installations/mode";
 import type { NavInstallation } from "@/lib/installations/nav-installation";
 import { createServerSupabase } from "@/lib/supabase/server";
@@ -12,7 +13,7 @@ const navRow = z.object({
   name: z.string(),
   // An unreadable value shows as "not reported" rather than breaking the navigation.
   mode: installationModeSchema.nullable().catch(null),
-  last_seen_at: z.string().nullable(),
+  state: z.enum(STORED_INSTALLATION_STATES),
 });
 
 const LOAD_ERROR = "Could not load installations.";
@@ -32,15 +33,15 @@ export async function listInstallationsForNav(): Promise<NavInstallation[]> {
 
   const { data, error } = await supabase
     .from("installations")
-    .select("id, name, mode, last_seen_at")
+    .select("id, name, mode, state")
     .order("created_at", { ascending: false });
   if (error) throw new Error(LOAD_ERROR);
 
   const parsed = z.array(navRow).safeParse(data);
   if (!parsed.success) throw new Error(LOAD_ERROR);
-  return parsed.data.map(({ id, name, mode, last_seen_at }) => ({
+  return parsed.data.map(({ id, name, mode, state }) => ({
     id,
     name,
-    mode: installationMode(mode, last_seen_at),
+    mode: installationMode(mode, state),
   }));
 }

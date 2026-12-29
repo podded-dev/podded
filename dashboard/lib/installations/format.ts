@@ -49,9 +49,9 @@ export function formatExpiry(expiresAt: string): string {
   return formatDateTime(expiresAt);
 }
 
-/** "Chat mode", "Workspaces mode": what an installation runs, or that its machine has not said yet. */
+/** "Chat mode", "Workspace mode": what an installation runs, or that its machine has not said yet. */
 export function formatMode(mode: InstallationMode | null): string {
-  if (mode === "workspaces") return "Workspaces mode";
+  if (mode === "workspaces") return "Workspace mode";
   if (mode === "chat") return "Chat mode";
   return "Mode not reported yet";
 }
