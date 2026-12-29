@@ -30,8 +30,9 @@ npm run build      # writes the static site to out/
   hosts, Supabase region, mail provider) are read from `lib/operator.ts`, where unfilled values say
   `TO FILL`. `next build` fails while any is left (CI sets `ALLOW_UNFILLED_LEGAL=1` to test the build
   itself; the Cloudflare build must not). Have the text reviewed before making the pages public.
-- Layout: `app/page.tsx`. Colours are the dashboard's tokens (`app/globals.css`); dark mode follows
-  the visitor's system setting.
+- Layout: `app/page.tsx`. The hero's scene is `app/airlock-scene.tsx`, the robot in its dome
+  `app/robot.tsx`. Colours (`app/globals.css`) are the dashboard's neutrals with the airlock's amber
+  as the accent; green means allowed and red means blocked, and nothing else.
 - Keep to what the product does today (`CONTEXT.md`, ADR 0001 and 0002). Anything planned goes under
   "coming" or is left out. No customer counts, logos, testimonials or certifications until they are real.
 - Security headers: `public/_headers`. The CSP allows inline scripts because Next.js writes its own

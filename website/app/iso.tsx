@@ -1,4 +1,4 @@
-// ——— Isometric drawing, shared by the site's station illustrations ———
+// ——— Isometric drawing, shared by the site's scenes ———
 // World x runs down-right, y down-left, z up. One world unit is k screen units.
 
 export type Pt = [number, number];

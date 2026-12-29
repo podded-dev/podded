@@ -65,6 +65,18 @@ describe("page content", () => {
     expect([...at].sort((a, b) => a - b)).toEqual(at);
   });
 
+  it("does not offer the gVisor runtime, which nothing installs yet", () => {
+    expect(everything).not.toMatch(/gvisor/i);
+  });
+
+  it("tells one story: the hero's scene, the lockdown and the screens refuse the same host", () => {
+    const { host, command } = content.scene.blocked;
+    expect(command).toContain(host);
+    expect(content.diagram.blockedHost).toBe(host);
+    expect(content.shots.blocked.rows[0]).toMatchObject({ host, pods: "ben" });
+    expect(content.shots.role.hosts).toContain(content.scene.allowed.host);
+  });
+
   it("keeps the diagram's log in step with its hosts", () => {
     const log = content.diagram.log.join(" ");
     expect(log).toContain(content.diagram.allowedHost);

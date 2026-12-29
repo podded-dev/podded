@@ -17,12 +17,13 @@
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
   /* The page's column: every section, the header and the footer share it. */
-  --container-page: 75rem;
+  --container-page: 80rem;
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) * 0.8);
 }
 
-/* Same tokens as the dashboard (dashboard/app/globals.css), so the two feel like one product. */
+/* The dashboard's neutrals (dashboard/app/globals.css), with the airlock's amber as the accent. Green
+   and red are kept for one meaning each: allowed and blocked. */
 :root {
   --background: #fbfcff;
   --foreground: #0b1020;
@@ -33,14 +34,12 @@
   --muted-foreground: #4b5268;
   --border: #e1e5f0;
   --ring: oklch(0.708 0 0);
-  /* Brand: blue #2878F0 and violet #6554E8, on navy #0B1020. --brand-text is the blue darkened
-     so small text on a light background keeps enough contrast. */
-  --brand: #2878f0;
-  --brand-2: #6554e8;
-  --brand-gradient: linear-gradient(135deg, #2878f0, #6554e8);
-  --brand-text: #1f5fcb;
-  --brand-foreground: #ffffff;
-  --brand-soft: color-mix(in oklab, #2878f0 9%, transparent);
+  /* Brand: the airlock's amber, with dark text on it. --brand-text is the amber darkened so small
+     text on a light background keeps enough contrast. */
+  --brand: #ffc24b;
+  --brand-text: #8a5600;
+  --brand-foreground: #1d1403;
+  --brand-soft: color-mix(in oklab, #ffc24b 24%, transparent);
   --radius: 0.625rem;
   color-scheme: light;
 }
@@ -60,27 +59,8 @@
   }
 }
 
-/* A soft blue glow behind the top of the page. */
-.hero-glow {
-  background:
-    radial-gradient(
-      40rem 22rem at 30% -4rem,
-      color-mix(in oklab, #2878f0 16%, transparent),
-      transparent 70%
-    ),
-    radial-gradient(
-      40rem 22rem at 70% -4rem,
-      color-mix(in oklab, #6554e8 16%, transparent),
-      transparent 70%
-    );
-}
-
-@utility bg-brand-gradient {
-  background-image: var(--brand-gradient);
-}
-
 /* ——— Motion ———
-   Entrances, the hero station and scroll reveals. The looping scenes write their own
+   Entrances, the robot and its airlock, and scroll reveals. The looping scenes write their own
    keyframes (app/timeline.ts).
    All decorative: the reduced-motion block at the end turns everything off. */
 
@@ -94,15 +74,6 @@
     transform: translateY(0);
   }
 }
-@keyframes ribbon-drift {
-  from {
-    transform: rotate(-16deg) translateX(-24px);
-  }
-  to {
-    transform: rotate(-16deg) translateX(28px);
-  }
-}
-
 /* A looping scene holds its first frame until the visitor reaches it (app/play-in-view.tsx). */
 .play-in-view:not([data-play]) * {
   animation-play-state: paused !important;
@@ -123,14 +94,6 @@
 .hero-d4 {
   animation-delay: 0.35s;
 }
-.hero-d5 {
-  animation-delay: 0.3s;
-}
-
-.ribbon {
-  animation: ribbon-drift 16s ease-in-out infinite alternate;
-}
-
 .btn-hover {
   transition:
     transform 0.18s ease,
@@ -153,9 +116,97 @@
   }
 }
 
-/* ——— Hero station ———
-   Robots bob in their pods, a few stars twinkle, the airlock and mission control blink.
-   The traveling requests are SMIL inside the SVG (app/station.tsx). */
+/* ——— The robot ———
+   It bobs, blinks and types in its dome (app/robot.tsx). In the hero it looks toward the airlock,
+   whose door and light follow the scene (app/airlock-scene.tsx). */
+.rb-lamp {
+  fill: currentColor;
+}
+.rb-name {
+  fill: #f3f5fc;
+  font:
+    500 21px var(--font-geist-mono),
+    ui-monospace,
+    monospace;
+}
+.rb-bob {
+  animation: rb-bob 5s ease-in-out infinite alternate;
+}
+.rb-lid {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rb-blink 4.6s infinite;
+}
+.rb-eyes {
+  transition: transform 0.35s;
+}
+.rb-arm {
+  transform-box: fill-box;
+  transform-origin: 50% 0;
+}
+@keyframes rb-bob {
+  to {
+    transform: translateY(-7px);
+  }
+}
+@keyframes rb-blink {
+  0%,
+  94%,
+  100% {
+    transform: scaleY(1);
+  }
+  97% {
+    transform: scaleY(0.08);
+  }
+}
+@keyframes rb-tap {
+  to {
+    transform: rotate(-7deg);
+  }
+}
+.airlock {
+  color: #ffc24b;
+}
+.airlock[data-light="good"] {
+  color: #62d99a;
+}
+.airlock[data-light="bad"] {
+  color: #ff7a6e;
+}
+.airlock[data-look] .rb-eyes {
+  transform: translateX(13px);
+}
+.airlock[data-busy] .rb-arm {
+  animation: rb-tap 0.5s ease-in-out infinite alternate;
+}
+.airlock[data-busy] .rb-arm-right {
+  animation-delay: -0.25s;
+}
+.al-leaf {
+  transition: transform 0.5s cubic-bezier(0.6, 0, 0.2, 1);
+}
+.airlock[data-open] .al-leaf-top {
+  transform: translateY(-78px);
+}
+.airlock[data-open] .al-leaf-bottom {
+  transform: translateY(78px);
+}
+.al-tag-text {
+  fill: #f3f5fc;
+  font:
+    500 17px var(--font-geist-mono),
+    ui-monospace,
+    monospace;
+}
+@media (max-width: 40rem) {
+  .al-tag {
+    transform: scale(1.5);
+  }
+}
+
+/* ——— Lockdown scene ———
+   Robots bob in their pods, a few stars twinkle, the airlock and mission control blink
+   (app/lockdown-scene.tsx). */
 @keyframes st-bob {
   from {
     transform: translateY(-1.5px);
@@ -182,20 +233,6 @@
     opacity: 0.35;
   }
 }
-@keyframes st-float {
-  from {
-    transform: translateY(-2px);
-  }
-  to {
-    transform: translateY(2px);
-  }
-}
-.st-float {
-  animation: st-float 4s ease-in-out infinite alternate;
-}
-.st-chip-float {
-  animation: st-float 3s ease-in-out infinite alternate-reverse;
-}
 .st-bob {
   animation: st-bob 2.4s ease-in-out infinite alternate;
 }
@@ -208,7 +245,7 @@
 .st-pulse-blue {
   animation: st-pulse 2.8s ease-in-out infinite;
 }
-/* Hull windows light up in a chase; now and then a star shoots across the window. */
+/* Hull windows light up in a chase. */
 @keyframes st-chase {
   0%,
   100% {
@@ -219,21 +256,6 @@
   }
   24% {
     opacity: 0.35;
-  }
-}
-@keyframes st-shoot {
-  0%,
-  18% {
-    opacity: 0;
-    transform: translate(0, 0);
-  }
-  20% {
-    opacity: 1;
-  }
-  27%,
-  100% {
-    opacity: 0;
-    transform: translate(120px, -36px);
   }
 }
 /* Boot: each hull light flickers on once (inline delays stagger the sequence), then settles
@@ -260,29 +282,6 @@
     st-chase 2.6s ease-in-out infinite,
     st-boot 1.1s backwards;
 }
-.st-shoot {
-  opacity: 0;
-  animation: st-shoot 11s linear infinite;
-}
-
-/* The pointer leans the porthole and drifts its layers apart (app/hero-parallax.tsx sets
-   --px and --py, -1 to 1). Without it, everything stays at rest. */
-.px-tilt,
-.px-far,
-.px-mid {
-  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.3, 1);
-}
-.px-tilt {
-  transform: perspective(1400px) rotateX(calc(var(--py, 0) * -3deg))
-    rotateY(calc(var(--px, 0) * 4deg));
-}
-.px-far {
-  transform: translate(calc(var(--px, 0) * -7px), calc(var(--py, 0) * -5px));
-}
-.px-mid {
-  transform: translate(calc(var(--px, 0) * 5px), calc(var(--py, 0) * 4px));
-}
-
 .st-label {
   font-family: var(--font-geist-mono), ui-monospace, monospace;
   font-size: 11px;
@@ -309,28 +308,18 @@
     opacity: 1;
     transform: none;
   }
-  .ribbon,
+  .rb-bob,
+  .rb-lid,
+  .airlock[data-busy] .rb-arm,
   .st-bob,
-  .st-float,
-  .st-chip-float,
   .st-twinkle,
   .st-pulse-amber,
   .st-pulse-blue,
   .st-light {
     animation: none;
   }
-  .st-shoot {
-    display: none;
-  }
-  .px-tilt,
-  .px-far,
-  .px-mid {
-    transform: none;
-    transition: none;
-  }
-  .st-motion {
-    display: none;
-  }
+  .rb-eyes,
+  .al-leaf,
   .btn-hover {
     transition: none;
   }

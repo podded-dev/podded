@@ -28,7 +28,7 @@ export default function BlogIndex() {
       <BlogHeader />
 
       <main id="main" className="mx-auto max-w-3xl px-5 py-16 sm:py-20">
-        <p className="text-brand-text font-mono text-xs tracking-[0.14em] uppercase">Blog</p>
+        <p className="text-brand-text text-[15px] font-medium">Blog</p>
         <h1 className="mt-3 text-4xl font-semibold tracking-tight text-balance sm:text-5xl">
           Notes from inside the pod
         </h1>

@@ -24,30 +24,82 @@ export const login = {
 export const docs = { label: "Docs", href: site.docsUrl } as const;
 
 export const hero = {
-  badge: "Workspaces for AI agents",
   title: "AI agents touch everything they can reach.",
-  twist: "You decide what that is.",
-  lead: "Podded gives each developer a sealed pod on your machine, stocked with the repositories, tools and hosts their role allows. Developers SSH in and work as usual.",
+  // The last three words stay on one line.
+  twist: "You decide what\u00a0that\u00a0is.",
+  lead: "Podded gives each developer a sealed pod on your own machine, with only the repositories, tools and hosts their role allows.",
   // The agents in the tool catalog (dashboard/lib/tool-catalog.data.json); a test keeps them in step.
-  agentsLabel: "Runs",
   agents: ["Claude Code", "Codex", "OpenCode"],
-  facts: ["One sealed pod per developer", "One way out", "Every connection logged"],
+  security: {
+    label: "Read the security model",
+    href: `${site.docsUrl}/how-it-works/security-model`,
+  },
 } as const;
 
-// Labels for the hero's station: the machine as a station, pods as modules, the egress proxy as
-// the airlock, the dashboard as mission control.
-export const station = {
-  mission: "mission control",
-  missionNote: "settings & status only",
-  machine: "your machine",
-  pods: ["ana", "ben", "eva"],
-  airlock: "airlock · egress proxy →",
-  allowedHost: "api.anthropic.com",
-  allowedNote: "✓ allowed · pod-ana",
-  blockedHost: "tracker.example",
-  blockedNote: "✕ blocked · pod-ben",
+// The hero's scene (app/airlock-scene.tsx): one request let out, one refused, and the refusal coming
+// back as a request to decide on. Same story as the scenes and screens below.
+export const scene = {
+  pod: "pod-ben",
+  proxy: "egress proxy",
+  terminal: "Terminal in pod-ben",
+  allowed: {
+    host: "registry.npmjs.org",
+    command: "npm install",
+    output: "added 212 packages in 6s",
+  },
+  blocked: {
+    host: "tracker.example",
+    command: "curl https://tracker.example",
+    output: "curl: (56) CONNECT tunnel failed, response 403",
+  },
+  ask: {
+    title: "pod-ben asked for",
+    text: "Not in the backend role, so it was blocked and logged.",
+    allow: "Allow",
+    dismiss: "Dismiss",
+  },
+  answers: {
+    allowed: {
+      title: "Allowed for the backend role",
+      text: "Saved as a new settings version, with your name on it.",
+    },
+    dismissed: {
+      title: "Dismissed",
+      text: "It stays blocked, and comes back here if a pod tries it again.",
+    },
+  },
+  note: "Example pod and hosts.",
+  skip: "Skip to the end",
+  replay: "Replay",
   summary:
-    "Illustration: a porthole onto your machine, drawn as a station in orbit with one sealed pod per developer. A request from pod ana passes the airlock, the egress proxy, to an allowed host and is logged as allowed; a request from pod ben to a host off the allowlist stops at the airlock and is logged as blocked. Mission control above receives settings and status only.",
+    "Illustration: a robot, the AI agent, sealed in a glass dome, its pod. A tunnel joins the dome to an amber airlock, the egress proxy, the only way out. A request to registry.npmjs.org passes; a request to tracker.example is stopped.",
+} as const;
+
+// What an agent can reach, row by row, on a developer's laptop and in a pod.
+export const comparison = {
+  title: "The same agent, with a different reach",
+  lead: "On a laptop, an agent has its developer's access. In a pod, it has its role's.",
+  laptop: "On a laptop",
+  pod: "In a pod",
+  rows: [
+    {
+      what: "Files",
+      laptop: "Everything your account can open",
+      pod: "The role's repositories and folders",
+    },
+    { what: "Git keys", laptop: "In your home folder", pod: "Outside the pod, behind a relay" },
+    { what: "Internet", laptop: "Any host", pod: "Only the hosts the role lists" },
+    {
+      what: "Your network",
+      laptop: "Whatever your laptop can reach",
+      pod: "Private addresses refused by default",
+    },
+    {
+      what: "Afterwards",
+      laptop: "No list of where it connected",
+      pod: "Every connection logged, by pod",
+    },
+  ],
 } as const;
 
 // An example session: what a developer sees when they connect.
@@ -118,9 +170,9 @@ export const lockdown = {
       text: "The egress proxy knows each pod by its own credentials and records every connection with the pod's id.",
     },
     {
-      icon: "layers",
-      title: "An extra layer against escapes",
-      text: "An optional sandboxed kernel (gVisor) puts a further boundary between pods and the machine.",
+      icon: "swap",
+      title: "Application secrets stay outside too",
+      text: "A pod gets a placeholder instead of the real key. The machine puts the key in, only in requests to the hosts you choose.",
     },
   ],
 } as const;

@@ -49,9 +49,7 @@ export function SiteFooter({ page = "home" }: { page?: "home" | "blog" }) {
           <div className="grid grid-cols-2 gap-8 sm:grid-cols-3 md:contents">
             {columns.map((column) => (
               <nav key={column.title} aria-label={column.title}>
-                <h2 className="text-muted-foreground font-mono text-xs tracking-[0.14em] uppercase">
-                  {column.title}
-                </h2>
+                <h2 className="text-sm font-semibold">{column.title}</h2>
                 <ul className="mt-4 grid gap-2.5 text-sm">
                   {column.links.map((link) => (
                     <li key={link.label}>
@@ -72,8 +70,8 @@ export function SiteFooter({ page = "home" }: { page?: "home" | "blog" }) {
           </div>
         </div>
         <p className="text-muted-foreground border-border mt-12 border-t pt-6 text-xs">
-          &copy; 2026 Podded. The software is provided under the licence in the
-          repository&apos;s LICENSE file.
+          &copy; 2026 Podded. The software is provided under the licence in the repository&apos;s
+          LICENSE file.
         </p>
       </div>
     </footer>
