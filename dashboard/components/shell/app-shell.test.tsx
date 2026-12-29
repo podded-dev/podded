@@ -4,7 +4,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import Link from "next/link";
 
 let pathname = "/installations";
-vi.mock("next/navigation", () => ({ usePathname: () => pathname }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => pathname,
+  useRouter: () => ({ refresh: () => {} }),
+}));
 
 import type { NavInstallation } from "@/lib/installations/nav-installation";
 
@@ -225,6 +228,42 @@ describe("the installation's navigation", () => {
     pathname = `/installations/${PARIS.id}/pods`;
     render(shell(<p>page content</p>, [LYON]));
     expect(sidebarGroups()).toEqual(["Organization"]);
+  });
+});
+
+describe("the numbers in the menu", () => {
+  const withCounts = (refusedHosts: number, keys: number): NavInstallation => ({
+    ...PARIS,
+    attention: { problems: 9, refusedHosts, keys },
+  });
+  const link = (name: string) =>
+    within(screen.getByRole("navigation", { name: "paris-01" })).getByRole("link", { name });
+
+  it("shows how many refused hosts and keys wait, in words for screen readers", () => {
+    pathname = `/installations/${PARIS.id}`;
+    render(shell(<p>page content</p>, [withCounts(2, 1)]));
+    expect(link("Roles 2 refused hosts").getAttribute("href")).toBe(
+      `/installations/${PARIS.id}/roles`,
+    );
+    expect(link("Keys & access 1 key needs attention").getAttribute("href")).toBe(
+      `/installations/${PARIS.id}/keys`,
+    );
+    expect(within(link("Roles 2 refused hosts")).getByText("2")).toBeTruthy();
+  });
+
+  it("shows no number when nothing waits", () => {
+    pathname = `/installations/${PARIS.id}`;
+    render(shell(<p>page content</p>, [withCounts(0, 0)]));
+    expect(link("Roles").textContent).toBe("Roles");
+    expect(link("Keys & access").textContent).toBe("Keys & access");
+  });
+
+  it("leaves the breadcrumb and the other pages without one", () => {
+    pathname = `/installations/${PARIS.id}/roles`;
+    render(shell(<p>page content</p>, [withCounts(2, 1)]));
+    expect(crumbs()).toEqual(["Acme Corp", "paris-01", "Roles"]);
+    expect(link("Overview").textContent).toBe("Overview");
+    expect(link("Pods").textContent).toBe("Pods");
   });
 });
 

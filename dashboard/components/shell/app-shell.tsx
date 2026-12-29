@@ -2,6 +2,8 @@ import type { NavInstallation } from "@/lib/installations/nav-installation";
 
 import { Breadcrumb } from "./breadcrumb";
 import { Logo } from "./logo";
+import { MenuInstallations } from "./menu-in-step";
+import { ScrollToSection } from "./scroll-to-section";
 import { SidebarNav } from "./sidebar-nav";
 import { MobileNav } from "./mobile-nav";
 import { ThemeSync } from "./theme-sync";
@@ -27,6 +29,7 @@ export function AppShell({
   return (
     <div className="min-h-screen md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
       <ThemeSync />
+      <ScrollToSection />
       <a
         href="#main-content"
         className="bg-background focus-visible:ring-ring/50 sr-only z-50 rounded-md px-3 py-2 text-sm focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus-visible:ring-3"
@@ -53,7 +56,7 @@ export function AppShell({
           </div>
         </header>
         <main id="main-content" tabIndex={-1} className="flex-1 p-4 outline-none md:p-6">
-          {children}
+          <MenuInstallations value={installations}>{children}</MenuInstallations>
         </main>
       </div>
     </div>

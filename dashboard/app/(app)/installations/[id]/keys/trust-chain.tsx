@@ -10,7 +10,7 @@ import { Fragment } from "react";
 import type { ApplicationSecretStatus } from "@/lib/installations/application-secrets";
 import type { MachineKeyState } from "@/lib/installations/machine-key";
 import type { McpConnectionStatus } from "@/lib/installations/mcp-connections";
-import type { ProviderKeyStatus } from "@/lib/installations/provider-key";
+import { providerKeyProblem, type ProviderKeyStatus } from "@/lib/installations/provider-key";
 import type { RepoKeyStatus } from "@/lib/installations/repo-keys";
 import { cn } from "@/lib/utils";
 
@@ -33,6 +33,9 @@ export function machineKeyStep(state: MachineKeyState): { state: ChainState; det
 
 /** The provider key in a few words. A busy or failing provider is not the key's fault (#288). */
 export function providerKeyStep(status: ProviderKeyStatus): { state: ChainState; detail: string } {
+  const found = providerKeyProblem(status);
+  if (found?.problem === "unreachable") return { state: "action", detail: "provider unreachable" };
+  if (found?.problem === "refused") return { state: "action", detail: "refused by the provider" };
   switch (status.status) {
     case "no-gateway":
       return { state: "waiting", detail: "no gateway yet" };
@@ -48,15 +51,9 @@ export function providerKeyStep(status: ProviderKeyStatus): { state: ChainState;
       return status.destinationChanged
         ? { state: "action", detail: "set it again on the machine" }
         : { state: "ok", detail: "set on the machine" };
-    case "saved": {
-      const { test } = status;
-      if (test?.result === "valid") return { state: "ok", detail: "tested valid" };
-      if (test?.result === "unreachable")
-        return { state: "action", detail: "provider unreachable" };
-      if (test?.result === "refused" && test.http_status !== 429 && test.http_status < 500)
-        return { state: "action", detail: "refused by the provider" };
+    case "saved":
+      if (status.test?.result === "valid") return { state: "ok", detail: "tested valid" };
       return { state: "ok", detail: status.inUse ? "in use, being tested" : "sealed, applying" };
-    }
   }
 }
 

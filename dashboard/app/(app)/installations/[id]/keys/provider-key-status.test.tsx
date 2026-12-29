@@ -73,4 +73,21 @@ describe("ProviderKeyStatusText: the key as the machine tested it (#288)", () =>
       /^Saved, in use, being tested by the machine\. .*update the machine/,
     );
   });
+
+  it("says what the provider answered to a key set on the machine", () => {
+    const onMachine = (test?: SecretTest): ProviderKeyStatus => ({
+      status: "set-on-machine",
+      destinationChanged: false,
+      gatewayHost: "api.together.xyz",
+      ignoredVersion: null,
+      test,
+    });
+    expect(line(onMachine({ result: "refused", http_status: 401, code: null }))).toContain(
+      "The machine tried it, and api.together.xyz answered HTTP 401: check it, and set it again there.",
+    );
+    expect(line(onMachine({ result: "unreachable" }))).toContain(
+      "The machine cannot reach api.together.xyz: check that it can reach the internet.",
+    );
+    expect(line(onMachine({ result: "valid" }))).toBe(line(onMachine()));
+  });
 });

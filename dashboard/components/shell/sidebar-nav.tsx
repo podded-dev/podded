@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import type { NavInstallation } from "@/lib/installations/nav-installation";
 import { cn } from "@/lib/utils";
 
+import { CountBadge } from "./count-badge";
 import { InstallationSwitcher } from "./installation-switcher";
 import { ORGANIZATION_NAV_ITEMS, resolveNav, type NavItem } from "./nav";
 
@@ -42,6 +43,14 @@ function NavGroup({
               >
                 <Icon aria-hidden="true" className="size-4" />
                 {item.label}
+                {item.waiting ? (
+                  <>
+                    {" "}
+                    <span className="ml-auto inline-flex">
+                      <CountBadge count={item.waiting.count} label={item.waiting.label} />
+                    </span>
+                  </>
+                ) : null}
               </Link>
             </li>
           );

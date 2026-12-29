@@ -15,9 +15,16 @@ import {
 } from "lucide-react";
 
 import type { InstallationMode } from "@/lib/contracts";
+import type { AttentionCounts } from "@/lib/installations/attention";
 import type { NavInstallation } from "@/lib/installations/nav-installation";
 
-export type NavItem = { label: string; href: string; icon: LucideIcon };
+export type NavItem = {
+  label: string;
+  href: string;
+  icon: LucideIcon;
+  /** How many things wait for someone on that page, and what they are; absent when none do. */
+  waiting?: { count: number; label: string };
+};
 
 /** The organization's own pages: the group every page of the dashboard shows. */
 export const ORGANIZATION_NAV_ITEMS: readonly NavItem[] = [
@@ -52,11 +59,12 @@ const overviewHref = (installationId: string) => `/installations/${installationI
  * The pages of one installation, for its sidebar group. What a machine has depends on its mode:
  * one running pods has Roles, Pods, Previews, Model gateway, Keys & access and Cost where a chat
  * one has Settings. A machine that has not reported (null) has neither yet, only what every
- * installation has.
+ * installation has. `attention` puts a number on Roles and Keys & access while something waits there.
  */
 export function installationNavItems(
   installationId: string,
   mode: InstallationMode | null,
+  attention?: AttentionCounts,
 ): readonly NavItem[] {
   const at = (path: string) => `${overviewHref(installationId)}${path}`;
   const overview: NavItem = {
@@ -66,20 +74,36 @@ export function installationNavItems(
   };
   const history: NavItem = { label: "History", href: at("/history"), icon: History };
 
+  const hosts = attention?.refusedHosts ?? 0;
+  const keys = attention?.keys ?? 0;
+
   if (mode === "workspaces")
     return [
       overview,
-      { label: "Roles", href: at("/roles"), icon: Shield },
+      {
+        label: "Roles",
+        href: at("/roles"),
+        icon: Shield,
+        ...waiting(hosts, hosts === 1 ? "refused host" : "refused hosts"),
+      },
       { label: "Pods", href: at("/pods"), icon: Boxes },
       { label: "Previews", href: at("/previews"), icon: Eye },
       { label: "Model gateway", href: at("/gateway"), icon: Route },
-      { label: "Keys & access", href: at("/keys"), icon: KeyRound },
+      {
+        label: "Keys & access",
+        href: at("/keys"),
+        icon: KeyRound,
+        ...waiting(keys, keys === 1 ? "key needs attention" : "keys need attention"),
+      },
       { label: "Cost", href: at("/cost"), icon: Banknote },
       history,
     ];
   if (mode === null) return [overview, history];
   return [overview, { label: "Settings", href: at("/settings"), icon: Settings }, history];
 }
+
+const waiting = (count: number, what: string): Pick<NavItem, "waiting"> =>
+  count > 0 ? { waiting: { count, label: `${count} ${what}` } } : {};
 
 /**
  * The one link to mark as the current page across the whole menu: the deepest item the pathname is
@@ -117,7 +141,7 @@ export function resolveNav(pathname: string, installations: readonly NavInstalla
   const installationId = currentInstallationId(pathname);
   const installation = installations.find((candidate) => candidate.id === installationId) ?? null;
   const installationItems = installation
-    ? installationNavItems(installation.id, installation.mode)
+    ? installationNavItems(installation.id, installation.mode, installation.attention)
     : [];
   const items = [...installationItems, ...ORGANIZATION_NAV_ITEMS];
   const current = activeHref(pathname, items);

@@ -22,6 +22,10 @@ Terms shared by the installer, the dashboard and the agent. Use these words in c
 - **Lockdown**: network policy that blocks everything except what is needed. In chat mode that is the stack's internal traffic, fixed. In workspace mode each pod's allowed traffic is generated from its role's egress allowlist. The default deny itself is never configurable.
 - **Release**: one published version of the installer package (`private-ai-<version>.tar.gz`), with its checksum. The dashboard offers one (the same one `/install.sh` serves); what each release changed is the **release catalog** in the repository (`dashboard/lib/releases.ts`).
 - **Target release**: the release a client chose for one installation in the dashboard. Recorded per installation, never fleet-wide; nothing applies until that machine's agent reads it and installs it (ADR 9).
+- **Needs your attention**: the list at the top of an installation's Overview of what waits for someone, from
+  what the machine reported and the dashboard stores (#23). The numbers in the menu and in the installations
+  list come from the same function (`dashboard/lib/installations/attention.ts`). An available update is
+  listed last and never counted: it is not a problem. _Avoid_: alerts, notifications (nothing is sent).
 - **Self-check**: tests run on the machine (`selfcheck.sh`). Results are reported by the agent and are not proof.
 
 ## Workspace mode

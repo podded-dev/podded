@@ -120,6 +120,23 @@ describe("providerKeyStep", () => {
     expect(providerKeyStep({ ...base, destinationChanged: true }).state).toBe("action");
   });
 
+  it("reads the machine's test of a key set on the machine too", () => {
+    const base = {
+      status: "set-on-machine",
+      gatewayHost: "b.test",
+      ignoredVersion: null,
+      destinationChanged: false,
+    } as const;
+    expect(
+      providerKeyStep({ ...base, test: { result: "refused", http_status: 401, code: null } }),
+    ).toEqual({ state: "action", detail: "refused by the provider" });
+    expect(providerKeyStep({ ...base, test: { result: "unreachable" } })).toEqual({
+      state: "action",
+      detail: "provider unreachable",
+    });
+    expect(providerKeyStep({ ...base, test: { result: "valid" } }).state).toBe("ok");
+  });
+
   it("reads the machine's test of a saved key", () => {
     expect(providerKeyStep(saved({ test: { result: "valid" } }))).toEqual({
       state: "ok",

@@ -5,10 +5,18 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 const listInstallations = vi.fn();
 vi.mock("@/lib/installations/list", () => ({ listInstallations: () => listInstallations() }));
 
+const loadAttention = vi.fn();
+vi.mock("@/lib/installations/load-attention", () => ({ loadAttention: () => loadAttention() }));
+
+vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: () => {} }) }));
+
+import type { AttentionItem } from "@/lib/installations/attention";
+
 import { InstallationsContent } from "./installations-content";
 
 beforeEach(() => {
   listInstallations.mockReset();
+  loadAttention.mockReset().mockResolvedValue(new Map());
 });
 afterEach(cleanup);
 
@@ -89,6 +97,29 @@ describe("InstallationsContent", () => {
       render(await InstallationsContent());
       expect(screen.queryByRole("link", { name: /archived/i })).toBeNull();
     });
+  });
+
+  it("shows as many problems as the installation's Overview lists, without the update", async () => {
+    listInstallations.mockResolvedValue([
+      {
+        id: "i-1",
+        name: "Server 1",
+        state: "connected",
+        last_seen_at: new Date().toISOString(),
+        applied_version: 4,
+        desired_version: 4,
+        agent_version: "0.3.1",
+        archived_at: null,
+      },
+    ]);
+    const items: AttentionItem[] = [
+      { kind: "lockdown-off", text: "The lockdown is off.", href: "/a" },
+      { kind: "refused-hosts", text: "3 hosts were refused.", href: "/b", things: 3 },
+      { kind: "update", text: "An update is available.", href: "/c" },
+    ];
+    loadAttention.mockResolvedValue(new Map([["i-1", items]]));
+    render(await InstallationsContent());
+    expect(screen.getByText("2 things need your attention")).toBeTruthy();
   });
 
   it("lets a failed load reach the error boundary instead of showing an empty page", async () => {

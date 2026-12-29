@@ -4,7 +4,10 @@ import Link from "next/link";
 import { InstallationsTable } from "@/components/installations/installations-table";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/shell/empty-state";
+import { MenuInStep } from "@/components/shell/menu-in-step";
+import { attentionCounts } from "@/lib/installations/attention";
 import { listInstallations } from "@/lib/installations/list";
+import { loadAttention } from "@/lib/installations/load-attention";
 
 export const ADD_INSTALLATION_HREF = "/installations/new";
 const LIST_HREF = "/installations";
@@ -18,7 +21,7 @@ const WITH_ARCHIVED_HREF = `${LIST_HREF}?archived=1`;
 export async function InstallationsContent({
   showArchived = false,
 }: { showArchived?: boolean } = {}) {
-  const all = await listInstallations();
+  const [all, items] = await Promise.all([listInstallations(), loadAttention()]);
   // After the data: reading the clock before it would make the page time-dependent while
   // prerendering. The state of each row is worked out against this one moment.
   const now = new Date();
@@ -64,10 +67,14 @@ export async function InstallationsContent({
       />
     );
   }
+  const attention = Object.fromEntries(
+    rows.map(({ id }) => [id, attentionCounts(items.get(id) ?? [])]),
+  );
   return (
     <div className="space-y-4">
+      <MenuInStep attention={attention} />
       {filter ? <div className="flex justify-end">{filter}</div> : null}
-      <InstallationsTable rows={rows} now={now} />
+      <InstallationsTable rows={rows} attention={attention} now={now} />
     </div>
   );
 }

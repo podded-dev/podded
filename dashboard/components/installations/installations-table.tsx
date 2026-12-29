@@ -2,14 +2,30 @@ import Link from "next/link";
 
 import { RowActions } from "@/components/installations/row-actions";
 import { StateBadge } from "@/components/installations/state-badge";
+import { CountBadge } from "@/components/shell/count-badge";
+import type { AttentionCounts } from "@/lib/installations/attention";
 import { formatLastSeen } from "@/lib/installations/format";
 import { getDisplayState } from "@/lib/installation-state";
 import type { InstallationRow } from "@/lib/installations/row";
 
 const formatVersion = (value: number | null) => (value === null ? "–" : `v${value}`);
 
-/** The installations given, in that order (the page passes newest first). An archived one is marked. */
-export function InstallationsTable({ rows, now }: { rows: InstallationRow[]; now: Date }) {
+const problemsLabel = (count: number) =>
+  count === 1 ? "1 thing needs your attention" : `${count} things need your attention`;
+
+/**
+ * The installations given, in that order (the page passes newest first), each with how many problems
+ * its Overview lists (`attention`, by installation id). An archived one is marked.
+ */
+export function InstallationsTable({
+  rows,
+  attention,
+  now,
+}: {
+  rows: InstallationRow[];
+  attention: Readonly<Record<string, AttentionCounts>>;
+  now: Date;
+}) {
   return (
     <div className="overflow-x-auto rounded-xl border">
       <table className="w-full text-left text-sm">
@@ -52,6 +68,14 @@ export function InstallationsTable({ rows, now }: { rows: InstallationRow[]; now
                       Archived
                     </span>
                   </>
+                ) : null}
+                {attention[row.id]?.problems > 0 ? (
+                  <span className="ml-2 inline-flex align-middle">
+                    <CountBadge
+                      count={attention[row.id].problems}
+                      label={problemsLabel(attention[row.id].problems)}
+                    />
+                  </span>
                 ) : null}
               </th>
               <td className="px-4 py-3">

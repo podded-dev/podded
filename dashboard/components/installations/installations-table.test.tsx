@@ -25,7 +25,7 @@ const row = (overrides: Partial<InstallationRow>): InstallationRow => ({
 
 describe("InstallationsTable", () => {
   it("shows name, state, last seen, applied / saved version and agent version", () => {
-    render(<InstallationsTable rows={[row({})]} now={NOW} />);
+    render(<InstallationsTable rows={[row({})]} attention={{}} now={NOW} />);
     const cells = within(screen.getByRole("row", { name: /Server 1/ }));
     expect(cells.getByRole("rowheader").textContent).toBe("Server 1");
     expect(cells.getByText("Connected")).toBeTruthy();
@@ -35,20 +35,47 @@ describe("InstallationsTable", () => {
   });
 
   it("links the name to the installation's page", () => {
-    render(<InstallationsTable rows={[row({ id: "i-9", name: "Server 9" })]} now={NOW} />);
+    render(
+      <InstallationsTable rows={[row({ id: "i-9", name: "Server 9" })]} attention={{}} now={NOW} />,
+    );
     const link = screen.getByRole("link", { name: "Server 9" });
     expect(link.getAttribute("href")).toBe("/installations/i-9");
   });
 
+  it("says how many problems an installation's Overview lists, and nothing when none", () => {
+    const counts = (problems: number) => ({ problems, refusedHosts: 0, keys: 0 });
+    render(
+      <InstallationsTable
+        rows={[row({}), row({ id: "i-2", name: "Server 2" }), row({ id: "i-3", name: "Server 3" })]}
+        attention={{ "i-1": counts(3), "i-2": counts(1), "i-3": counts(0) }}
+        now={NOW}
+      />,
+    );
+    const name = (server: RegExp) =>
+      within(screen.getByRole("row", { name: server })).getByRole("rowheader");
+    expect(within(name(/Server 1/)).getByText("3 things need your attention")).toBeTruthy();
+    expect(
+      within(name(/Server 1/))
+        .getByText("3")
+        .getAttribute("aria-hidden"),
+    ).toBe("true");
+    expect(within(name(/Server 2/)).getByText("1 thing needs your attention")).toBeTruthy();
+    expect(name(/Server 3/).textContent).toBe("Server 3");
+  });
+
   it("labels its columns", () => {
-    render(<InstallationsTable rows={[row({})]} now={NOW} />);
+    render(<InstallationsTable rows={[row({})]} attention={{}} now={NOW} />);
     const headers = screen.getAllByRole("columnheader").map((cell) => cell.textContent);
     expect(headers).toEqual(["Name", "State", "Last seen", "Applied / saved", "Agent", "Actions"]);
   });
 
   it("works the state out from last_seen_at, so a silent machine is Offline whatever it last said", () => {
     render(
-      <InstallationsTable rows={[row({ state: "applying", last_seen_at: ago(600) })]} now={NOW} />,
+      <InstallationsTable
+        rows={[row({ state: "applying", last_seen_at: ago(600) })]}
+        attention={{}}
+        now={NOW}
+      />,
     );
     expect(screen.getByText("Offline")).toBeTruthy();
     expect(screen.queryByText("Applying")).toBeNull();
@@ -66,6 +93,7 @@ describe("InstallationsTable", () => {
             agent_version: null,
           }),
         ]}
+        attention={{}}
         now={NOW}
       />,
     );
@@ -80,6 +108,7 @@ describe("InstallationsTable", () => {
     render(
       <InstallationsTable
         rows={[row({ id: "b", name: "Newer" }), row({ id: "a", name: "Older" })]}
+        attention={{}}
         now={NOW}
       />,
     );
@@ -88,7 +117,13 @@ describe("InstallationsTable", () => {
   });
 
   it("renders a name as plain text, never as markup", () => {
-    render(<InstallationsTable rows={[row({ name: "<img src=x onerror=alert(1)>" })]} now={NOW} />);
+    render(
+      <InstallationsTable
+        rows={[row({ name: "<img src=x onerror=alert(1)>" })]}
+        attention={{}}
+        now={NOW}
+      />,
+    );
     expect(screen.getByRole("rowheader").textContent).toBe("<img src=x onerror=alert(1)>");
     expect(document.querySelector("img")).toBeNull();
   });
@@ -97,6 +132,7 @@ describe("InstallationsTable", () => {
     render(
       <InstallationsTable
         rows={[row({ id: "i-1", name: "Server 1" }), row({ id: "i-2", name: "Server 2" })]}
+        attention={{}}
         now={NOW}
       />,
     );
