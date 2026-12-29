@@ -64,7 +64,7 @@ describe("page content", () => {
   it("tells one story: the hero's scene, the lockdown and the log refuse the same host", () => {
     const { host, command } = content.scene.blocked;
     expect(command).toContain(host);
-    expect(content.diagram.blockedHost).toBe(host);
+    expect(content.lockdown.attempts.find((a) => a.target === "outside")?.title).toContain(host);
     expect(content.activity.log.events).toContainEqual({ pod: "ben", to: host, refused: true });
     expect(content.roleConsole.hosts).toContain(content.scene.allowed.host);
     expect(content.roleConsole.hosts).not.toContain(host);
@@ -86,12 +86,14 @@ describe("page content", () => {
     for (const pod of content.gateway.pods) expect(pod.spent).toBeLessThan(content.gateway.limit);
   });
 
-  it("keeps the diagram's log in step with its hosts", () => {
-    const log = content.diagram.log.join(" ");
-    expect(log).toContain(content.diagram.allowedHost);
-    expect(log).toContain(content.diagram.blockedHost);
-    expect(log).toMatch(/allowed/);
-    expect(log).toMatch(/blocked/);
+  it("says what stops each attempt on the lockdown, and what the lockdown does not cover", () => {
+    const answers = Object.fromEntries(content.lockdown.attempts.map((a) => [a.target, a.answer]));
+    expect(answers.machine).toMatch(/mounted.*root/);
+    expect(answers.cluster).toMatch(/no Kubernetes account/);
+    expect(answers.pod).toMatch(/SSH/);
+    expect(answers.outside).toMatch(/role lists/);
+    expect(content.lockdown.limit.text).toMatch(/kernel/);
+    expect(content.lockdown.limit.href).toMatch(/security-model$/);
   });
 });
 

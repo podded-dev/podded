@@ -38,18 +38,17 @@ const ICONS = {
   cross: "M4.5 4.5l7 7M11.5 4.5l-7 7",
 };
 
-// One per feature told in words alone, and the log for the lockdown.
+// One per feature told in words alone.
 const MORE_ICONS = {
   back: "M6.5 3.5L3 7l3.5 3.5M3 7h6.5a3.5 3.5 0 0 1 0 7H7",
   catalog: "M8 2l5.5 3v6L8 14l-5.5-3V5zM2.5 5L8 8l5.5-3M8 8v6",
-  log: "M6 4h7M6 8h7M6 12h4M3 4h.01M3 8h.01M3 12h.01",
   key: "M2.5 8a2.75 2.75 0 1 0 5.5 0a2.75 2.75 0 1 0-5.5 0M8 8h6M12 8v2.5",
 };
 
-// One per lockdown fact: the git keys, the log, the secret swapped in on the way out.
+// One per lockdown fact: the git keys, the secret swapped in on the way out, the installer's own test.
 const FACT_MARKS = {
   key: MORE_ICONS.key,
-  log: MORE_ICONS.log,
+  check: ICONS.check,
   swap: "M2.5 5.5h10M9.5 2.5l3 3-3 3M13.5 10.5h-10M6.5 7.5l-3 3 3 3",
 };
 
@@ -309,33 +308,37 @@ export default function Home() {
           <RolesScene />
         </Section>
 
-        {/* The lockdown, on navy: the page's centerpiece */}
+        {/* The lockdown, on navy: the claim that matters most, for the visitor to test */}
         <section
           id="lockdown"
           data-header-dark
           aria-labelledby="lockdown-title"
-          className="relative overflow-hidden bg-[#0b1020] text-[#edf0fa]"
+          className="bg-[#0b1020] text-[#edf0fa]"
         >
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute -top-52 left-[10%] h-[420px] w-[640px] rounded-full bg-[rgba(40,120,240,0.14)] blur-[90px]"
-          />
-          <div
-            aria-hidden="true"
-            className="pointer-events-none absolute right-[8%] -bottom-56 h-[420px] w-[640px] rounded-full bg-[rgba(40,120,240,0.14)] blur-[90px]"
-          />
-          <div className="max-w-page relative mx-auto px-5 py-24 sm:py-28">
-            <p className="text-brand text-[15px] font-medium">The lockdown</p>
-            <h2
-              id="lockdown-title"
-              className="reveal mt-4 max-w-4xl text-3xl font-semibold tracking-[-0.03em] text-balance sm:text-4xl sm:leading-[1.15] lg:text-[3.25rem] lg:leading-[1.08]"
-            >
-              {lockdown.title} <span className="block text-[#7c86a8]">{lockdown.muted}</span>
-            </h2>
+          <div className="max-w-page mx-auto px-5 py-20 sm:py-28">
+            <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
+              <p className="text-brand text-[15px] font-medium">The lockdown</p>
+              <h2
+                id="lockdown-title"
+                className="reveal mt-4 text-3xl font-semibold tracking-[-0.03em] text-balance sm:text-4xl lg:text-[3.25rem] lg:leading-[1.05]"
+              >
+                {lockdown.title}
+              </h2>
+              <p className="mt-5 text-lg leading-relaxed text-[#b3bcd6]">{lockdown.lead}</p>
+            </div>
 
-            <div className="reveal mt-14">
+            <div className="reveal mt-12 lg:mt-16">
               <LockdownScene />
             </div>
+            <p className="mt-10 text-center text-[15px] leading-relaxed text-[#9aa3c2]">
+              {lockdown.limit.text}{" "}
+              <a
+                href={lockdown.limit.href}
+                className="text-[#f3f5fc] underline decoration-[#47547f] underline-offset-4 hover:decoration-[#f3f5fc]"
+              >
+                {lockdown.limit.link}
+              </a>
+            </p>
 
             <ul className="mt-14 grid gap-x-10 gap-y-10 md:grid-cols-3">
               {lockdown.facts.map((fact) => (

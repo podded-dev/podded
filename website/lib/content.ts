@@ -154,9 +154,49 @@ export const rolesScene = {
     "Illustration: a role, drawn as a blueprint card listing its repositories, tools and allowed hosts. Three pods, ana, ben and eva, are created from it on your machine, each receiving the same repositories, tools and hosts. Eva connects to her pod from her terminal with her SSH key, and the terminal shows the pod ready with what the role allows.",
 } as const;
 
+// The lockdown, for the visitor to attack (app/lockdown-scene.tsx). Each answer names what stops the
+// attempt, as the docs' security model has it ("Pods reaching the machine, the cluster or each
+// other"); keep the two in step.
 export const lockdown = {
   title: "Pods can't reach the machine, the cluster or each other.",
-  muted: "One way out: the egress proxy, allowlisted by role, logged by pod.",
+  lead: "Don't take our word for it. Pick an attack and see where it stops.",
+  pod: "pod-ana",
+  attempts: [
+    {
+      target: "machine",
+      title: "Read the machine's disk",
+      answer: "No folder of the machine is mounted in a pod, and nothing in it runs as root.",
+    },
+    {
+      target: "cluster",
+      title: "Take over the cluster",
+      answer: "A pod has no Kubernetes account, and no way through to the cluster's API.",
+    },
+    {
+      target: "pod",
+      title: "Get into ben's pod",
+      answer: "Pods only answer SSH from outside, with their developer's key. Never each other.",
+    },
+    {
+      target: "outside",
+      title: "Send the code to tracker.example",
+      answer:
+        "The airlock opens only for hosts the role lists. This one isn't, so it's logged too.",
+    },
+  ],
+  offer: "Try it",
+  stopped: "Stopped",
+  start: "What would you go for first?",
+  invite: "Your turn: try the others.",
+  done: "Four attempts, nothing reached. The only way out is the airlock.",
+  // The boundary's own limit, said here and not only in the docs.
+  limit: {
+    text: "What this doesn't cover: pods share the machine's kernel, so a flaw in it could let one out.",
+    link: "Read what Podded does not protect against",
+    href: `${site.docsUrl}/how-it-works/security-model`,
+  },
+  summary:
+    "Illustration: a robot, the AI agent, sealed in a glass dome, its pod, with a barrier on each side. Its attempts to reach the machine, the cluster, another pod and a host off the list all stop at the barriers.",
   // What the scene cannot show, led by the strongest: the keys to the repositories stay outside.
   facts: [
     {
@@ -165,48 +205,16 @@ export const lockdown = {
       text: "Pods fetch and push through a relay on the server. It holds each repository's key and checks every request; the key itself never reaches the shell an agent works in.",
     },
     {
-      icon: "log",
-      title: "Every connection, logged by pod",
-      text: "The egress proxy knows each pod by its own credentials and records every connection with the pod's id.",
-    },
-    {
       icon: "swap",
       title: "Application secrets stay outside too",
       text: "A pod gets a placeholder instead of the real key. The machine puts the key in, only in requests to the hosts you choose.",
     },
+    {
+      icon: "check",
+      title: "Every install tries it as well",
+      text: "A test pod goes for the network, the cluster and a host off the list, and the dashboard shows you what it could and couldn't reach.",
+    },
   ],
-} as const;
-
-// Labels for the lockdown scene: pods on the station's deck, each inside its own shield, with the
-// machine and the cluster behind them and the airlock checking the role's allowlist. The proxy's log
-// only shows what goes through the proxy; the other attempts are stopped by the lockdown itself and
-// are marked where they hit.
-export const diagram = {
-  pods: ["ana", "ben", "eva"],
-  machine: "the machine",
-  machineHas: "disk · ~/.ssh",
-  cluster: "cluster api",
-  proxy: "egress proxy",
-  allowlist: {
-    title: "allowlist · role: backend",
-    hosts: ["api.anthropic.com", "registry.npmjs.org"],
-    more: "+ 10 more hosts",
-    reject: "tracker.example · not on the list",
-  },
-  blocked: { machine: "✕ the machine", pod: "✕ pod-eva", cluster: "✕ cluster api" },
-  allowedHost: "api.anthropic.com",
-  blockedHost: "tracker.example",
-  logTitle: "egress proxy · log",
-  log: [
-    "pod-eva → registry.npmjs.org · allowed",
-    "pod-ana → api.anthropic.com · allowed",
-    "pod-ben → tracker.example · blocked",
-  ],
-  logTimes: ["10:42:01", "10:42:07", "10:42:09"],
-  logCaption: "every connection, logged by pod id",
-  rail: ["✕ the machine", "✕ other pods", "✕ the cluster", "✓ on the list", "✕ off the list"],
-  srSummary:
-    "Illustration: pods ana, ben and eva on your machine, each inside its own shield, with the machine and the cluster behind them. Ana's attempt to reach the machine, ben's attempt to reach eva's pod and eva's attempt to reach the cluster all stop at their shields. The only way out is the airlock, the egress proxy, which checks the role's allowlist: ana's request to api.anthropic.com is on the list and passes; ben's request to tracker.example is not and is stopped. Both are logged by pod.",
 } as const;
 
 export const features = {

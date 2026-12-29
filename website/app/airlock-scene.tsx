@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { scene } from "@/lib/content";
+import { Airlock } from "./airlock";
 import { Dome, RobotDefs } from "./robot";
 
 /**
@@ -34,18 +35,6 @@ const POD = 480;
 const DOOR = 590;
 const OUTSIDE = 850;
 const HEIGHT = 372;
-
-// The airlock: its rim's bolts, and the hazard stripes on its door.
-const BOLTS = Array.from({ length: 12 }, (_, i) => {
-  const angle = ((i + 0.5) * Math.PI) / 6;
-  return {
-    x: (706 + 107 * Math.cos(angle)).toFixed(1),
-    y: (HEIGHT + 107 * Math.sin(angle)).toFixed(1),
-  };
-});
-const STRIPES = Array.from({ length: 8 }, (_, i) => `M${622 + i * 24} 372l10-16h11l-10 16z`).join(
-  "",
-);
 
 /** Thrown inside a run that another one, or the visitor, has replaced. */
 class Replaced extends Error {}
@@ -198,15 +187,6 @@ export function AirlockScene() {
       >
         <RobotDefs id="hero" />
         <defs>
-          <linearGradient id="al-amber" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stopColor="#ffdd93" />
-            <stop offset=".45" stopColor="#ffc24b" />
-            <stop offset="1" stopColor="#b87410" />
-          </linearGradient>
-          <linearGradient id="al-door" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#6b779f" />
-            <stop offset="1" stopColor="#333e66" />
-          </linearGradient>
           <linearGradient id="al-tunnel" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor="#8e9cc6" />
             <stop offset=".3" stopColor="#3c4a7c" />
@@ -216,9 +196,6 @@ export function AirlockScene() {
             <stop offset="0" stopColor="currentColor" stopOpacity=".55" />
             <stop offset="1" stopColor="currentColor" stopOpacity="0" />
           </radialGradient>
-          <clipPath id="al-hole">
-            <circle cx="706" cy={HEIGHT} r="78" />
-          </clipPath>
         </defs>
 
         <g fill="#070b18" opacity=".6">
@@ -234,38 +211,7 @@ export function AirlockScene() {
         <Dome id="hero" name={scene.pod} mood={stage.light === "bad" ? "surprised" : "calm"} />
 
         {/* The airlock */}
-        <path d="M618 470h176l22 86H596z" fill="#313d68" />
-        <path d="M730 470h64l22 86h-86z" fill="#1c2549" />
-        <circle cx="706" cy={HEIGHT} r="122" fill="url(#al-amber)" />
-        <circle cx="706" cy={HEIGHT} r="92" fill="#7b4c08" />
-        <circle cx="706" cy={HEIGHT} r="78" fill="#070c1d" />
-        <g fill="#8a5a0d">
-          {BOLTS.map((bolt) => (
-            <circle key={`${bolt.x} ${bolt.y}`} cx={bolt.x} cy={bolt.y} r="5" />
-          ))}
-        </g>
-        <g clipPath="url(#al-hole)">
-          <g className="al-leaf al-leaf-top">
-            <path d="M620 290h172v82H620z" fill="url(#al-door)" />
-            <path d="M620 356h172v16H620z" fill="#ffc24b" />
-            <path d={STRIPES} fill="#1b1407" />
-          </g>
-          <g className="al-leaf al-leaf-bottom">
-            <path d="M620 372h172v84H620z" fill="url(#al-door)" />
-            <path d="M620 372h172v3H620z" fill="#0b1020" />
-          </g>
-        </g>
-        <rect
-          x="668"
-          y="228"
-          width="76"
-          height="30"
-          rx="15"
-          fill="#1a2347"
-          stroke="#d6922a"
-          strokeWidth="3"
-        />
-        <circle cx="706" cy="243" r="8" className="rb-lamp" />
+        <Airlock id="al" />
         <text x="706" y="534" textAnchor="middle" className="rb-name">
           {scene.proxy}
         </text>
