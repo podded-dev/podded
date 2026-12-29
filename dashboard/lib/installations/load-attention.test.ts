@@ -20,11 +20,6 @@ vi.mock("@/lib/supabase/server", () => ({
   }),
 }));
 
-const revokedInstallations = vi.fn();
-vi.mock("@/lib/server/revoked-installations", () => ({
-  revokedInstallations: (...args: unknown[]) => revokedInstallations(...args),
-}));
-
 let offered: string | null = null;
 vi.mock("@/lib/install-script/build", () => ({
   readInstallScriptConfig: () => (offered ? { version: offered } : null),
@@ -66,6 +61,7 @@ const row = (id: string, overrides: Record<string, unknown> = {}) => ({
   release_version: "1.4.0",
   target_release_version: null,
   target_release_at: null,
+  revoked_at: null,
   status_reports: [{ error: null, selfcheck: null }],
   settings_versions: [{ version: 2, settings: settings() }],
   machine_keys: [],
@@ -88,7 +84,6 @@ beforeEach(() => {
   offered = "1.4.0";
   results.installations = { data: [], error: null };
   results.settings_versions = { data: [], error: null };
-  revokedInstallations.mockReset().mockResolvedValue(new Set());
 });
 
 describe("loadAttention", () => {
@@ -166,16 +161,15 @@ describe("loadAttention", () => {
     ).toEqual([[`and(installation_id.eq.${A},version.eq.1)`]]);
   });
 
-  it("lists nothing for an installation whose access was revoked", async () => {
-    revokedInstallations.mockResolvedValue(new Set([A]));
+  it("lists nothing for a revoked installation, archived or not", async () => {
+    const silent = { last_seen_at: null };
+    // An archived installation is always a revoked one (the database checks it).
     results.installations = {
-      data: [row(A, { last_seen_at: null }), row(B, { last_seen_at: null })],
+      data: [row(A, { ...silent, revoked_at: "2026-12-28T09:00:00+00:00" }), row(B, silent)],
       error: null,
     };
     expect(await kinds(A)).toEqual([]);
     expect(await kinds(B)).toEqual(["offline"]);
-    // Only installations row level security let the user see are asked about with the service role.
-    expect(revokedInstallations).toHaveBeenCalledWith([A, B]);
   });
 
   it("asks for the newest report and settings of each, and only the provider key's secret", async () => {

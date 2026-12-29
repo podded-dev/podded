@@ -22,7 +22,7 @@ import type { Selfcheck } from "@/lib/installations/summarize-selfcheck";
 /** What the list is worked out from, as the dashboard stores it for one installation. */
 export type AttentionFacts = {
   id: string;
-  /** Its access was revoked: the machine can no longer report, so nothing on it waits for anyone. */
+  /** Revoked, archived or not: the machine can no longer report, so nothing on it waits for anyone. */
   revoked: boolean;
   state: StoredInstallationState;
   lastSeenAt: string | null;
@@ -116,8 +116,9 @@ function machineItems({ state, lastSeenAt, report }: AttentionFacts, at: At, now
   const items: AttentionItem[] = [];
   const display = getDisplayState({ state, last_seen_at: lastSeenAt }, now);
   if (display === "offline") {
+    // Enrolling counts as seen, and is not a report.
     const since =
-      lastSeenAt === null
+      report === null || lastSeenAt === null
         ? "it has not reported yet"
         : `it last reported ${formatLastSeen(lastSeenAt, now).toLowerCase()}`;
     items.push({
@@ -268,7 +269,8 @@ function spendLimitItems(facts: AttentionFacts, at: At): AttentionItem[] {
 }
 
 /** Not a problem, so last. Once this very release was asked for, it waits for the machine. */
-function updateItems({ release }: AttentionFacts, at: At): AttentionItem[] {
+function updateItems({ release, report }: AttentionFacts, at: At): AttentionItem[] {
+  if (report === null) return [];
   const { behind, offered, pending } = installationRelease(release);
   if (!behind || pending?.version === offered) return [];
   return [

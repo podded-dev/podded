@@ -68,8 +68,9 @@ describe("attentionItems", () => {
       ]);
     });
 
-    it("says it is offline when it never reported after it was connected", () => {
-      expect(lines({ state: "connected", lastSeenAt: null, report: null })).toEqual([
+    it("says it is offline when it never reported: enrolling alone is not a report", () => {
+      const enrolled = { state: "connected" as const, lastSeenAt: "2026-12-29T10:00:00Z" };
+      expect(lines({ ...enrolled, report: null })).toEqual([
         ["The machine is offline: it has not reported yet.", "#timeline-heading"],
       ]);
     });
@@ -343,6 +344,13 @@ describe("attentionItems", () => {
       expect(
         items({ release: { ...release, target: "1.5.0", targetAt: "2026-12-29T11:00:00Z" } }),
       ).toEqual([]);
+    });
+
+    it("is not listed for a machine that never reported: what it runs is not known yet", () => {
+      const unknown = { ...release, running: null };
+      expect(items({ state: "connected", report: null, release: unknown })).toEqual([]);
+      // An agent from before releases does report, without one: it is worth updating.
+      expect(items({ release: unknown }).map((item) => item.kind)).toEqual(["update"]);
     });
 
     it("is listed when an older release was asked for and the machine still does not run it", () => {

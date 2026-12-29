@@ -41,7 +41,7 @@ insert into blocked_host_dismissals (installation_id, role, host, dismissed_thro
 create function pg_temp.attention() returns text language sql as $$
   select string_agg(concat_ws('/', r.error ->> 'code', left(k.fingerprint, 4), d.role, s.version), ',')
     from (select id, state, last_seen_at, applied_version, pods, repos, secrets, secrets_reported_at,
-                 blocked_hosts, release_version, target_release_version, target_release_at
+                 blocked_hosts, release_version, target_release_version, target_release_at, revoked_at
             from public.installations) i
     join lateral (select error, selfcheck from public.status_reports
                    where installation_id = i.id order by reported_at desc, id desc limit 1) r on true

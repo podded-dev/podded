@@ -26,7 +26,7 @@ import {
 } from "@/lib/installations/provider-key";
 import { storedRepos } from "@/lib/installations/repo-keys";
 import { parseSelfcheck } from "@/lib/installations/summarize-selfcheck";
-import { revokedInstallations } from "@/lib/server/revoked-installations";
+
 import { parseWorkspaceSettings } from "@/lib/settings/stored";
 import { createServerSupabase } from "@/lib/supabase/server";
 
@@ -34,7 +34,7 @@ const LOAD_ERROR = "Could not load what needs attention.";
 
 const COLUMNS = [
   "id, state, last_seen_at, applied_version, pods, repos, secrets, secrets_reported_at",
-  "blocked_hosts, release_version, target_release_version, target_release_at",
+  "blocked_hosts, release_version, target_release_version, target_release_at, revoked_at",
   "status_reports(error, selfcheck)",
   "settings_versions(version, settings)",
   `machine_keys(${MACHINE_KEY_COLUMNS})`,
@@ -57,6 +57,7 @@ const installationRow = z.object({
   release_version: z.string().nullable().catch(null),
   target_release_version: z.string().nullable().catch(null),
   target_release_at: z.string().nullable().catch(null),
+  revoked_at: z.string().nullable(),
   status_reports: z.array(
     z.object({
       error: z.object({ code: z.string(), message: z.string().optional() }).nullable().catch(null),
@@ -85,9 +86,8 @@ const appliedRow = z.object({
  * source of the Overview's list, the menu's numbers and the installations list's (attentionItems).
  * Loaded once per request, whichever of them ask.
  *
- * Reads as the logged-in user, so row level security decides what is visible; only whether access was
- * revoked needs more than that (revokedInstallations). A failed query throws: an empty list would say
- * that nothing is wrong.
+ * Reads as the logged-in user, so row level security decides what is visible. A failed query throws:
+ * an empty list would say that nothing is wrong.
  */
 export const loadAttention = cache(async (): Promise<Map<string, AttentionItem[]>> => {
   const supabase = await createServerSupabase();
@@ -110,10 +110,7 @@ export const loadAttention = cache(async (): Promise<Map<string, AttentionItem[]
   if (!parsed.success) throw new Error(LOAD_ERROR);
   const rows = parsed.data;
 
-  const [applied, revoked] = await Promise.all([
-    olderAppliedSettings(supabase, rows),
-    revokedInstallations(rows.map((row) => row.id)),
-  ]);
+  const applied = await olderAppliedSettings(supabase, rows);
   const offered = readInstallScriptConfig(process.env)?.version ?? null;
   const now = new Date();
 
@@ -122,7 +119,7 @@ export const loadAttention = cache(async (): Promise<Map<string, AttentionItem[]
       const latest = row.settings_versions[0];
       const facts = {
         id: row.id,
-        revoked: revoked.has(row.id),
+        revoked: row.revoked_at !== null,
         state: row.state,
         lastSeenAt: row.last_seen_at,
         report: row.status_reports[0] ?? null,

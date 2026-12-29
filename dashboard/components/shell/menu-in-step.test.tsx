@@ -15,6 +15,7 @@ const paris = (problems: number): NavInstallation => ({
   id: "0b6ac2f4",
   name: "paris-01",
   mode: "workspaces",
+  archived: false,
   attention: counts(problems),
 });
 const page = (inMenu: NavInstallation[], onPage: Record<string, number>) => (
