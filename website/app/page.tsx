@@ -18,12 +18,12 @@ import { site } from "@/lib/site";
 import { Activity } from "./activity";
 import { AirlockScene } from "./airlock-scene";
 import { BudgetScene } from "./budget-scene";
-import { CodeWindow } from "./code-window";
 import { Crossing } from "./crossing";
 import { Night } from "./night";
 import { LockdownScene } from "./lockdown-scene";
 import { Dome, Robot, RobotDefs } from "./robot";
 import { RoleConsole } from "./role-console";
+import { ServerScene } from "./server-scene";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 import { StepsScene } from "./steps-scene";
@@ -126,15 +126,6 @@ function Panel({ title, text, onLight }: { title: string; text: string; onLight?
       >
         {text}
       </p>
-    </div>
-  );
-}
-
-function Card({ title, mono, children }: { title: string; mono?: boolean; children: ReactNode }) {
-  return (
-    <div className="reveal border-border bg-card h-full rounded-2xl border p-6">
-      <h3 className={mono ? "font-mono font-medium" : "font-medium"}>{title}</h3>
-      <p className="text-muted-foreground mt-2 text-sm leading-relaxed">{children}</p>
     </div>
   );
 }
@@ -366,56 +357,50 @@ export default function Home() {
           eyebrow="For IT teams"
           title="What runs on your server"
           lead={itTeams.lead}
+          centered
           className="bg-muted border-border border-t"
         >
-          <CodeWindow
-            title="your server"
-            className="reveal text-sm shadow-[0_20px_44px_-24px_rgba(11,16,32,0.5)]"
-          >
-            <pre className="px-5 py-5 font-mono break-words whitespace-pre-wrap">
-              <code>
-                <span className="text-[#8fb3f9] select-none">$ </span>
-                {itTeams.command}
-              </code>
-            </pre>
-          </CodeWindow>
-          <p className="text-muted-foreground mt-3 text-sm">
-            An example: the dashboard shows the real command, with your own enrollment token. You
-            can download the script and read it first.
-          </p>
-          <ul className="mt-5 flex flex-wrap gap-2">
-            {itTeams.platform.map((p) => (
-              <li key={p}>
-                <span className="bg-brand-soft text-brand-text inline-flex rounded-full px-2.5 py-1 text-xs font-medium">
-                  {p}
-                </span>
-              </li>
-            ))}
-          </ul>
+          <div className="reveal">
+            <ServerScene />
+          </div>
 
-          <ul className="mt-14 grid gap-5 sm:grid-cols-3">
-            {itTeams.runs.map((r) => (
-              <li key={r.name}>
-                <Card title={r.name} mono>
-                  {r.text}
-                </Card>
-              </li>
-            ))}
-          </ul>
-
-          <div className="mt-10">
-            <h3 className="text-lg font-semibold tracking-tight">Current limits</h3>
-            <ul className="text-muted-foreground mt-4 grid gap-x-10 gap-y-2 text-sm sm:grid-cols-2">
-              {limits.map((l) => (
-                <li key={l} className="flex gap-3">
-                  <span
-                    aria-hidden="true"
-                    className="bg-muted-foreground/40 mt-2 size-1 flex-none rounded-full"
-                  />
-                  {l}
-                </li>
-              ))}
-            </ul>
+          <div className="mt-14 grid gap-x-14 gap-y-12 lg:grid-cols-[1.5fr_1fr]">
+            <div className="min-w-0">
+              <h3 className="text-2xl font-semibold tracking-tight">{itTeams.install.title}</h3>
+              <p className="text-muted-foreground mt-2 text-base leading-relaxed">
+                {itTeams.install.text}
+              </p>
+              <pre className="mt-5 rounded-2xl bg-[#0b1020] p-5 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap text-[#f3f5fc] sm:p-6">
+                <code>
+                  <span className="text-brand select-none">$ </span>
+                  {itTeams.command}
+                </code>
+              </pre>
+              <ul className="mt-5 flex flex-wrap gap-x-6 gap-y-2 font-medium">
+                {itTeams.install.needs.map((need) => (
+                  <li key={need} className="flex items-center gap-2.5">
+                    <span aria-hidden="true" className="bg-brand size-1.5 rounded-full" />
+                    {need}
+                  </li>
+                ))}
+              </ul>
+              <p className="text-muted-foreground mt-5 text-base leading-relaxed">
+                {itTeams.install.remove}
+              </p>
+            </div>
+            <div className="min-w-0">
+              <h3 className="text-2xl font-semibold tracking-tight">Current limits</h3>
+              <ul className="mt-3">
+                {limits.map((limit) => (
+                  <li
+                    key={limit}
+                    className="border-border border-t py-3.5 text-base leading-relaxed first:border-t-0"
+                  >
+                    {limit}
+                  </li>
+                ))}
+              </ul>
+            </div>
           </div>
         </Section>
 

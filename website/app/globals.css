@@ -403,6 +403,28 @@
   transition: left 0.4s cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
+/* ——— What runs on your server ———
+   The agent's report goes up to the dashboard, and nothing comes down (app/server-scene.tsx). */
+.report-sent {
+  transform: translate(-50%, 0);
+  animation: report 3.2s ease-in-out infinite;
+}
+@keyframes report {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 0);
+  }
+  15%,
+  45% {
+    opacity: 1;
+  }
+  60%,
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -44px);
+  }
+}
+
 /* ——— Lockdown scene ———
    An attempt flies from the robot to a barrier, which flashes, and falls back (app/lockdown-scene.tsx). */
 .attempt {
@@ -459,6 +481,7 @@
   .step-pod,
   .step-type,
   .step-progress,
+  .report-sent,
   .attempt,
   .barrier-hit {
     animation: none;

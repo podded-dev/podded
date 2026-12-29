@@ -82,6 +82,17 @@ describe("page content", () => {
     expect(lockdown.attempts[0].answer).toMatch(/No folder of the machine is mounted/);
   });
 
+  it("says of each part on the server what it does, holds and reaches", () => {
+    const { parts } = content.server;
+    for (const part of parts)
+      for (const fact of [part.does, part.holds, part.reaches]) expect(fact).toMatch(/\.$/);
+    const of = (name: string) => parts.find((part) => part.name === name);
+    expect(of("Agent")?.does).toMatch(/root/);
+    expect(of("Agent")?.reaches).toMatch(/opens no port/);
+    expect(of("Git relay")?.holds).toMatch(/deploy keys/);
+    expect(of("Model gateway")?.does).not.toMatch(/Claude Code/);
+  });
+
   it("offers the model gateway only for the agents that go through it", () => {
     expect(content.gateway.text).toMatch(/Codex and OpenCode/);
     expect(content.gateway.text).not.toMatch(/Claude Code|every agent|all AI/i);

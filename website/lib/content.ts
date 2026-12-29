@@ -322,6 +322,75 @@ export const gateway = {
 
 const PLATFORM = "Ubuntu 24.04";
 
+// The machine, opened up (app/server-scene.tsx): what each part does, holds and reaches, as the docs
+// have it ("How it works" and the security model); keep them in step. The first two are drawn wide.
+export const server = {
+  dashboard: "The dashboard",
+  machine: "Your server",
+  facts: { does: "What it does", holds: "What it holds", reaches: "What it can reach" },
+  parts: [
+    {
+      name: "Agent",
+      short: "Asks the dashboard for settings. Never the other way round.",
+      does: "Asks for your settings about once a minute, applies them and reports status. It is a system service and runs as root.",
+      holds:
+        "Its own key for the dashboard, and the keys it makes on the machine for the other parts.",
+      reaches: "The dashboard, and the release downloads when you update. It opens no port.",
+    },
+    {
+      name: "Pods",
+      short: "One per developer, sealed by the lockdown.",
+      does: "Gives each developer a shell with the role's tools, each at an exact version. No root.",
+      holds: "The developer's work and logins, and tokens that only identify the pod.",
+      reaches:
+        "Only the parts below, and name lookups. Developers come in over SSH, one port per pod.",
+    },
+    {
+      name: "Egress proxy",
+      short: "The way to the internet",
+      does: "Lets a pod reach the hosts its role lists, and logs every connection. It never decrypts one.",
+      holds: "A fingerprint of each pod's token. No key of yours.",
+      reaches: "The internet, over HTTPS only. Private networks are refused by default.",
+    },
+    {
+      name: "Git relay",
+      short: "Holds your deploy keys",
+      does: "Clones and pushes for the pods, after checking the repository belongs to the role.",
+      holds: "Your deploy keys. They never enter a pod or the dashboard.",
+      reaches: "Your git hosts, over SSH.",
+    },
+    {
+      name: "Model gateway",
+      short: "Holds your provider key",
+      does: "Runs Codex and OpenCode on the models you allow, and refuses a pod whose budget is spent.",
+      holds: "Your model provider's key.",
+      reaches: "Your model provider.",
+    },
+    {
+      name: "MCP relay",
+      short: "Holds developers' service keys",
+      does: "Calls services like Linear for each developer, and refuses the tools you block.",
+      holds: "Each developer's own key for those services.",
+      reaches: "Only those services, over HTTPS.",
+    },
+    {
+      name: "Secret broker",
+      short: "Holds your application secrets",
+      does: "Puts the real key into a request on its way out, so the pod only ever has a placeholder.",
+      holds: "Your application secrets.",
+      reaches: "Only the hosts you bound each secret to.",
+    },
+    {
+      name: "Actions collector",
+      short: "Holds nothing",
+      does: "Receives what Claude Code reports doing in each pod, for the log on your machine.",
+      holds: "No key.",
+      reaches: "Nothing.",
+    },
+  ],
+  base: ["k3s and Helm", PLATFORM],
+} as const;
+
 export const limits = [
   "Early stage: expect rough edges.",
   `${PLATFORM} on a Linux server is the only supported platform.`,
@@ -330,21 +399,7 @@ export const limits = [
 ] as const;
 
 export const itTeams = {
-  lead: "One command installs it. You can download the script and read it first — the stack is plain k3s and Helm, nothing hidden.",
-  runs: [
-    {
-      name: "Installer",
-      text: "One script. Sets up a single-node Kubernetes (k3s) and the stack with Helm.",
-    },
-    {
-      name: "Agent",
-      text: "Asks the dashboard for settings and reports status. Outbound only — the dashboard never reaches in.",
-    },
-    {
-      name: "Pods",
-      text: "One per developer, built from the role and the tool catalog, sealed by the lockdown.",
-    },
-  ],
+  lead: "No black box. Pick a part: what it does, what it holds, what it can reach.",
   sends: [
     "Pod status",
     "How many actions",
@@ -354,7 +409,13 @@ export const itTeams = {
     "Lockdown on or off",
   ],
   neverSends: ["Your code", "Conversations with agents", "Your credentials", "Commands agents ran"],
-  platform: [PLATFORM, "x86_64 or aarch64"],
+  install: {
+    title: "One command installs it",
+    text: "This is an example. The dashboard gives you the real one, with your own token, and you can download the script and read it first.",
+    needs: [PLATFORM, "4 GB of RAM or more", "20 GB of free disk or more", "x86_64 or aarch64"],
+    remove:
+      "An uninstall script takes it all out again. It leaves the audit log, until you say otherwise.",
+  },
   // An example: the real command, with your own token, is shown in the dashboard.
   command: `curl -fsSL ${site.dashboardUrl}/install.sh | sudo bash -s -- --agent-token enr_...`,
 } as const;
