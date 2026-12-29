@@ -76,6 +76,12 @@ describe("page content", () => {
     expect(versions.map((v) => v.number)).toEqual([7, 6, 5]);
   });
 
+  it("does not offer a role's folders, which are saved but not applied yet", () => {
+    const { lockdown, ...rest } = content;
+    expect(JSON.stringify(rest).replace("In your home folder", "")).not.toMatch(/folder/i);
+    expect(lockdown.attempts[0].answer).toMatch(/No folder of the machine is mounted/);
+  });
+
   it("offers the model gateway only for the agents that go through it", () => {
     expect(content.gateway.text).toMatch(/Codex and OpenCode/);
     expect(content.gateway.text).not.toMatch(/Claude Code|every agent|all AI/i);

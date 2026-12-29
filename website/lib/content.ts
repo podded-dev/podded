@@ -85,7 +85,7 @@ export const comparison = {
     {
       what: "Files",
       laptop: "Everything your account can open",
-      pod: "The role's repositories and folders",
+      pod: "The role's repositories, and its own home",
     },
     { what: "Git keys", laptop: "In your home folder", pod: "Outside the pod, behind a relay" },
     { what: "Internet", laptop: "Any host", pod: "Only the hosts the role lists" },
@@ -102,56 +102,46 @@ export const comparison = {
   ],
 } as const;
 
-// An example session: what a developer sees when they connect.
-export const terminal = {
-  host: "your terminal",
-  command: "ssh dev@pods.your-company.com",
-  ready: "pod ready · role:",
-  role: "backend",
-  checks: [
-    "repos: platform, api",
-    "tools: claude-code, node 22, python 3.12",
-    "egress: 12 hosts allowed, everything else blocked",
+// How it works, in three steps (app/steps-scene.tsx). Same story as the scenes below: the backend
+// role, and pods ana, ben and eva made from it. A role's folders are left out: they are saved in the
+// settings but not applied yet (the docs' "Known limits").
+export const story = {
+  title: "Roles once, pods for everyone",
+  steps: [
+    {
+      title: "Define a role",
+      text: "Which repositories, which tools and which internet hosts. You do this once.",
+    },
+    {
+      title: "Create pods from it",
+      text: "Each developer gets a sealed pod on your machine, with exactly what the role allows.",
+    },
+    {
+      title: "Developers connect",
+      text: "Over SSH, from their terminal or editor, with their own key. Then they work as usual.",
+    },
   ],
-  prompt: "dev@pod",
-  run: "claude",
-  caption: "Developers bring their own AI subscription and work as usual: terminal, editor, git.",
-} as const;
-
-export const steps = [
-  {
-    title: "Define roles once",
-    text: "Which repositories, which tools, which internet hosts and which folders. That's a role.",
+  role: {
+    label: "Role",
+    name: "backend",
+    rows: [
+      { what: "Repositories", value: "platform, api" },
+      { what: "Tools", value: "Claude Code, Node.js" },
+      { what: "Hosts", value: "api.anthropic.com and 2 more" },
+    ],
   },
-  {
-    title: "Create pods from a role",
-    text: "Each developer gets their own sealed environment on your machine, with exactly what the role allows.",
-  },
-  {
-    title: "Developers SSH in",
-    text: "Terminal, editor, git, and AI coding agents with their own subscription. Their key is the only way in.",
-  },
-] as const;
-
-// Labels for the "How it works" scene: a role's blueprint, the pods made from it on the machine, and
-// a developer's terminal. The three steps above are its captions.
-export const rolesScene = {
-  roleLabel: "role",
-  role: "backend",
-  rows: [
-    { kind: "repos", value: "platform, api" },
-    { kind: "tools", value: "claude-code, node 26" },
-    { kind: "hosts", value: "12 allowed" },
-  ],
-  count: "pods from this role",
-  machine: "your machine",
-  sealed: "sealed",
   pods: ["ana", "ben", "eva"],
-  connected: "connected",
-  // What eva's terminal shows once she is in: the role, applied.
-  session: "✓ repos, tools, hosts: as the role says",
+  machine: "Your machine",
+  session: {
+    pod: "eva",
+    window: "Eva's laptop",
+    command: "ssh eva",
+    ready: "pod ready, role: backend",
+    prompt: "dev@pod:~$",
+    run: "claude",
+  },
   summary:
-    "Illustration: a role, drawn as a blueprint card listing its repositories, tools and allowed hosts. Three pods, ana, ben and eva, are created from it on your machine, each receiving the same repositories, tools and hosts. Eva connects to her pod from her terminal with her SSH key, and the terminal shows the pod ready with what the role allows.",
+    "Illustration: a role named backend lists its repositories, tools and hosts. Three pods, ana, ben and eva, are made from it on your machine. Eva connects to her pod over SSH from her laptop, and the robot in it wakes up.",
 } as const;
 
 // The lockdown, for the visitor to attack (app/lockdown-scene.tsx). Each answer names what stops the

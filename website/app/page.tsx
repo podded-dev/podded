@@ -12,6 +12,7 @@ import {
   pricing,
   roleConsole,
   start,
+  story,
 } from "@/lib/content";
 import { site } from "@/lib/site";
 import { Activity } from "./activity";
@@ -23,9 +24,9 @@ import { Night } from "./night";
 import { LockdownScene } from "./lockdown-scene";
 import { Dome, Robot, RobotDefs } from "./robot";
 import { RoleConsole } from "./role-console";
-import { RolesScene } from "./roles-scene";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
+import { StepsScene } from "./steps-scene";
 
 const buttonBase =
   "btn-hover inline-flex h-12 items-center justify-center rounded-xl px-6 text-base font-semibold";
@@ -262,10 +263,11 @@ export default function Home() {
         <Section
           id="how-it-works"
           eyebrow="How it works"
-          title="Roles once, pods for everyone"
+          title={story.title}
+          centered
           className="bg-muted border-border border-t"
         >
-          <RolesScene />
+          <StepsScene />
         </Section>
 
         {/* The lockdown, on navy: the claim that matters most, for the visitor to test */}
