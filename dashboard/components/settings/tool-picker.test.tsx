@@ -37,7 +37,8 @@ const card = (name: RegExp) => screen.getByRole("checkbox", { name }).closest("l
 describe("ToolPicker", () => {
   it("shows one card per tool of the catalog, not one per version", () => {
     render(<ToolPicker tools={TOOL_CATALOG} value={[]} onChange={() => {}} />);
-    expect(screen.getAllByRole("checkbox")).toHaveLength(8);
+    const names = new Set(TOOL_CATALOG.map((t) => t.name));
+    expect(screen.getAllByRole("checkbox")).toHaveLength(names.size);
     expect(screen.getAllByRole("checkbox", { name: /^Claude Code / })).toHaveLength(1);
   });
 
@@ -48,6 +49,7 @@ describe("ToolPicker", () => {
       true,
     );
     expect(card(/^Codex /).textContent).toContain("123 MB");
+    expect(screen.getByRole("switch").getAttribute("aria-checked")).toBe("true");
     expect(screen.getByText("1 selected, 123 MB in each pod.")).toBeTruthy();
   });
 

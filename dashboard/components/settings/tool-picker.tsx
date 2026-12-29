@@ -1,10 +1,10 @@
 "use client";
 
-import { cn } from "cn";
 import { useId } from "react";
 
 import { Switch } from "@/components/ui/switch";
 import type { CatalogTool } from "@/lib/tool-catalog";
+import { cn } from "@/lib/utils";
 
 /**
  * Pick several tools from the tool catalog: one card per tool, with the version in use and the space
@@ -45,8 +45,8 @@ export function ToolPicker({
   const selectedCount = ticked.length + unknown.length;
   const totalMb = ticked.reduce((sum, card) => sum + card.inUse.sizeMb, 0);
 
-  /** Puts `alias` last in the value in place of any version of the card's tool, or only removes them. */
-  function use({ current, previous }: (typeof cards)[number], alias: string | null) {
+  /** Puts `alias` last in the value in place of any version of the card's tool; null unticks the tool. */
+  function setVersionInUse({ current, previous }: (typeof cards)[number], alias: string | null) {
     const others = value.filter((a) => a !== current.alias && a !== previous?.alias);
     onChange(alias === null ? others : [...others, alias]);
   }
@@ -65,7 +65,9 @@ export function ToolPicker({
                 type="checkbox"
                 className="mt-0.5 size-4"
                 checked={card.ticked}
-                onChange={(event) => use(card, event.target.checked ? card.current.alias : null)}
+                onChange={(event) =>
+                  setVersionInUse(card, event.target.checked ? card.current.alias : null)
+                }
               />
               <span className="min-w-0">
                 <span className="font-medium">{card.current.name}</span>{" "}
@@ -82,7 +84,7 @@ export function ToolPicker({
                 tool={card.current}
                 previous={card.previous}
                 checked={card.usesPrevious}
-                onChange={(alias) => use(card, alias)}
+                onChange={(alias) => setVersionInUse(card, alias)}
               />
             ) : null}
           </li>
