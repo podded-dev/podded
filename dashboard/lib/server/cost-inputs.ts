@@ -5,6 +5,7 @@ import { z } from "zod";
 import { type CostInputs, costInputsSchema, NO_COST_INPUTS } from "@/lib/cost-inputs";
 import type { UsageRow } from "@/lib/cost";
 import { installationModeSchema } from "@/lib/contracts";
+import { ARCHIVED_MESSAGE } from "@/lib/installations/archived";
 import { createServerSupabase } from "@/lib/supabase/server";
 
 import { createAdminClient } from "./admin-client";
@@ -16,6 +17,7 @@ import { canManageOrg } from "./manage-access";
 
 const MESSAGES = {
   forbidden: "You are not allowed to do that.",
+  archived: ARCHIVED_MESSAGE,
   not_workspaces: "Only an installation in workspace mode has a model gateway to cost.",
   failed: "Could not save. Try again.",
 } as const;
@@ -99,6 +101,7 @@ const installationRow = z.object({
   org_id: z.uuid(),
   name: z.string(),
   mode: installationModeSchema.nullable().optional(),
+  archived_at: z.string().nullable().optional(),
 });
 
 /** Saves the client's inputs. Only an owner or admin of the installation's organization may. */
@@ -110,7 +113,7 @@ export async function setCostInputs(input: {
   const admin = createAdminClient();
   const lookup = await admin
     .from("installations")
-    .select("org_id, name, mode")
+    .select("org_id, name, mode, archived_at")
     .eq("id", input.installationId)
     .maybeSingle();
   if (lookup.error) throw new CostInputsError("failed");
@@ -120,6 +123,7 @@ export async function setCostInputs(input: {
   if (!(await canManageOrg(admin, input.userId, installation.data.org_id))) {
     throw new CostInputsError("forbidden");
   }
+  if (installation.data.archived_at) throw new CostInputsError("archived");
   if (installation.data.mode !== "workspaces") throw new CostInputsError("not_workspaces");
 
   const parsed = costInputsSchema.safeParse(input.inputs);

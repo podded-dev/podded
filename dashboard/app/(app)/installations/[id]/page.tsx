@@ -12,12 +12,13 @@ import { StatusTimeline } from "@/components/installations/status-timeline";
 import { PageHeader } from "@/components/shell/page-header";
 import { PageSkeleton } from "@/components/shell/page-skeleton";
 import { getDisplayState } from "@/lib/installation-state";
-import { formatLastSeen, formatMode } from "@/lib/installations/format";
+import { formatLastSeen, formatMode, formatUtcDateTime } from "@/lib/installations/format";
 import { loadInstallationDetail } from "@/lib/installations/load-detail";
 import { installationRelease } from "@/lib/installations/release";
 import { readInstallScriptConfig } from "@/lib/install-script/build";
 import { requireUser } from "@/lib/supabase/require-user";
 
+import { ArchiveButton } from "./archive-button";
 import { RevokeButton } from "./revoke-button";
 
 export const metadata: Metadata = { title: "Installation" };
@@ -48,7 +49,19 @@ async function DetailContent({ params }: { params: Promise<{ id: string }> }) {
     <>
       <PageHeader
         title={installation.name}
-        actions={<RevokeButton installationId={installation.id} name={installation.name} />}
+        description={
+          installation.revoked_at
+            ? `Access revoked on ${formatUtcDateTime(installation.revoked_at)}. To connect the machine again, add a new installation.`
+            : undefined
+        }
+        // Revoke, then archive; once archived, the layout around this page offers to restore it.
+        actions={
+          installation.archived_at ? undefined : installation.revoked_at ? (
+            <ArchiveButton installationId={installation.id} name={installation.name} />
+          ) : (
+            <RevokeButton installationId={installation.id} name={installation.name} />
+          )
+        }
       />
       <div className="space-y-8">
         <StatusTiles

@@ -11,7 +11,17 @@ import { ADD_INSTALLATION_HREF, InstallationsContent } from "./installations-con
 
 export const metadata: Metadata = { title: "Installations" };
 
-export default function InstallationsPage() {
+// The query string is request-time data, so it is read inside Suspense (cacheComponents).
+async function FilteredInstallations({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  const { archived } = await searchParams;
+  return <InstallationsContent showArchived={archived === "1"} />;
+}
+
+export default function InstallationsPage({ searchParams }: PageProps<"/installations">) {
   return (
     <>
       <PageHeader
@@ -25,7 +35,7 @@ export default function InstallationsPage() {
         }
       />
       <Suspense fallback={<ContentSkeleton />}>
-        <InstallationsContent />
+        <FilteredInstallations searchParams={searchParams} />
       </Suspense>
     </>
   );

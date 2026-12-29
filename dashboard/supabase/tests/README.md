@@ -28,6 +28,12 @@ winner and one key. `enrollment_revoke_race.test.sh` revokes an installation whi
 `enroll_installation()` is half way through and expects no live key to be left. `*.test.sh` files are run by `run.sh`
 too, after the SQL tests.
 
+`archive_installation.test.sql` covers archiving a revoked installation and restoring it (#14): who may
+execute the two functions and which users they obey, an installation that is not revoked refused (by the
+function and by the table), one audit entry per change and none for a refusal or a repeat, the
+installation's unused connect links ended, its settings versions and audit entries untouched and still
+readable by members, and a restored installation still revoked.
+
 `record_agent_status.test.sql` covers an agent's report (who may execute it, the installation updated
 from the report, an applied version that does not exist for that installation refused with nothing
 written, only the newest reports kept and only for its own installation) and

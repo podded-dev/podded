@@ -15,7 +15,8 @@ const NAME_CLASS = "rounded-lg px-3 py-2 text-sm font-semibold";
 /**
  * Names the installation whose pages the menu below shows, so an admin never acts on the wrong
  * machine, and switches to another of the organization's. The entries are real links: they can be
- * middle-clicked, opened in a new tab, and say where they go before one is picked.
+ * middle-clicked, opened in a new tab, and say where they go before one is picked. An archived
+ * installation is not offered, though it is still named here while its own pages are open.
  */
 export function InstallationSwitcher({
   pathname,
@@ -28,8 +29,10 @@ export function InstallationSwitcher({
   installations: readonly NavInstallation[];
   onNavigate?: () => void;
 }) {
-  // A menu that opens onto a single entry would misstate what the interface can do.
-  if (installations.length < 2) return <p className={`${NAME_CLASS} truncate`}>{current.name}</p>;
+  const offered = installations.filter((installation) => !installation.archived);
+  // A menu that only offers where the admin already is would misstate what the interface can do.
+  if (offered.every((installation) => installation.id === current.id))
+    return <p className={`${NAME_CLASS} truncate`}>{current.name}</p>;
 
   return (
     <Menu.Root>
@@ -43,7 +46,7 @@ export function InstallationSwitcher({
       <Menu.Portal>
         <Menu.Positioner sideOffset={8} align="start" className="z-50 outline-none">
           <Menu.Popup className={MENU_POPUP}>
-            {installations.map((installation) => {
+            {offered.map((installation) => {
               const open = installation.id === current.id;
               return (
                 <Menu.LinkItem

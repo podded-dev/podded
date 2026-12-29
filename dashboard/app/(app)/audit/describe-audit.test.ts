@@ -10,6 +10,12 @@ describe("describeAudit", () => {
     expect(describeAudit("installation.revoked", { installation_id: "x", name: "Server 1" })).toBe(
       'revoked the installation "Server 1"',
     );
+    expect(describeAudit("installation.archived", { installation_id: "x", name: "Server 1" })).toBe(
+      'archived the installation "Server 1"',
+    );
+    expect(describeAudit("installation.restored", { installation_id: "x", name: "Server 1" })).toBe(
+      'restored the installation "Server 1" to the list',
+    );
   });
 
   it("says which version was saved", () => {

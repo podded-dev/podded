@@ -11,6 +11,7 @@ import {
   secretVersionSchema,
   workspaceSettingsSchema,
 } from "@/lib/contracts";
+import { ARCHIVED_MESSAGE } from "@/lib/installations/archived";
 import { setOnMachine } from "@/lib/installations/provider-key";
 import { withoutSecret } from "@/lib/settings/secret-change";
 import { isSameSettings } from "@/lib/settings/same-settings";
@@ -28,6 +29,7 @@ import { saveSettings } from "./settings";
 
 const MESSAGES = {
   forbidden: "You are not allowed to do that.",
+  archived: ARCHIVED_MESSAGE,
   not_workspaces: "Only an installation in workspace mode has application secrets.",
   invalid: "The sealed value is not one this page could have made. Reload the page and try again.",
   bound_hosts_differ:
@@ -80,6 +82,7 @@ const installationRow = z.object({
   org_id: z.uuid(),
   name: z.string(),
   mode: installationModeSchema.nullable().optional(),
+  archived_at: z.string().nullable().optional(),
   // What the machine last reported doing with its secrets: whether one is set on the machine.
   secrets: z.unknown().optional(),
 });
@@ -96,7 +99,7 @@ async function authorize(userId: string, installationId: string) {
   const admin = createAdminClient();
   const lookup = await admin
     .from("installations")
-    .select("org_id, name, mode, secrets")
+    .select("org_id, name, mode, secrets, archived_at")
     .eq("id", installationId)
     .maybeSingle();
   if (lookup.error) throw new Error(LOOKUP_ERROR);
@@ -105,6 +108,7 @@ async function authorize(userId: string, installationId: string) {
   if (!(await canManageOrg(admin, userId, installation.data.org_id))) {
     throw new ApplicationSecretError("forbidden");
   }
+  if (installation.data.archived_at) throw new ApplicationSecretError("archived");
   if (installation.data.mode !== "workspaces") throw new ApplicationSecretError("not_workspaces");
   return { admin, orgId: installation.data.org_id, ...installation.data };
 }

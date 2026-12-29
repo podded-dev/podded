@@ -10,4 +10,6 @@ export type InstallationRow = {
   /** The newest settings version saved for it, or null when none was saved yet. */
   desired_version: number | null;
   agent_version: string | null;
+  /** When it was archived, or null: an archived installation is only listed when asked for. */
+  archived_at: string | null;
 };

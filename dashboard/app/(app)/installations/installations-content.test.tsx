@@ -32,12 +32,63 @@ describe("InstallationsContent", () => {
         applied_version: 4,
         desired_version: 4,
         agent_version: "0.3.1",
+        archived_at: null,
       },
     ]);
     render(await InstallationsContent());
     expect(screen.getByRole("table")).toBeTruthy();
     expect(screen.getByText("Server 1")).toBeTruthy();
     expect(screen.queryByText("No installations yet")).toBeNull();
+  });
+
+  describe("with an archived installation", () => {
+    const row = (id: string, name: string, archived_at: string | null) => ({
+      id,
+      name,
+      state: "ok",
+      last_seen_at: null,
+      applied_version: 1,
+      desired_version: 1,
+      agent_version: "0.3.1",
+      archived_at,
+    });
+    const LIVE = row("i-1", "Server 1", null);
+    const OLD = row("i-2", "Old server", "2026-12-29T10:00:00+00:00");
+
+    it("leaves it out of the list, and says how many there are to show", async () => {
+      listInstallations.mockResolvedValue([LIVE, OLD]);
+      render(await InstallationsContent());
+      expect(screen.getByText("Server 1")).toBeTruthy();
+      expect(screen.queryByText("Old server")).toBeNull();
+      expect(screen.getByRole("link", { name: "Show archived (1)" }).getAttribute("href")).toBe(
+        "/installations?archived=1",
+      );
+    });
+
+    it("lists it, marked, under Show archived", async () => {
+      listInstallations.mockResolvedValue([LIVE, OLD]);
+      render(await InstallationsContent({ showArchived: true }));
+      expect(screen.getByText("Server 1")).toBeTruthy();
+      expect(screen.getByRole("rowheader", { name: "Old server Archived" })).toBeTruthy();
+      expect(screen.getAllByText("Archived")).toHaveLength(1);
+      expect(screen.getByRole("link", { name: "Hide archived" }).getAttribute("href")).toBe(
+        "/installations",
+      );
+    });
+
+    it("does not claim there are no installations when every one is archived", async () => {
+      listInstallations.mockResolvedValue([OLD]);
+      render(await InstallationsContent());
+      expect(screen.getByRole("heading", { name: "No active installations" })).toBeTruthy();
+      expect(screen.queryByText("Old server")).toBeNull();
+      expect(screen.getByRole("link", { name: "Show archived (1)" })).toBeTruthy();
+    });
+
+    it("offers no filter when nothing is archived", async () => {
+      listInstallations.mockResolvedValue([LIVE]);
+      render(await InstallationsContent());
+      expect(screen.queryByRole("link", { name: /archived/i })).toBeNull();
+    });
   });
 
   it("lets a failed load reach the error boundary instead of showing an empty page", async () => {

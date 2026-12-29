@@ -32,6 +32,10 @@ export type InstallationDetail = {
     /** The release chosen for this machine (ADR 9), and when; null when none was. */
     target_release_version: string | null;
     target_release_at: string | null;
+    /** When its access was revoked, or null. Only then can it be archived. */
+    revoked_at: string | null;
+    /** When it was archived, or null. */
+    archived_at: string | null;
   };
   /** The newest settings version saved, or null when none was. */
   desiredVersion: number | null;

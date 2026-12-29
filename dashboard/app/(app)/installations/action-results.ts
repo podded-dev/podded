@@ -14,5 +14,7 @@ export type CreateInstallationResult =
 
 export type RevokeInstallationResult = { status: "ok" } | { status: "error"; message: string };
 
+export type ArchiveInstallationResult = { status: "ok" } | { status: "error"; message: string };
+
 export type RequestUpdateResult =
   { status: "ok"; version: string } | { status: "error"; message: string };

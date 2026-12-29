@@ -8,6 +8,8 @@ import { redact } from "./redact";
 export const AUDIT_ACTIONS = [
   "installation.created",
   "installation.revoked",
+  "installation.archived",
+  "installation.restored",
   "installation.update_requested",
   "settings.saved",
   "settings.restored",
@@ -47,7 +49,9 @@ export type AuditEntry = {
   /**
    * The user who did it, or null for something the system did. (`machine_key.reported` is written by
    * the database itself, in record_agent_status, with no user: the machine did it. So is
-   * `mcp_token.connected`, in connect_mcp_tokens: a pod's developer did it, who has no account.)
+   * `mcp_token.connected`, in connect_mcp_tokens: a pod's developer did it, who has no account.
+   * `installation.archived` and `installation.restored` are written by the database too, with the
+   * user, in archive_installation and restore_installation.)
    */
   actorUserId: string | null;
   action: AuditAction;

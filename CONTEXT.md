@@ -3,6 +3,11 @@
 Terms shared by the installer, the dashboard and the agent. Use these words in code, tickets and docs.
 
 - **Installation**: one machine registered in the dashboard. It runs the private AI stack (**chat mode**) or developers' pods (**workspace mode**).
+- **Revoked installation**: one whose access an owner or admin ended: its agent key no longer works, for
+  good. Connecting the machine again means adding a new installation. _Avoid_: disabled, disconnected.
+- **Archived installation**: a revoked installation an owner or admin took out of the installations list,
+  the switcher and any organization-wide total. Nothing of it is deleted: its pages stay readable, and
+  refuse every change until it is **restored** to the list, still revoked. _Avoid_: deleted, removed.
 - **Organization**: a client account. Has members (`owner` or `admin`) and many installations.
 - **Dashboard**: the web control plane. Stores settings and status, never client content.
 - **Agent**: small process on the machine. Polls the dashboard for settings and reports status.

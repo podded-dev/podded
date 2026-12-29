@@ -8,7 +8,7 @@ import type { InstallationRow } from "@/lib/installations/row";
 
 const formatVersion = (value: number | null) => (value === null ? "–" : `v${value}`);
 
-/** The installations of the organization, in the order given (the page passes newest first). */
+/** The installations given, in that order (the page passes newest first). An archived one is marked. */
 export function InstallationsTable({ rows, now }: { rows: InstallationRow[]; now: Date }) {
   return (
     <div className="overflow-x-auto rounded-xl border">
@@ -45,6 +45,14 @@ export function InstallationsTable({ rows, now }: { rows: InstallationRow[]; now
                 >
                   {row.name}
                 </Link>
+                {row.archived_at ? (
+                  <>
+                    {" "}
+                    <span className="text-muted-foreground ml-1 rounded-md border border-dashed px-2 py-0.5 text-xs font-medium">
+                      Archived
+                    </span>
+                  </>
+                ) : null}
               </th>
               <td className="px-4 py-3">
                 <StateBadge state={getDisplayState(row, now)} />
@@ -64,7 +72,11 @@ export function InstallationsTable({ rows, now }: { rows: InstallationRow[]; now
                 {row.agent_version ?? "–"}
               </td>
               <td className="px-2 py-2 text-right">
-                <RowActions installationId={row.id} name={row.name} />
+                <RowActions
+                  installationId={row.id}
+                  name={row.name}
+                  archived={row.archived_at !== null}
+                />
               </td>
             </tr>
           ))}

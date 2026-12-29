@@ -19,6 +19,7 @@ const row = (overrides: Partial<InstallationRow>): InstallationRow => ({
   applied_version: 4,
   desired_version: 5,
   agent_version: "0.3.1",
+  archived_at: null,
   ...overrides,
 });
 

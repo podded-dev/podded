@@ -3,6 +3,7 @@ import "server-only";
 import { z } from "zod";
 
 import { PREVIEW_ID_PATTERN } from "@/lib/contracts";
+import { ARCHIVED_MESSAGE } from "@/lib/installations/archived";
 
 import { createAdminClient } from "./admin-client";
 import { writeAudit } from "./audit";
@@ -15,6 +16,7 @@ import { canManageOrg } from "./manage-access";
 
 const MESSAGES = {
   forbidden: "You are not allowed to do that.",
+  archived: ARCHIVED_MESSAGE,
   not_found: "That preview no longer exists, or its pull request is closed.",
   failed: "Something went wrong. Try again.",
 } as const;
@@ -32,7 +34,11 @@ const input = z.object({
   installationId: z.uuid(),
   previewId: z.string().regex(PREVIEW_ID_PATTERN),
 });
-const installationRow = z.object({ org_id: z.uuid(), name: z.string() });
+const installationRow = z.object({
+  org_id: z.uuid(),
+  name: z.string(),
+  archived_at: z.string().nullable().optional(),
+});
 const previewRow = z.object({ repo_url: z.string(), pr_number: z.number().int() });
 
 type Input = z.infer<typeof input>;
@@ -49,7 +55,7 @@ async function authorize(raw: Input) {
 
   const installation = await admin
     .from("installations")
-    .select("org_id, name")
+    .select("org_id, name, archived_at")
     .eq("id", installationId)
     .maybeSingle();
   if (installation.error) throw new PreviewActionError("failed");
@@ -58,6 +64,7 @@ async function authorize(raw: Input) {
   if (!(await canManageOrg(admin, userId, found.data.org_id))) {
     throw new PreviewActionError("forbidden");
   }
+  if (found.data.archived_at) throw new PreviewActionError("archived");
 
   const preview = await admin
     .from("previews")

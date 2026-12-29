@@ -14,6 +14,7 @@ const navRow = z.object({
   // An unreadable value shows as "not reported" rather than breaking the navigation.
   mode: installationModeSchema.nullable().catch(null),
   state: z.enum(STORED_INSTALLATION_STATES),
+  archived_at: z.string().nullable(),
 });
 
 const LOAD_ERROR = "Could not load installations.";
@@ -33,15 +34,16 @@ export async function listInstallationsForNav(): Promise<NavInstallation[]> {
 
   const { data, error } = await supabase
     .from("installations")
-    .select("id, name, mode, state")
+    .select("id, name, mode, state, archived_at")
     .order("created_at", { ascending: false });
   if (error) throw new Error(LOAD_ERROR);
 
   const parsed = z.array(navRow).safeParse(data);
   if (!parsed.success) throw new Error(LOAD_ERROR);
-  return parsed.data.map(({ id, name, mode, state }) => ({
+  return parsed.data.map(({ id, name, mode, state, archived_at }) => ({
     id,
     name,
     mode: installationMode(mode, state),
+    archived: archived_at !== null,
   }));
 }

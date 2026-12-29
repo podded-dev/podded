@@ -10,6 +10,7 @@ import {
   secretVersionSchema,
   DESTINATION_PATTERN,
 } from "@/lib/contracts";
+import { ARCHIVED_MESSAGE } from "@/lib/installations/archived";
 import { destinationOf, providerKeySetOnMachine } from "@/lib/installations/provider-key";
 
 import { createAdminClient } from "./admin-client";
@@ -25,6 +26,7 @@ import { canManageOrg } from "./manage-access";
 
 const MESSAGES = {
   forbidden: "You are not allowed to do that.",
+  archived: ARCHIVED_MESSAGE,
   not_workspaces: "Only an installation in workspace mode has a model gateway.",
   invalid: "The sealed key is not one this page could have made. Reload the page and try again.",
   no_gateway: "Set up the model gateway first.",
@@ -65,6 +67,7 @@ const installationRow = z.object({
   org_id: z.uuid(),
   name: z.string(),
   mode: installationModeSchema.nullable().optional(),
+  archived_at: z.string().nullable().optional(),
   // What the machine last reported doing with its secrets: whether the key is set on the machine.
   secrets: z.unknown().optional(),
 });
@@ -81,7 +84,7 @@ async function authorize(userId: string, installationId: string) {
   const admin = createAdminClient();
   const lookup = await admin
     .from("installations")
-    .select("org_id, name, mode, secrets")
+    .select("org_id, name, mode, secrets, archived_at")
     .eq("id", installationId)
     .maybeSingle();
   if (lookup.error) throw new Error(LOOKUP_ERROR);
@@ -91,6 +94,13 @@ async function authorize(userId: string, installationId: string) {
     throw new ProviderKeyError("forbidden");
   }
   return { admin, orgId: installation.data.org_id, ...installation.data };
+}
+
+/** The same, to write to it: an archived installation is read-only. */
+async function authorizeWrite(userId: string, installationId: string) {
+  const installation = await authorize(userId, installationId);
+  if (installation.archived_at) throw new ProviderKeyError("archived");
+  return installation;
 }
 
 /**
@@ -107,7 +117,7 @@ export async function saveProviderKey(input: {
 }): Promise<void> {
   const sealed = sealedInput.safeParse(input.sealed);
   if (!sealed.success) throw new ProviderKeyError("invalid");
-  const installation = await authorize(input.userId, input.installationId);
+  const installation = await authorizeWrite(input.userId, input.installationId);
   if (installation.mode !== "workspaces") throw new ProviderKeyError("not_workspaces");
   // The machine ignores whatever is saved here while its own is set (ADR 16 §11).
   if (providerKeySetOnMachine(installation.secrets)) throw new ProviderKeyError("set_on_machine");
@@ -163,7 +173,7 @@ export async function removeProviderKey(input: {
   userId: string;
   installationId: string;
 }): Promise<void> {
-  const installation = await authorize(input.userId, input.installationId);
+  const installation = await authorizeWrite(input.userId, input.installationId);
   const { error } = await installation.admin.rpc("remove_sealed_secret", {
     p_installation_id: input.installationId,
     p_kind: PROVIDER_KEY_KIND,

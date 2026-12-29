@@ -8,9 +8,16 @@ vi.mock("@/lib/supabase/server", () => ({
 const revalidatePath = vi.fn();
 vi.mock("next/cache", () => ({ revalidatePath: (path: string) => revalidatePath(path) }));
 
-const { create, revoke, EnrollmentError } = vi.hoisted(() => ({
+const { create, revoke, archive, restore, ArchiveError, EnrollmentError } = vi.hoisted(() => ({
   create: vi.fn(),
   revoke: vi.fn(),
+  archive: vi.fn(),
+  restore: vi.fn(),
+  ArchiveError: class ArchiveError extends Error {
+    constructor(readonly code: string) {
+      super(`refused: ${code}`);
+    }
+  },
   EnrollmentError: class EnrollmentError extends Error {
     constructor(readonly code: string) {
       super(`refused: ${code}`);
@@ -23,7 +30,18 @@ vi.mock("@/lib/server/enrollment", () => ({
   revokeInstallation: (input: unknown) => revoke(input),
 }));
 
-import { createInstallation, revokeInstallation } from "./actions";
+vi.mock("@/lib/server/archive", () => ({
+  ArchiveError,
+  archiveInstallation: (input: unknown) => archive(input),
+  restoreInstallation: (input: unknown) => restore(input),
+}));
+
+import {
+  archiveInstallation,
+  createInstallation,
+  restoreInstallation,
+  revokeInstallation,
+} from "./actions";
 
 const ORG = "0b6ac2f4-3b7e-4d7c-8d2c-5a1f0e7b9c11";
 const USER = "1c7bd3a5-4c8f-4e8d-9e3d-6b2a1f8c0d22";
@@ -33,6 +51,8 @@ beforeEach(() => {
   getUser.mockReset();
   create.mockReset();
   revoke.mockReset();
+  archive.mockReset();
+  restore.mockReset();
   revalidatePath.mockReset();
   vi.spyOn(console, "error").mockImplementation(() => {});
   getUser.mockResolvedValue({ data: { user: { id: USER } } });
@@ -125,5 +145,44 @@ describe("revokeInstallation action", () => {
       status: "error",
       message: "Something went wrong. Try again.",
     });
+  });
+});
+
+describe.each([
+  ["archiveInstallation", archiveInstallation, archive],
+  ["restoreInstallation", restoreInstallation, restore],
+])("%s action", (name, action, server) => {
+  it("acts as the logged-in user, and refreshes the list and the installation's pages", async () => {
+    server.mockResolvedValue(undefined);
+    await expect(action(INSTALLATION)).resolves.toEqual({ status: "ok" });
+    expect(server).toHaveBeenCalledWith({ userId: USER, installationId: INSTALLATION });
+    expect(revalidatePath.mock.calls).toEqual([
+      ["/installations"],
+      [`/installations/${INSTALLATION}`],
+    ]);
+  });
+
+  it("without a session, refuses and does nothing", async () => {
+    getUser.mockResolvedValue({ data: { user: null } });
+    await expect(action(INSTALLATION)).resolves.toEqual({
+      status: "error",
+      message: "Your session has ended. Sign in again.",
+    });
+    expect(server).not.toHaveBeenCalled();
+  });
+
+  it("passes a refusal through and hides other failures", async () => {
+    server.mockRejectedValueOnce(new ArchiveError("not_revoked"));
+    await expect(action(INSTALLATION)).resolves.toEqual({
+      status: "error",
+      message: "refused: not_revoked",
+    });
+    server.mockRejectedValueOnce(new Error("boom"));
+    await expect(action(INSTALLATION)).resolves.toEqual({
+      status: "error",
+      message: "Something went wrong. Try again.",
+    });
+    expect(revalidatePath).not.toHaveBeenCalled();
+    expect(vi.mocked(console.error).mock.calls.at(-1)?.[0]).toBe(`${name} failed:`);
   });
 });
