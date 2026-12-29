@@ -32,7 +32,7 @@ other tool**, among them the ones the service adds later.
 - **Ticking a service starts from suggested settings.** For Linear: reading, creating and updating
   issues and commenting are allowed; changing labels and projects is blocked; every other tool is
   blocked, deleting among them. Change any of them before saving.
-- **A tool Podded does not list** is named by hand, as the service names it (`delete_issue`).
+- **A tool Podded does not list** is named by hand, as the service names it (`DeleteIssue`).
 - **Every other tool: Blocked** is the safe choice: a tool the service adds next month does nothing
   until you allow it. With **Allowed**, it works at once.
 - Like any change to a role, it is a new settings version, shown for review before it is saved and
@@ -49,7 +49,7 @@ A role that had a service before this existed has no rule yet: every tool is all
 it. The page says so and offers the suggested settings.
 
 What the rules do not do: they go by a tool's name, not by what a call says (an allowed
-`update_issue` may update any issue the key can), and they do not ask anyone for approval.
+`UpdateIssue` may update any issue the key can), and they do not ask anyone for approval.
 
 ## Connect a developer
 
@@ -88,7 +88,7 @@ not accept this, set the key on the machine instead (below): it then never passe
 ## In the pod
 
 Claude Code, Codex and OpenCode each have one MCP server, `podded`, and load no other. A service's
-tools carry its name: `linear__list_issues`, `linear__create_issue`. Start a new session after
+tools carry its name: `linear__ListIssues`, `linear__CreateIssue`. Start a new session after
 connecting. A tool the role blocks is not in the list.
 
 All three are **locked onto the relay**: the server is set in a file only root can change, with each
@@ -106,7 +106,7 @@ agent's own rule that refuses any other.
   servers of its own, which the lock could not hold otherwise. You can still switch `podded` off for
   yourself in your Codex configuration.
 - **OpenCode** reaches MCP tools through its Code Mode: the model calls
-  `tools.podded.linear__list_issues(...)` in a script, so you will not see them in its list of tools.
+  `tools.podded.linear__ListIssues(...)` in a script, so you will not see them in its list of tools.
 - The lock is each agent's own, on what its configuration and commands add. A program you run
   yourself in the pod is not bound by it: another MCP client, or a call to OpenCode's own
   experimental API that adds a server to a running session. None of them has a key to a service,

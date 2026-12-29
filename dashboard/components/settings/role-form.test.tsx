@@ -297,8 +297,8 @@ describe("RoleForm MCP tools (#348)", () => {
     fireEvent.click(screen.getByLabelText(/^Linear/));
     // Reads allowed, and a tool Linear adds later blocked until someone allows it.
     expect(latest.mcpTools?.linear.default).toBe("block");
-    expect(latest.mcpTools?.linear.except).toContain("list_issues");
-    expect(screen.getByLabelText("Tool list_issues of Linear")).toHaveProperty("value", "allow");
+    expect(latest.mcpTools?.linear.except).toContain("ListIssues");
+    expect(screen.getByLabelText("Tool ListIssues of Linear")).toHaveProperty("value", "allow");
     expect(screen.getByLabelText("Every other tool of Linear")).toHaveProperty("value", "block");
     fireEvent.click(screen.getByLabelText(/^Linear/));
     expect("mcpTools" in latest).toBe(false);
@@ -306,31 +306,34 @@ describe("RoleForm MCP tools (#348)", () => {
   });
 
   it("blocks and allows one tool, leaving the others", () => {
-    let latest = linear({ default: "block", except: ["list_issues", "get_issue"] });
+    let latest = linear({ default: "block", except: ["ListIssues", "RetrieveEntities"] });
     render(<Harness initial={latest} onRole={(next) => (latest = next)} />);
-    fireEvent.change(screen.getByLabelText("Tool list_issues of Linear"), {
+    fireEvent.change(screen.getByLabelText("Tool ListIssues of Linear"), {
       target: { value: "block" },
     });
-    expect(latest.mcpTools).toEqual({ linear: { default: "block", except: ["get_issue"] } });
-    fireEvent.change(screen.getByLabelText("Tool create_issue of Linear"), {
+    expect(latest.mcpTools).toEqual({ linear: { default: "block", except: ["RetrieveEntities"] } });
+    fireEvent.change(screen.getByLabelText("Tool CreateIssue of Linear"), {
       target: { value: "allow" },
     });
     expect(latest.mcpTools).toEqual({
-      linear: { default: "block", except: ["get_issue", "create_issue"] },
+      linear: { default: "block", except: ["RetrieveEntities", "CreateIssue"] },
     });
   });
 
   it("changes what every other tool gets without changing the listed ones", () => {
-    let latest = linear({ default: "block", except: ["list_issues"] });
+    let latest = linear({ default: "block", except: ["ListIssues"] });
     render(<Harness initial={latest} onRole={(next) => (latest = next)} />);
     fireEvent.change(screen.getByLabelText("Every other tool of Linear"), {
       target: { value: "allow" },
     });
     expect(latest.mcpTools?.linear.default).toBe("allow");
-    expect(latest.mcpTools?.linear.except).not.toContain("list_issues");
-    expect(latest.mcpTools?.linear.except).toContain("get_issue");
-    expect(screen.getByLabelText("Tool list_issues of Linear")).toHaveProperty("value", "allow");
-    expect(screen.getByLabelText("Tool get_issue of Linear")).toHaveProperty("value", "block");
+    expect(latest.mcpTools?.linear.except).not.toContain("ListIssues");
+    expect(latest.mcpTools?.linear.except).toContain("RetrieveEntities");
+    expect(screen.getByLabelText("Tool ListIssues of Linear")).toHaveProperty("value", "allow");
+    expect(screen.getByLabelText("Tool RetrieveEntities of Linear")).toHaveProperty(
+      "value",
+      "block",
+    );
   });
 
   it("names a tool the catalog does not know, which gets the opposite of the others", () => {
@@ -349,7 +352,7 @@ describe("RoleForm MCP tools (#348)", () => {
     let latest = linear();
     render(<Harness initial={latest} onRole={(next) => (latest = next)} />);
     expect(document.body.textContent).toMatch(/No rule yet: every tool is allowed/);
-    expect(screen.getByLabelText("Tool list_issues of Linear")).toHaveProperty("value", "allow");
+    expect(screen.getByLabelText("Tool ListIssues of Linear")).toHaveProperty("value", "allow");
     openTab("AI");
     fireEvent.click(screen.getByRole("button", { name: "Use the suggested settings" }));
     expect(latest.mcpTools?.linear.default).toBe("block");

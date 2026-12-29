@@ -241,6 +241,19 @@ the role's allowed hosts in the dashboard.
 
 **Check.** From your own computer the same `curl` prints an HTTP status.
 
+## `podded` is connected in `/mcp`, with no tools
+
+The pod reaches the MCP relay, but its role blocks every tool the service has. The usual cause is a role
+saved with Linear's suggested settings from an earlier release: those named the tools `list_issues`,
+`create_issue` and so on, while Linear calls them `ListIssues`, `CreateIssue`. No name matched, so every
+tool was blocked.
+
+1. On the **Roles** page, open the role. Under **Linear tools**, choose **Use the suggested settings**.
+   This replaces the role's whole rule for Linear, so make any change of your own again.
+2. Review and save.
+3. Wait about two minutes, then start a new session in the pod, or choose **Reconnect** for `podded` in
+   `/mcp`.
+
 ## `podded: Node.js 20 … is not installed`
 
 `node`, `python` or `go` prints this, then runs the catalog's version.
