@@ -4,14 +4,14 @@
 # The fetch stage runs on the build machine whatever the target architecture: it only downloads,
 # checks and unpacks the target's files, so no emulation is needed.
 FROM --platform=$BUILDPLATFORM alpine:3.22@sha256:49340b346798875b5592e5d420241f2f9cfba5f47e62ebb1446a1b34734e898f AS fetch
-ARG VERSION=2.6.7
+ARG VERSION=2.7.0
 ARG TARGETARCH
 # From the release's own SHA256SUMS. The glibc builds, not -musl: a tool runs against the base
 # image's glibc. x64 is the same file as x64-baseline (no AVX2 needed).
 RUN set -eu; \
     case "$TARGETARCH" in \
-      amd64) arch=x64;   sha=528ca8f31e1260ac12e3a1898227637fec5254fd0286f0b56dbe740b8ba87217 ;; \
-      arm64) arch=arm64; sha=0dfa90d9c80b232d017b6d14432306e47ed491eb9e99efdf2a8c2b4e261ee184 ;; \
+      amd64) arch=x64;   sha=da3079ad0a80fa2c4c751ac5a14e1d6f7877f2529cbc417a039fe563e7171c60 ;; \
+      arm64) arch=arm64; sha=15ed34ebf68256a86b808ccbd99d32e9ab654186487c06d8199acb662edb498a ;; \
     esac; \
     wget -qO opencode.tgz "https://github.com/anomalyco/opencode/releases/download/v$VERSION/opencode-linux-$arch.tar.gz"; \
     echo "$sha  opencode.tgz" | sha256sum -c -; \
