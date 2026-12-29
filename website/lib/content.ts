@@ -302,17 +302,24 @@ export const crossing = {
   stays: "never leaves your machine",
 } as const;
 
+// The model gateway's spend limit (app/budget-scene.tsx). As the product has it (ADR 13): in US
+// dollars, for each pod of a role, enforced by the gateway, for Codex and OpenCode. Claude Code does
+// not go through the gateway, which `limits` below says.
 export const gateway = {
-  badge: "Next",
-  name: "Gateway mode",
-  title: "One gateway for all AI traffic",
-  text: "Route every agent through a company gateway: only approved models, spend limits per developer. Route to Claude or OpenAI, or to open models on rented GPUs — choose models without buying hardware.",
-  policy: {
-    allow: "claude-sonnet · gpt-5 · qwen-72b",
-    deny: "everything else",
-    spend: "per developer",
-    spendExample: "ana €40 / month · ben €25 / month",
-  },
+  title: "Set a budget. The gateway holds it.",
+  text: "Codex and OpenCode run on the open models you allow, through a gateway on your machine. A pod never holds the provider's key, and its requests are refused once its budget is spent.",
+  control: "Spend limit for each pod, per month",
+  limits: [20, 40, 80],
+  limit: 40,
+  // What each pod has spent when the visitor arrives, and how much more at each tick.
+  pods: [
+    { name: "ana", spent: 28.4, pace: 2.35 },
+    { name: "ben", spent: 15.1, pace: 1.6 },
+    { name: "eva", spent: 8.75, pace: 1.15 },
+  ],
+  working: "Working",
+  stopped: "Spend limit reached",
+  note: "Example data, sped up. A new limit applies at the next request.",
 } as const;
 
 const PLATFORM = "Ubuntu 24.04";
@@ -320,7 +327,7 @@ const PLATFORM = "Ubuntu 24.04";
 export const limits = [
   "Early stage: expect rough edges.",
   `${PLATFORM} on a Linux server is the only supported platform.`,
-  "Gateway mode is not released yet.",
+  "Claude Code does not go through the model gateway, so its spend is not limited.",
   "No automatic backups yet.",
 ] as const;
 

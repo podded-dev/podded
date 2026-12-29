@@ -3,7 +3,7 @@
 // hero's scene, the laptop and pod comparison, and the closing panel. Decorative wherever it is used:
 // the words beside it carry the content. Its motion is in globals.css ("The robot").
 
-export type Mood = "calm" | "surprised";
+export type Mood = "calm" | "surprised" | "asleep";
 
 /** The colours the robot and the dome are shaded with. `id` keeps two drawings on a page apart. */
 export function RobotDefs({ id }: { id: string }) {
@@ -60,18 +60,30 @@ export function Robot({ id, mood = "calm" }: { id: string; mood?: Mood }) {
         <rect x="390" y="204" width="24" height="54" rx="12" fill="#66749f" />
         <rect x="186" y="176" width="188" height="108" rx="44" fill="#0b1228" />
         <g className="rb-eyes" fill="#9fd0ff">
-          <rect className="rb-lid" x="222" y="200" width="32" height="42" rx="16" />
-          <rect className="rb-lid" x="306" y="200" width="32" height="42" rx="16" />
-          {mood === "surprised" ? (
-            <ellipse cx="280" cy="260" rx="8" ry="7" />
-          ) : (
+          {mood === "asleep" ? (
             <path
-              d="M264 256q16 13 32 0"
+              d="M222 220q16 12 32 0M306 220q16 12 32 0M272 258h16"
               fill="none"
               stroke="#9fd0ff"
-              strokeWidth="5"
+              strokeWidth="6"
               strokeLinecap="round"
             />
+          ) : (
+            <>
+              <rect className="rb-lid" x="222" y="200" width="32" height="42" rx="16" />
+              <rect className="rb-lid" x="306" y="200" width="32" height="42" rx="16" />
+              {mood === "surprised" ? (
+                <ellipse cx="280" cy="260" rx="8" ry="7" />
+              ) : (
+                <path
+                  d="M264 256q16 13 32 0"
+                  fill="none"
+                  stroke="#9fd0ff"
+                  strokeWidth="5"
+                  strokeLinecap="round"
+                />
+              )}
+            </>
           )}
         </g>
         <path
@@ -83,6 +95,18 @@ export function Robot({ id, mood = "calm" }: { id: string; mood?: Mood }) {
           opacity=".25"
         />
       </g>
+      {mood === "asleep" ? (
+        <g
+          fill="none"
+          stroke="#dbe6ff"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        >
+          <path className="rb-z" d="M336 126h16l-16 18h16" />
+          <path className="rb-z rb-z-late" d="M356 88h21l-21 24h21" />
+        </g>
+      ) : null}
       <g fill="none" strokeWidth="24" strokeLinecap="round">
         <path className="rb-arm" d="M196 356q-30 34 22 74" stroke="#c9d4f0" />
         <path className="rb-arm rb-arm-right" d="M364 356q30 34-22 74" stroke="#94a2cc" />

@@ -16,6 +16,7 @@ import {
 import { site } from "@/lib/site";
 import { Activity } from "./activity";
 import { AirlockScene } from "./airlock-scene";
+import { BudgetScene } from "./budget-scene";
 import { CodeWindow } from "./code-window";
 import { Crossing } from "./crossing";
 import { Night } from "./night";
@@ -114,14 +115,18 @@ function Section({
   );
 }
 
-/** The heading of a full-width scene on navy. */
-function Panel({ title, text }: { title: string; text: string }) {
+/** The heading of a full-width scene, on navy unless `onLight`. */
+function Panel({ title, text, onLight }: { title: string; text: string; onLight?: boolean }) {
   return (
     <div className="p-7 sm:p-10">
       <h3 className="max-w-2xl text-2xl font-semibold tracking-tight text-balance sm:text-4xl sm:tracking-[-0.03em]">
         {title}
       </h3>
-      <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#9aa3c2] sm:text-lg">{text}</p>
+      <p
+        className={`mt-3 max-w-2xl text-base leading-relaxed sm:text-lg ${onLight ? "text-muted-foreground" : "text-[#9aa3c2]"}`}
+      >
+        {text}
+      </p>
     </div>
   );
 }
@@ -369,6 +374,12 @@ export default function Home() {
               <Crossing />
             </div>
 
+            {/* What agents may spend, and what happens when they have */}
+            <div className="reveal border-border bg-muted overflow-hidden rounded-3xl border lg:col-span-2">
+              <Panel title={gateway.title} text={gateway.text} onLight />
+              <BudgetScene />
+            </div>
+
             <ul className="reveal grid gap-x-10 gap-y-8 pt-8 md:grid-cols-3 lg:col-span-2">
               {features.more.map((f) => (
                 <li key={f.title}>
@@ -382,37 +393,6 @@ export default function Home() {
                 </li>
               ))}
             </ul>
-          </div>
-
-          <div className="reveal border-border bg-card relative mt-14 flex flex-wrap items-center gap-10 overflow-hidden rounded-3xl border p-10">
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute -top-36 -right-28 h-80 w-[480px] rounded-full blur-[60px]"
-              style={{ background: "rgba(255,194,75,0.16)" }}
-            />
-            <div className="relative min-w-0 flex-[1_1_380px]">
-              <p className="text-brand-text flex items-center gap-3 text-[15px] font-medium">
-                <Tag tone="quiet">{gateway.badge}</Tag>
-                {gateway.name}
-              </p>
-              <h3 className="mt-4 text-2xl font-semibold tracking-tight">{gateway.title}</h3>
-              <p className="text-muted-foreground mt-3 max-w-lg text-[15px]">{gateway.text}</p>
-            </div>
-            <CodeWindow
-              title="gateway · policy"
-              className="relative min-w-0 flex-[1_1_320px] text-xs leading-loose"
-            >
-              <div className="p-5">
-                <div>
-                  <span className="text-[#5dd39e]">allow</span> {gateway.policy.allow}
-                </div>
-                <div>
-                  <span className="text-[#f0847c]">deny</span> {gateway.policy.deny}
-                </div>
-                <div className="mt-2 text-[#9aa3c2]">spend · {gateway.policy.spend}</div>
-                <div>{gateway.policy.spendExample}</div>
-              </div>
-            </CodeWindow>
           </div>
         </Section>
 

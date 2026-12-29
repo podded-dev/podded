@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 /**
  * The site's one code block: a dark terminal window with its title in the bar. The install
- * command, the gateway's policy and the developer's terminal in "How it works" are all this.
+ * command and the developer's terminal in "How it works" are both this.
  */
 export function CodeWindow({
   title,

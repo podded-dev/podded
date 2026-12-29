@@ -159,6 +159,23 @@
     transform: scaleY(0.08);
   }
 }
+.rb-z {
+  animation: rb-z 2.8s ease-in-out infinite;
+}
+.rb-z-late {
+  animation-delay: -1.4s;
+}
+@keyframes rb-z {
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(5px);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-5px);
+  }
+}
 @keyframes rb-tap {
   to {
     transform: rotate(-7deg);
@@ -321,6 +338,15 @@
   }
 }
 
+/* Spending grows between two ticks of the scene, and the limit slides to where it is set
+   (app/budget-scene.tsx). */
+.budget-fill {
+  transition: transform 0.8s linear;
+}
+.budget-mark {
+  transition: left 0.4s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
 /* ——— Lockdown scene ———
    Robots bob in their pods, a few stars twinkle, the airlock and mission control blink
    (app/lockdown-scene.tsx). */
@@ -427,6 +453,7 @@
   }
   .rb-bob,
   .rb-lid,
+  .rb-z,
   [data-busy] .rb-arm,
   .feed-row,
   .redacted > span,
@@ -440,6 +467,8 @@
   }
   .rb-eyes,
   .rb-light,
+  .budget-fill,
+  .budget-mark,
   .al-leaf,
   .btn-hover {
     transition: none;

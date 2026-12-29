@@ -15,7 +15,7 @@ describe("page content", () => {
     const limits = content.limits.join(" ");
     expect(limits).toMatch(/Ubuntu 24\.04/);
     expect(limits).toMatch(/backups/);
-    expect(limits).toMatch(/[Gg]ateway mode is not released/);
+    expect(limits).toMatch(/Claude Code does not go through the model gateway/);
   });
 
   it("does not mention the dashboard in the hero", () => {
@@ -76,6 +76,14 @@ describe("page content", () => {
     expect(versions[0].hosts).not.toContain(demo);
     expect(hosts).toContain(demo);
     expect(versions.map((v) => v.number)).toEqual([7, 6, 5]);
+  });
+
+  it("offers the model gateway only for the agents that go through it", () => {
+    expect(content.gateway.text).toMatch(/Codex and OpenCode/);
+    expect(content.gateway.text).not.toMatch(/Claude Code|every agent|all AI/i);
+    expect(content.gateway.limits).toContain(content.gateway.limit);
+    // The scene opens with everyone at work: the visitor sees the first one stop.
+    for (const pod of content.gateway.pods) expect(pod.spent).toBeLessThan(content.gateway.limit);
   });
 
   it("keeps the diagram's log in step with its hosts", () => {
