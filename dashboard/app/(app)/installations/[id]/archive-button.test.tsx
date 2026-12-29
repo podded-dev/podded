@@ -21,6 +21,8 @@ describe("ArchiveButton", () => {
     open();
     expect(screen.getByText("Archive Paris office?")).toBeTruthy();
     expect(screen.getByRole("alertdialog").textContent).toMatch(/Nothing is deleted/);
+    // Restore is on the installation's own pages; the list only leads to them.
+    expect(screen.getByRole("alertdialog").textContent).toMatch(/restore it from its own page/);
     expect(archiveInstallation).not.toHaveBeenCalled();
   });
 

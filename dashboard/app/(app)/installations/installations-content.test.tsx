@@ -79,7 +79,7 @@ describe("InstallationsContent", () => {
     it("does not claim there are no installations when every one is archived", async () => {
       listInstallations.mockResolvedValue([OLD]);
       render(await InstallationsContent());
-      expect(screen.getByRole("heading", { name: "No active installations" })).toBeTruthy();
+      expect(screen.getByRole("heading", { name: "No installations in the list" })).toBeTruthy();
       expect(screen.queryByText("Old server")).toBeNull();
       expect(screen.getByRole("link", { name: "Show archived (1)" })).toBeTruthy();
     });

@@ -39,9 +39,9 @@ export async function InstallationsContent({
     );
   }
 
-  const active = all.filter((row) => row.archived_at === null);
-  const archivedCount = all.length - active.length;
-  const rows = showArchived ? all : active;
+  const notArchived = all.filter((row) => row.archived_at === null);
+  const archivedCount = all.length - notArchived.length;
+  const rows = showArchived ? all : notArchived;
   // A link, so the filter lives in the address and works without JavaScript, like the audit log's.
   const filter =
     archivedCount === 0 ? null : (
@@ -58,7 +58,7 @@ export async function InstallationsContent({
     return (
       <EmptyState
         icon={<Server className="size-8" />}
-        title="No active installations"
+        title="No installations in the list"
         description="Every installation of your organization is archived."
         action={filter}
       />

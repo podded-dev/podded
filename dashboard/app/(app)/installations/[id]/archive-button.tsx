@@ -42,8 +42,8 @@ export function ArchiveButton({ installationId, name }: { installationId: string
           <AlertDialog.Title className="text-lg font-semibold">Archive {name}?</AlertDialog.Title>
           <AlertDialog.Description className="text-muted-foreground text-sm">
             It leaves the installations list and the installation switcher, and its pages become
-            read-only. Nothing is deleted: its settings history and audit log stay, and you can
-            restore it from the list, under Show archived.
+            read-only. Nothing is deleted: its settings history and audit log stay. You can restore
+            it from its own page: Show archived, on the list, leads back to it.
           </AlertDialog.Description>
           {error ? (
             <p role="alert" className="text-destructive text-sm">

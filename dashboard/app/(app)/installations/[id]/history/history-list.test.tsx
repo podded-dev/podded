@@ -66,6 +66,20 @@ describe("HistoryList", () => {
     expect(oldest.textContent).toContain("First version");
   });
 
+  it("shows the whole settings of any version, also when the page is read-only", () => {
+    // As on an archived installation: a disclosure still opens in a disabled fieldset.
+    render(
+      <fieldset disabled>
+        <HistoryList installationId={INSTALLATION} rows={rows()} />
+      </fieldset>,
+    );
+    const disclosure = within(row(1)).getByText("Settings of version 1").closest("details")!;
+    expect(JSON.parse(disclosure.querySelector("pre")!.textContent!)).toEqual(
+      settings([m15], ["qwen-1.5b", "embed"]),
+    );
+    expect(within(row(2)).getByText("Settings of version 2")).toBeTruthy();
+  });
+
   it("offers a restore for older versions only, never for the latest", () => {
     renderList();
     expect(within(row(1)).getByRole("button", { name: /restore version 1/i })).toBeTruthy();

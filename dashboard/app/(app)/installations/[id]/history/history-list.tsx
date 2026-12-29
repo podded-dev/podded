@@ -31,7 +31,8 @@ function formatSavedAt(value: string): string {
  * Every settings version of an installation, newest first (`rows` come from summarizeVersions). An
  * older version can be restored: a confirmation lists what it changes against the current settings
  * and warns about model downloads, then the server saves it as a NEW version. History itself is
- * never edited, so there is no way to delete or change a row here.
+ * never edited, so there is no way to delete or change a row here. Each version opens to its whole
+ * settings, also on an archived installation, whose editors are off.
  */
 export function HistoryList({
   installationId,
@@ -157,7 +158,19 @@ export function HistoryList({
                   <time dateTime={row.createdAt}>{formatSavedAt(row.createdAt)}</time>
                 </td>
                 <td className="px-4 py-3">{row.author ?? "Unknown"}</td>
-                <td className="px-4 py-3">{row.summary}</td>
+                <td className="px-4 py-3">
+                  {row.summary}
+                  {row.settings ? (
+                    <details className="mt-1">
+                      <summary className="text-muted-foreground cursor-pointer text-xs">
+                        Settings of version {row.version}
+                      </summary>
+                      <pre className="bg-muted mt-2 max-h-96 max-w-2xl overflow-auto rounded-lg p-3 font-mono text-xs">
+                        {JSON.stringify(row.settings, null, 2)}
+                      </pre>
+                    </details>
+                  ) : null}
+                </td>
                 <td className="px-4 py-3 text-right">
                   {!row.isLatest && row.settings ? (
                     <Button

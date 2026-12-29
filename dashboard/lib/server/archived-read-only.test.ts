@@ -53,6 +53,7 @@ vi.mock("./admin-client", () => ({
 import { removeApplicationSecret, saveApplicationSecret } from "./application-secrets";
 import { dismissBlockedHost, followRenamedRole } from "./blocked-hosts";
 import { setCostInputs } from "./cost-inputs";
+import { revokeInstallation } from "./enrollment";
 import { confirmMachineKey, dismissMachineKey } from "./machine-key";
 import { createConnectLink, removeMcpToken } from "./mcp-connect";
 import { rebuildPreview, stopPreview } from "./preview-actions";
@@ -74,6 +75,7 @@ const preview = { ...who, previewId: "pv0123456789" };
 const WRITES: [string, () => Promise<unknown>][] = [
   ["save settings", () => saveSettings({ ...who, baseVersion: 1, settings: SETTINGS })],
   ["restore a settings version", () => restoreSettings({ ...who, baseVersion: 2, version: 1 })],
+  ["revoke it again", () => revokeInstallation(who)],
   ["request an update", () => setTargetRelease(who)],
   ["confirm a machine key", () => confirmMachineKey({ ...who, recipient: RECIPIENT })],
   ["dismiss a machine key", () => dismissMachineKey({ ...who, recipient: RECIPIENT })],
