@@ -1,0 +1,76 @@
+name: Pod images test
+
+# The tests of the pod's base image and its tool images (pod/README.md): called by ci.yml for a pull
+# request, and by pod-images.yml before it publishes.
+# Check the catalog, test the secret broker (Go), build every image for amd64 and start
+# a pod with no internet access but through the egress proxy, as the chart runs it with the agent's
+# files, and the secret broker for its role's bound hosts, with the compatibility matrix of tools and
+# SDKs whose packages it installs from the registries first, and a project that asks for Node.js 20,
+# which mise downloads from nodejs.org through that proxy (pod/tests/smoke.py):
+# so the proxy's files, its pinned image and agent/private_ai_agent.py, which writes its roles, start
+# this workflow too.
+# arm64 is smoked on main only, on an arm64 runner (no emulation):
+# a break is caught before any release, which is what it protects.
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      # preview-checkout reads podded.yaml with PyYAML (python3-yaml in the base image).
+      - run: python3 -m pip install PyYAML==6.0.3
+      - run: python3 -m unittest discover -s pod
+      - name: The catalog is in step with the images
+        run: python3 pod/images.py check
+      - run: shellcheck pod/build-local.sh pod/tools/install-tool.sh pod/base/entrypoint.sh pod/base/profile.sh pod/base/git-relay-ssh pod/base/podded-otel-headers pod/base/podded-mcp-headers pod/base/podded-language-version pod/tools/chromium/chrome-headless-shell pod/tools/chromium/chromium-headless-shell pod/tools/chromium/playwright
+      # The secret broker (ADR 17): Go's standard library only, the version its image builds with.
+      - uses: actions/setup-go@v5
+        with:
+          go-version: "1.27.4"
+          cache: false
+      - name: The secret broker's tests
+        working-directory: pod/secret-broker
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; echo "run gofmt -w pod/secret-broker" >&2; exit 1; }
+          go vet ./...
+          go test -race ./...
+      # The MCP relay (ADR 19): the same, against a fake MCP server (fakemcp_test.go).
+      - name: The MCP relay's tests
+        working-directory: pod/mcp-relay
+        run: |
+          test -z "$(gofmt -l .)" || { gofmt -l .; echo "run gofmt -w pod/mcp-relay" >&2; exit 1; }
+          go vet ./...
+          go test -race ./...
+
+  smoke:
+    needs: check
+    runs-on: ${{ matrix.platform == 'linux/arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        # Each on a runner of its own architecture.
+        platform: ${{ fromJSON(github.ref == 'refs/heads/main' && '["linux/amd64","linux/arm64"]' || '["linux/amd64"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - uses: docker/setup-buildx-action@v3
+      # Lets the buildx CLI reach the GitHub Actions cache (build-push-action does this itself).
+      - uses: crazy-max/ghaction-github-runtime@v3
+      # The cache is keyed by layer content, so a changed Dockerfile still builds new layers and
+      # gets its new tag (the tag is hashed from the files by pod/images.py, not from the cache).
+      - name: Build every image
+        run: pod/build-local.sh ${{ matrix.platform }}
+        env:
+          POD_BUILD_CACHE: gha
+      - name: A pod with every tool works without internet access, and through the egress proxy
+        run: python3 pod/tests/smoke.py --platform ${{ matrix.platform }}

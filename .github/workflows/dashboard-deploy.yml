@@ -13,9 +13,10 @@ on:
     paths: ["dashboard/**", ".github/workflows/dashboard.yml", ".github/workflows/dashboard-deploy.yml"]
   workflow_dispatch:
 
-# One deploy at a time, and never cancel one halfway.
+# One deploy at a time, and never cancel one halfway. The pin commit, which deploys nothing (below), has
+# its own group: in this one it would take the place of a deploy that is waiting.
 concurrency:
-  group: dashboard-deploy
+  group: ${{ startsWith(github.event.head_commit.message, 'Pin the pod images published by ') && 'dashboard-deploy-skipped' || 'dashboard-deploy' }}
   cancel-in-progress: false
 
 permissions:
@@ -23,6 +24,8 @@ permissions:
 
 jobs:
   test:
+    # Not for the commit pod-images.yml pushes: the digests ship with the next deploy.
+    if: ${{ !startsWith(github.event.head_commit.message, 'Pin the pod images published by ') }}
     uses: ./.github/workflows/dashboard.yml
 
   image:

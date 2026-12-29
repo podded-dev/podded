@@ -7,9 +7,9 @@ name: Tool catalog bump
 # One branch and one open pull request per AI coding agent. A newer version replaces the one proposed; a version
 # whose pull request was closed is not proposed again; a branch someone committed to is left to them.
 #
-# A pull request opened with GITHUB_TOKEN starts no workflow run, so this one starts the three CI
-# workflows on the branch itself (workflow_dispatch is the exception GitHub makes): their checks show
-# on the pull request as usual, and no long-lived token is needed.
+# The workflow runs of a pull request opened with GITHUB_TOKEN wait for someone to approve them, so this
+# one starts CI on the branch itself (workflow_dispatch is the exception GitHub makes). CI writes its
+# result on the commit as `ci-ok`, which the pull request shows, and no long-lived token is needed.
 # Needs, once: Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
 on:
   schedule:
@@ -60,14 +60,13 @@ jobs:
         run: |
           say() { echo "$ALIAS: $1" | tee -a "$GITHUB_STEP_SUMMARY"; }
 
-          # Starts each CI workflow that has no run for this commit: a start that failed is made up for
-          # by the next day's run.
+          # Starts CI if it has no run for this commit but the ones waiting for approval: a start that
+          # failed is made up for by the next day's run.
           start_ci() {
-            for workflow in pod-images.yml dashboard.yml agent.yml; do
-              if [ "$(gh run list --workflow "$workflow" --commit "$1" --json databaseId --jq length)" = 0 ]; then
-                gh workflow run "$workflow" --ref "$BRANCH"
-              fi
-            done
+            if [ "$(gh run list --workflow ci.yml --commit "$1" --json conclusion \
+              --jq 'map(select(.conclusion != "action_required")) | length')" = 0 ]; then
+              gh workflow run ci.yml --ref "$BRANCH"
+            fi
           }
 
           change=$(python3 pod/bump.py "$ALIAS")
@@ -116,7 +115,7 @@ jobs:
 
           - The checksums are the ones upstream publishes for this version, for amd64 and arm64.
           - $previous stays in the catalog as \`$ALIAS-previous\`, with the image already published: a role can step back to it.
-          - **Merge only once Pod images, Dashboard CI and Agent CI are green on this branch.** Pod images builds the image and runs \`$ALIAS\`'s check over SSH.
+          - **Merge only once \`ci-ok\` is green.** CI builds the image and runs \`$ALIAS\`'s check over SSH.
           - After the merge, Pod images publishes the image and pins its digest. Machines get it with the next release.
 
           **If $previous is a broken version**, roles on \`$ALIAS-previous\` would move to it. Commit to this branch the \`$ALIAS-previous\` entry that main has now, in \`dashboard/lib/tool-catalog.data.json\`, to keep the version before it.

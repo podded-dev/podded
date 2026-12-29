@@ -1,8 +1,8 @@
 name: Docs site CI
 
 on:
-  pull_request:
-    paths: ["docs-site/**", ".github/workflows/docs-site.yml"]
+  # Pull requests: called by ci.yml, which has the paths that start it.
+  workflow_call:
   push:
     branches: [main]
     paths: ["docs-site/**", ".github/workflows/docs-site.yml"]

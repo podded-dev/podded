@@ -1,0 +1,107 @@
+name: CI
+
+# Every pull request: runs the checks of the parts it changes, then `ci-ok`, the one check the ruleset
+# on main requires. This workflow has no `paths:` filter on purpose: a required check whose workflow is
+# skipped by one stays pending, and the pull request could never be merged. A job skipped by its `if:`
+# is fine.
+# What runs on main is in each workflow's own `push:` trigger. A new check goes in both, and in the
+# `needs:` of ci-ok.
+on:
+  pull_request:
+  # Started by catalog-bump.yml on its branch.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      agent: ${{ steps.changes.outputs.agent }}
+      dashboard: ${{ steps.changes.outputs.dashboard }}
+      docs-site: ${{ steps.changes.outputs.docs-site }}
+      pod-images: ${{ steps.changes.outputs.pod-images }}
+      release-build: ${{ steps.changes.outputs.release-build }}
+      website: ${{ steps.changes.outputs.website }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # to compare with main
+      - id: changes
+        run: |
+          # changed <check> <path>...: does this branch change one of these paths? A change to this file
+          # runs everything, and so does a git error.
+          changed() {
+            check=$1; shift
+            if git diff --quiet origin/main...HEAD -- .github/workflows/ci.yml "$@"; then
+              echo "$check=false"
+            else
+              echo "$check=true"
+            fi | tee -a "$GITHUB_OUTPUT"
+          }
+          catalog=dashboard/lib/tool-catalog.data.json
+          changed agent agent contract release "$catalog" .github/workflows/agent.yml
+          changed dashboard dashboard .github/workflows/dashboard.yml
+          changed docs-site docs-site .github/workflows/docs-site.yml
+          # Why the proxy and the agent are here: pod-images-test.yml.
+          changed pod-images pod "$catalog" '.github/workflows/pod-images*.yml' \
+            installer/chart/files/egress-proxy installer/chart/values.yaml agent/private_ai_agent.py
+          changed release-build release installer agent "$catalog" LICENSE '.github/workflows/release*.yml'
+          changed website website .github/workflows/website.yml
+
+  agent:
+    needs: changes
+    if: needs.changes.outputs.agent == 'true'
+    uses: ./.github/workflows/agent.yml
+
+  dashboard:
+    needs: changes
+    if: needs.changes.outputs.dashboard == 'true'
+    uses: ./.github/workflows/dashboard.yml
+
+  docs-site:
+    needs: changes
+    if: needs.changes.outputs.docs-site == 'true'
+    uses: ./.github/workflows/docs-site.yml
+
+  pod-images:
+    needs: changes
+    if: needs.changes.outputs.pod-images == 'true'
+    uses: ./.github/workflows/pod-images-test.yml
+
+  release-build:
+    needs: changes
+    if: needs.changes.outputs.release-build == 'true'
+    uses: ./.github/workflows/release-build.yml
+
+  website:
+    needs: changes
+    if: needs.changes.outputs.website == 'true'
+    uses: ./.github/workflows/website.yml
+
+  ci-ok:
+    needs: [changes, agent, dashboard, docs-site, pod-images, release-build, website]
+    # Also when a check failed: a skipped ci-ok would count as passed.
+    if: always()
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write  # the last step
+    steps:
+      - name: Every check that ran passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e '.changes.result == "success" and all(.[]; .result == "success" or .result == "skipped")' <<< "$NEEDS"
+      # GitHub does not show a workflow_dispatch run's checks on the pull request, so the result is also
+      # written on the commit, under the same name.
+      - name: Report it on the commit
+        if: always() && github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATE: ${{ job.status == 'success' && 'success' || 'failure' }}
+        run: |
+          gh api "repos/$GITHUB_REPOSITORY/statuses/$GITHUB_SHA" --silent \
+            -f state="$STATE" -f context=ci-ok \
+            -f target_url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"

@@ -305,7 +305,8 @@ merge to main touching dashboard/  ─▶  test ─▶ build image (linux/amd64)
 
 Workflow: `.github/workflows/dashboard-deploy.yml`. **Every merge to `main` that touches
 `dashboard/` deploys, with no approval step**: the gate is review and branch protection on `main`,
-and a failed health check rolls back by itself. It can also be started by hand (**Actions →
+and a failed health check rolls back by itself. The commit that pins the pod images' digests is the
+exception: it ships with the next deploy. It can also be started by hand (**Actions →
 Dashboard deploy → Run workflow**, from `main`). To add an approval later, put **Required
 reviewers** on the `production` environment (needs a paid plan on a private repo). The image is
 tagged with
