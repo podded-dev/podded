@@ -41,14 +41,6 @@ describe("page content", () => {
     expect([...content.hero.agents].sort()).toEqual(agents.sort());
   });
 
-  it("draws the role form with tools the catalog offers", () => {
-    const catalog = JSON.parse(
-      readFileSync(new URL("../../dashboard/lib/tool-catalog.data.json", import.meta.url), "utf8"),
-    ) as { tools: { name: string }[] };
-    const names = catalog.tools.map((t) => t.name);
-    for (const tool of content.shots.role.tools) expect(names).toContain(tool.name);
-  });
-
   it("prices plans honestly: unbuilt features marked as coming", () => {
     const planned = /SSO|SIEM|retention|organization-wide/i;
     for (const plan of content.pricing.plans) {
@@ -69,12 +61,21 @@ describe("page content", () => {
     expect(everything).not.toMatch(/gvisor/i);
   });
 
-  it("tells one story: the hero's scene, the lockdown and the screens refuse the same host", () => {
+  it("tells one story: the hero's scene, the lockdown and the log refuse the same host", () => {
     const { host, command } = content.scene.blocked;
     expect(command).toContain(host);
     expect(content.diagram.blockedHost).toBe(host);
-    expect(content.shots.blocked.rows[0]).toMatchObject({ host, pods: "ben" });
-    expect(content.shots.role.hosts).toContain(content.scene.allowed.host);
+    expect(content.activity.log.events).toContainEqual({ pod: "ben", to: host, refused: true });
+    expect(content.roleConsole.hosts).toContain(content.scene.allowed.host);
+    expect(content.roleConsole.hosts).not.toContain(host);
+  });
+
+  it("starts the role to play with on a history its switches can show", () => {
+    const { hosts, versions, demo } = content.roleConsole;
+    for (const version of versions) for (const host of version.hosts) expect(hosts).toContain(host);
+    expect(versions[0].hosts).not.toContain(demo);
+    expect(hosts).toContain(demo);
+    expect(versions.map((v) => v.number)).toEqual([7, 6, 5]);
   });
 
   it("keeps the diagram's log in step with its hosts", () => {

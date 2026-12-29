@@ -94,8 +94,23 @@ export function Robot({ id, mood = "calm" }: { id: string; mood?: Mood }) {
   );
 }
 
-/** A pod: the robot sealed under glass, on a base that carries the pod's name. */
-export function Dome({ id, name, mood }: { id: string; name: string; mood?: Mood }) {
+/**
+ * A pod: the robot sealed under glass, on a base that carries the pod's name. `lights` replaces the
+ * ring's bolts with one lamp each, lit or not; `delay` holds back their change, in milliseconds.
+ */
+export function Dome({
+  id,
+  name,
+  mood,
+  lights,
+  delay = 0,
+}: {
+  id: string;
+  name: string;
+  mood?: Mood;
+  lights?: readonly boolean[];
+  delay?: number;
+}) {
   return (
     <>
       <path d={DOME} fill={`url(#${id}-inside)`} />
@@ -116,9 +131,19 @@ export function Dome({ id, name, mood }: { id: string; name: string; mood?: Mood
       <path d="M386 484h82l-24 68a18 18 0 0 1-17 12h-55z" fill="#1c2549" />
       <rect x="66" y="456" width="428" height="42" rx="21" fill={`url(#${id}-metal)`} />
       <g fill="#39456f">
-        {[100, 190, 370, 460].map((x) => (
-          <circle key={x} cx={x} cy="477" r="5" />
-        ))}
+        {lights
+          ? lights.map((lit, i) => (
+              <circle
+                key={i}
+                cx={280 + (i - (lights.length - 1) / 2) * 76}
+                cy="477"
+                r="13"
+                className="rb-light"
+                fill={lit ? "#1fa866" : "#39456f"}
+                style={{ transitionDelay: `${delay}ms` }}
+              />
+            ))
+          : [100, 190, 370, 460].map((x) => <circle key={x} cx={x} cy="477" r="5" />)}
       </g>
       <text x="280" y="534" textAnchor="middle" className="rb-name">
         {name}

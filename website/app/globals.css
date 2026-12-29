@@ -164,6 +164,9 @@
     transform: rotate(-7deg);
   }
 }
+.rb-light {
+  transition: fill 0.3s;
+}
 .airlock {
   color: #ffc24b;
 }
@@ -176,10 +179,10 @@
 .airlock[data-look] .rb-eyes {
   transform: translateX(13px);
 }
-.airlock[data-busy] .rb-arm {
+[data-busy] .rb-arm {
   animation: rb-tap 0.5s ease-in-out infinite alternate;
 }
-.airlock[data-busy] .rb-arm-right {
+[data-busy] .rb-arm-right {
   animation-delay: -0.25s;
 }
 .al-leaf {
@@ -201,6 +204,120 @@
 @media (max-width: 40rem) {
   .al-tag {
     transform: scale(1.5);
+  }
+}
+
+/* ——— What you get ———
+   A new line pushes its list down as it arrives (app/activity.tsx, app/role-console.tsx), and an
+   action is blacked out as it is counted. */
+.feed-row {
+  overflow: hidden;
+  animation: feed-in 0.45s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@keyframes feed-in {
+  from {
+    height: 0;
+    opacity: 0;
+  }
+}
+.redacted > span {
+  transform-origin: 0 50%;
+  animation: redact 0.6s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+@keyframes redact {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+/* The wall between the machine and the dashboard (app/crossing.tsx). Everything sets off from the
+   left; what may leave goes through and rests on the right, what may not hits the wall and stays. */
+.crossing {
+  --wall: 50%;
+}
+.crossing-wall {
+  position: absolute;
+  inset-block: 0;
+  left: var(--wall);
+  width: 12px;
+  border-radius: 6px;
+  background: repeating-linear-gradient(-45deg, #ffc24b 0 10px, #1b1407 10px 20px);
+}
+.crossing-track {
+  container-type: inline-size;
+  display: flex;
+  align-items: center;
+  height: 2.75rem;
+}
+.crossing-thing {
+  --end: calc(100cqw - 100%);
+  position: relative;
+  border: 1px solid #62d99a;
+  border-radius: 999px;
+  background: #0f2a26;
+  padding: 0.35rem 0.85rem;
+  font-size: 0.9375rem;
+  line-height: 1.35;
+  white-space: nowrap;
+  transform: translateX(var(--end));
+  animation: crossing-go 7s cubic-bezier(0.6, 0, 0.3, 1) infinite;
+}
+.crossing-stays {
+  --end: calc(50cqw - 100% - 6px);
+  border-color: #ff7a6e;
+  background: #321a23;
+  animation-name: crossing-stop;
+}
+@keyframes crossing-go {
+  0%,
+  12% {
+    transform: translateX(0);
+  }
+  42%,
+  94% {
+    transform: translateX(var(--end));
+    opacity: 1;
+  }
+  97% {
+    transform: translateX(var(--end));
+    opacity: 0;
+  }
+  98% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+@keyframes crossing-stop {
+  0%,
+  12% {
+    transform: translateX(0);
+  }
+  30% {
+    transform: translateX(var(--end));
+  }
+  36% {
+    transform: translateX(calc(var(--end) - 22px));
+  }
+  42%,
+  88% {
+    transform: translateX(var(--end));
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+@media (max-width: 40rem) {
+  .crossing {
+    --wall: 66%;
+  }
+  .crossing-thing {
+    font-size: 0.8125rem;
+  }
+  .crossing-stays {
+    --end: calc(66cqw - 100% - 6px);
   }
 }
 
@@ -310,7 +427,10 @@
   }
   .rb-bob,
   .rb-lid,
-  .airlock[data-busy] .rb-arm,
+  [data-busy] .rb-arm,
+  .feed-row,
+  .redacted > span,
+  .crossing-thing,
   .st-bob,
   .st-twinkle,
   .st-pulse-amber,
@@ -319,6 +439,7 @@
     animation: none;
   }
   .rb-eyes,
+  .rb-light,
   .al-leaf,
   .btn-hover {
     transition: none;

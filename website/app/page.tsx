@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import {
-  auditLog,
   closing,
   comparison,
+  crossing,
   features,
   gateway,
   hero,
@@ -10,15 +10,18 @@ import {
   limits,
   lockdown,
   pricing,
+  roleConsole,
   start,
 } from "@/lib/content";
 import { site } from "@/lib/site";
+import { Activity } from "./activity";
 import { AirlockScene } from "./airlock-scene";
 import { CodeWindow } from "./code-window";
+import { Crossing } from "./crossing";
 import { Night } from "./night";
 import { LockdownScene } from "./lockdown-scene";
-import { BlockedShot, PodsShot, RestoreShot, RoleShot } from "./product-shots";
 import { Dome, Robot, RobotDefs } from "./robot";
+import { RoleConsole } from "./role-console";
 import { RolesScene } from "./roles-scene";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
@@ -34,19 +37,12 @@ const ICONS = {
   cross: "M4.5 4.5l7 7M11.5 4.5l-7 7",
 };
 
-// One per feature told without a screen (the catalog, the key), and the log for the lockdown.
+// One per feature told in words alone, and the log for the lockdown.
 const MORE_ICONS = {
+  back: "M6.5 3.5L3 7l3.5 3.5M3 7h6.5a3.5 3.5 0 0 1 0 7H7",
   catalog: "M8 2l5.5 3v6L8 14l-5.5-3V5zM2.5 5L8 8l5.5-3M8 8v6",
   log: "M6 4h7M6 8h7M6 12h4M3 4h.01M3 8h.01M3 12h.01",
   key: "M2.5 8a2.75 2.75 0 1 0 5.5 0a2.75 2.75 0 1 0-5.5 0M8 8h6M12 8v2.5",
-};
-
-// The values of an audit record that carry the story: who, where to, and what the proxy answered.
-const LOG_TONES: Record<string, (value: unknown) => string> = {
-  pod: () => "text-[#8fb3f9]",
-  host: () => "text-white",
-  repo: () => "text-white",
-  outcome: (value) => (value === "refused" ? "text-[#f0847c]" : "text-[#5dd39e]"),
 };
 
 // One per lockdown fact: the git keys, the log, the secret swapped in on the way out.
@@ -118,27 +114,15 @@ function Section({
   );
 }
 
-/** The words beside a dashboard screen: what the screen is there to show. */
-function ShotText({ title, text, onDark }: { title: string; text: string; onDark?: boolean }) {
+/** The heading of a full-width scene on navy. */
+function Panel({ title, text }: { title: string; text: string }) {
   return (
-    <div>
-      <h3 className="text-xl font-semibold tracking-tight">{title}</h3>
-      <p
-        className={`mt-2 text-[15px] leading-relaxed ${onDark ? "max-w-2xl text-[#9aa3c2]" : "text-muted-foreground max-w-md"}`}
-      >
-        {text}
-      </p>
+    <div className="p-7 sm:p-10">
+      <h3 className="max-w-2xl text-2xl font-semibold tracking-tight text-balance sm:text-4xl sm:tracking-[-0.03em]">
+        {title}
+      </h3>
+      <p className="mt-3 max-w-2xl text-base leading-relaxed text-[#9aa3c2] sm:text-lg">{text}</p>
     </div>
-  );
-}
-
-/** Fades a screen that runs past the bottom of its tile into the tile's own colour. */
-function ShotFade({ from }: { from: string }) {
-  return (
-    <div
-      aria-hidden="true"
-      className={`pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t to-transparent ${from}`}
-    />
   );
 }
 
@@ -370,110 +354,35 @@ export default function Home() {
           lead={features.lead}
         >
           <div className="grid gap-5 lg:grid-cols-2">
-            {/* The log: on the machine, not in the dashboard */}
-            <div className="reveal grid grid-cols-[minmax(0,1fr)] gap-8 overflow-hidden rounded-3xl bg-[#0b1020] p-7 text-[#edf0fa] sm:p-10 lg:col-span-2">
-              <ShotText title={features.log.title} text={features.log.text} onDark />
-              <CodeWindow
-                title={auditLog.window}
-                className="min-w-0 text-xs leading-relaxed ring-1 ring-white/12 sm:text-[13px]"
-              >
-                <div className="space-y-2.5 p-5">
-                  <p className="break-words">
-                    <span className="text-[#8fb3f9] select-none">$ </span>
-                    {auditLog.command}
-                  </p>
-                  {auditLog.records.map((record) => (
-                    <p key={record.time} className="break-words text-[#9aa3c2]">
-                      {"{"}
-                      {Object.entries(record).map(([key, value], i) => (
-                        <span key={key}>
-                          {i > 0 ? ", " : null}
-                          <span className="text-[#7c86a8]">&quot;{key}&quot;: </span>
-                          <span className={LOG_TONES[key]?.(value) ?? "text-[#d7def5]"}>
-                            {JSON.stringify(value)}
-                          </span>
-                        </span>
-                      ))}
-                      {"}"}
-                    </p>
-                  ))}
-                </div>
-              </CodeWindow>
+            {/* A role to play with: what the admin decides, and the pods that follow */}
+            <div className="reveal overflow-hidden rounded-3xl bg-[#0b1020] text-[#edf0fa] lg:col-span-2">
+              <Panel title={roleConsole.title} text={roleConsole.text} />
+              <RoleConsole />
             </div>
 
-            {/* What the proxy refused, for someone to decide */}
-            <div className="reveal border-border bg-muted grid grid-cols-[minmax(0,1fr)] items-center gap-8 overflow-hidden rounded-3xl border p-7 sm:p-10 lg:col-span-2 lg:grid-cols-[1fr_1.9fr]">
-              <ShotText title={features.blocked.title} text={features.blocked.text} />
-              <BlockedShot />
+            {/* What the admin sees of the work, and the log that stays on the machine */}
+            <Activity />
+
+            {/* What crosses to the dashboard: the title's "not surveillance", acted out */}
+            <div className="reveal overflow-hidden rounded-3xl bg-[#0b1020] text-[#edf0fa] lg:col-span-2">
+              <Panel title={crossing.title} text={crossing.text} />
+              <Crossing />
             </div>
 
-            {/* A role and its allowlist, on the form where both are set */}
-            <div className="reveal border-border bg-muted relative overflow-hidden rounded-3xl border lg:col-span-2">
-              <div className="grid gap-8 p-7 sm:grid-cols-2 sm:p-10 sm:pb-9">
-                {[features.roles, features.allowlist].map((f) => (
-                  <ShotText key={f.title} title={f.title} text={f.text} />
-                ))}
-              </div>
-              <RoleShot className="pl-7 sm:px-10" />
-            </div>
-
-            {/* What is running, then how to go back */}
-            <div className="reveal border-border bg-card relative flex flex-col gap-8 overflow-hidden rounded-3xl border p-7 pb-0 sm:p-10 sm:pb-0">
-              <ShotText title={features.pods.title} text={features.pods.text} />
-              <PodsShot className="max-h-[26rem]" />
-              <ShotFade from="from-white" />
-            </div>
-            <div className="reveal border-border bg-card flex flex-col gap-8 overflow-hidden rounded-3xl border p-7 sm:p-10">
-              <ShotText title={features.versions.title} text={features.versions.text} />
-              <RestoreShot className="my-auto" />
-            </div>
-
-            {/* And what crosses to the dashboard: the title's "not surveillance", itemised */}
-            <div className="reveal border-border bg-card overflow-hidden rounded-3xl border lg:col-span-2">
-              <h3 className="px-7 pt-7 text-xl font-semibold tracking-tight sm:px-10 sm:pt-10">
-                {features.boundary.title}
-              </h3>
-              <div className="mt-7 grid sm:grid-cols-2">
-                <div className="border-border border-t px-7 py-7 sm:px-10">
-                  <h4 className="font-medium">{features.boundary.sends}</h4>
-                  <ul className="mt-4 space-y-2.5 text-sm">
-                    {itTeams.sends.map((x) => (
-                      <li key={x} className="flex items-center gap-3">
-                        <Mark />
-                        {x}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <div className="bg-[#0b1020] px-7 py-7 text-[#edf0fa] sm:px-10">
-                  <h4 className="font-medium">{features.boundary.never}</h4>
-                  <ul className="mt-4 space-y-2.5 text-sm">
-                    {itTeams.neverSends.map((x) => (
-                      <li key={x} className="flex items-center gap-3">
-                        <Mark kind="no" onDark />
-                        {x}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              </div>
-            </div>
-
-            <ul className="reveal grid gap-x-10 gap-y-8 pt-6 sm:grid-cols-2 lg:col-span-2">
+            <ul className="reveal grid gap-x-10 gap-y-8 pt-8 md:grid-cols-3 lg:col-span-2">
               {features.more.map((f) => (
-                <li key={f.title} className="flex gap-4">
-                  <span className="bg-brand-soft text-brand-text flex size-9 flex-none items-center justify-center rounded-xl">
+                <li key={f.title}>
+                  <span className="bg-brand-soft text-brand-text flex size-9 items-center justify-center rounded-xl">
                     <Icon d={MORE_ICONS[f.icon]} className="size-[18px]" />
                   </span>
-                  <div>
-                    <h3 className="font-medium">{f.title}</h3>
-                    <p className="text-muted-foreground mt-1.5 text-sm leading-relaxed">{f.text}</p>
-                  </div>
+                  <h3 className="mt-4 text-lg font-semibold tracking-tight">{f.title}</h3>
+                  <p className="text-muted-foreground mt-1.5 text-[15px] leading-relaxed">
+                    {f.text}
+                  </p>
                 </li>
               ))}
             </ul>
           </div>
-          <p className="text-muted-foreground mt-8 text-xs">{features.shotsNote}</p>
 
           <div className="reveal border-border bg-card relative mt-14 flex flex-wrap items-center gap-10 overflow-hidden rounded-3xl border p-10">
             <div
