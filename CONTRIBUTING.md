@@ -1,6 +1,7 @@
 # Contributing
 
-Bug reports, questions and ideas are welcome as GitHub issues. For a vulnerability, see
+Bug reports are welcome as [GitHub issues](https://github.com/podded-dev/podded/issues), questions and
+ideas in [Discussions](https://github.com/podded-dev/podded/discussions). For a vulnerability, see
 [`SECURITY.md`](SECURITY.md) instead.
 
 **Pull requests from outside are not accepted yet.** The contributor agreement is still to be chosen;

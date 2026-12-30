@@ -1,14 +1,33 @@
-# Podded
+<h1 align="center">
+  <img src="website/app/icon.svg" alt="" width="72" height="72"><br>
+  Podded
+</h1>
 
-Podded runs AI coding agents (Claude Code, Codex, OpenCode) in sealed pods on your own machine. Each
-developer connects to their pod over SSH and works as usual; the pod reaches only the repositories,
-tools and hosts its role allows.
+<p align="center">
+  Run Claude Code, Codex and OpenCode in sealed pods on your own server.<br>
+  Every connection out is checked and logged.
+</p>
+
+<p align="center">
+  <img src=".github/readme/pod-recording.gif" width="840" alt="Recording of a real pod. Over SSH, npm install express works: 68 packages added. Then curl https://tracker.example is refused: CONNECT tunnel failed, response 403. About a minute later, the dashboard's Blocked hosts list shows tracker.example, refused once for the role backend, with the buttons Allow for this role and Dismiss."><br>
+  <sub>Replayed from a real pod. The pod's name and the other refused hosts are left out.</sub>
+</p>
+
+<p align="center">
+  <a href="https://podded.dev">Website</a> ·
+  <a href="https://docs.podded.dev">Docs</a> ·
+  <a href="https://docs.podded.dev/how-it-works/security-model">Security model</a>
+</p>
+
+Each developer connects to their pod over SSH and works as usual; the pod reaches only the
+repositories, tools and hosts its role allows.
 
 - **Every connection out is checked and logged.** A pod reaches the internet only through the egress
   proxy, which refuses any host its role does not list.
-- **Keys stay out of the pods.** Repositories are reached through a git relay that holds the deploy
-  keys, models through a gateway that holds the provider's key, and application secrets are swapped in
-  outside the pod.
+- **Your keys stay out of the pods.** Repositories are reached through a git relay that holds the deploy
+  keys, Codex and OpenCode's models through a gateway that holds the provider's key, and application
+  secrets are swapped in outside the pod. The exception is Claude Code: it uses each developer's own
+  Claude subscription, and that sign-in is stored in their pod.
 - **The machine is yours.** The agent on it always calls the dashboard; the dashboard never connects to it.
 
 What it protects against, and what it does not, is in the
@@ -46,6 +65,7 @@ chat app with its own models: see [`installer/README.md`](installer/README.md).
 
 ## Contributing and security
 
+- [Discussions](https://github.com/podded-dev/podded/discussions): questions and ideas.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): reporting a problem and running the tests.
 - [`SECURITY.md`](SECURITY.md): please report a vulnerability privately.
 

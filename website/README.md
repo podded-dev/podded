@@ -26,6 +26,9 @@ npm run build      # writes the static site to out/
 - The "Start with a pod" buttons lead to the dashboard's `/signup` and "Log in" to `/login`
   (`https://app.podded.dev`; `http://localhost:3131` under `npm run dev`). They do nothing useful until the
   dashboard is deployed at `app.podded.dev`. The site is static and cannot tell who is signed in.
+- Sharing image: `app/opengraph-image.tsx`. The repository's own, `../.github/readme/social-preview.png`,
+  is the same at GitHub's 1280×640. After a change, save it again at that size and upload it under the
+  repository's Settings > General > Social preview (GitHub has no API for it).
 - Privacy statement (`/privacy`) and legal notice (`/legal`): the owner's details (name, address,
   hosts, Supabase region, mail provider) are read from `lib/operator.ts`, where unfilled values say
   `TO FILL`. `next build` fails while any is left (CI sets `ALLOW_UNFILLED_LEGAL=1` to test the build
