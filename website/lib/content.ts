@@ -23,6 +23,8 @@ export const login = {
 
 export const docs = { label: "Docs", href: site.docsUrl } as const;
 
+export const github = { label: "GitHub", href: site.repositoryUrl } as const;
+
 export const hero = {
   title: "AI agents touch everything they can reach.",
   // The last three words stay on one line.
