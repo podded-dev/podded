@@ -74,7 +74,7 @@ export const scene = {
   skip: "Skip to the end",
   replay: "Replay",
   summary:
-    "Illustration: an AI agent, a machine with a narrow visor, sealed in a glass dome, its pod. A tunnel joins the dome to an amber airlock, the egress proxy, the only way out. A request to registry.npmjs.org passes; a request to tracker.example is stopped.",
+    "Illustration: an AI agent, a small robot shaped like a pod, sealed in a glass dome, its pod. A tunnel joins the dome to an amber airlock, the egress proxy, the only way out. A request to registry.npmjs.org passes; a request to tracker.example is stopped.",
 } as const;
 
 // Why one server, as the buyer meets it (app/team-scene.tsx): every developer is one more laptop to
@@ -196,7 +196,7 @@ export const lockdown = {
     href: `${site.docsUrl}/how-it-works/security-model`,
   },
   summary:
-    "Illustration: an AI agent, a machine with a narrow visor, sealed in a glass dome, its pod, with a barrier on each side. Its attempts to reach the machine, the cluster, another pod and a host off the list all stop at the barriers.",
+    "Illustration: an AI agent, a small robot shaped like a pod, sealed in a glass dome, its pod, with a barrier on each side. Its attempts to reach the machine, the cluster, another pod and a host off the list all stop at the barriers.",
   // What the scene cannot show, led by the strongest: the keys to the repositories stay outside.
   facts: [
     {
