@@ -6,6 +6,8 @@ import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 
 import { PodForm } from "@/components/settings/pod-form";
+import { Agent } from "@/components/shell/agent";
+import { EmptyState } from "@/components/shell/empty-state";
 import { Button } from "@/components/ui/button";
 import { type Pod, type WorkspaceSettings, workspaceSettingsSchema } from "@/lib/contracts";
 import { diffWorkspaceSettings } from "@/lib/diff-workspace-settings";
@@ -253,6 +255,13 @@ export function PodsEditor({
     );
   }
 
+  const newPod = (
+    <Button onClick={() => open()}>
+      <Plus aria-hidden="true" />
+      New pod
+    </Button>
+  );
+
   return (
     <div className="space-y-6">
       {errorMessage}
@@ -263,10 +272,12 @@ export function PodsEditor({
       ) : null}
 
       {rows.length === 0 ? (
-        <p className="text-muted-foreground text-sm">
-          No pods yet. A pod is one developer&apos;s sealed environment, created from a role; a
-          developer may have several.
-        </p>
+        <EmptyState
+          icon={<Agent mood="asleep" />}
+          title="No pods yet"
+          description="A pod is one developer's sealed environment, created from a role. A developer may have several."
+          action={newPod}
+        />
       ) : (
         <div className="overflow-x-auto rounded-xl border">
           <table className="w-full text-left text-sm">
@@ -365,10 +376,7 @@ export function PodsEditor({
         </div>
       )}
 
-      <Button onClick={() => open()}>
-        <Plus aria-hidden="true" />
-        New pod
-      </Button>
+      {rows.length > 0 ? newPod : null}
     </div>
   );
 }

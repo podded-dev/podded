@@ -10,7 +10,13 @@ export function SubmitButton({
   pendingLabel: string;
 }) {
   return (
-    <Button type="submit" size="lg" className="bg-brand-gradient w-full" disabled={pending}>
+    // Amber, like the website's button that leads here.
+    <Button
+      type="submit"
+      size="lg"
+      className="bg-brand text-brand-foreground hover:bg-brand/85 w-full"
+      disabled={pending}
+    >
       {pending ? pendingLabel : children}
     </Button>
   );

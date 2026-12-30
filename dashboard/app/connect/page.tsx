@@ -19,7 +19,7 @@ export default function ConnectPage() {
     <main className="flex min-h-screen items-start justify-center px-4 py-12">
       <div className="w-full max-w-lg">
         <div className="mb-6 flex justify-center">
-          <Logo size={28} />
+          <Logo size={36} />
         </div>
         <section className="bg-card text-card-foreground rounded-xl border p-6 shadow-sm">
           <h1 className="text-xl font-semibold tracking-tight">Connect your accounts</h1>

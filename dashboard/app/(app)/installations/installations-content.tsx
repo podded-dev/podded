@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { InstallationsTable } from "@/components/installations/installations-table";
 import { buttonVariants } from "@/components/ui/button";
+import { Agent } from "@/components/shell/agent";
 import { EmptyState } from "@/components/shell/empty-state";
 import { MenuInStep } from "@/components/shell/menu-in-step";
 import { attentionCounts } from "@/lib/installations/attention";
@@ -29,7 +30,7 @@ export async function InstallationsContent({
   if (all.length === 0) {
     return (
       <EmptyState
-        icon={<Server className="size-8" />}
+        icon={<Agent mood="asleep" />}
         title="No installations yet"
         description="Add your first installation to get the install command for the machine that will run Podded."
         action={
