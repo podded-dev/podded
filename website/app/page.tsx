@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import {
   closing,
-  comparison,
   crossing,
   features,
   gateway,
@@ -13,6 +12,7 @@ import {
   roleConsole,
   start,
   story,
+  team,
 } from "@/lib/content";
 import { site } from "@/lib/site";
 import { Activity } from "./activity";
@@ -21,18 +21,21 @@ import { BudgetScene } from "./budget-scene";
 import { Crossing } from "./crossing";
 import { Night } from "./night";
 import { LockdownScene } from "./lockdown-scene";
-import { OneServer, ScatteredLaptops } from "./pictures";
 import { RoleConsole } from "./role-console";
 import { ServerScene } from "./server-scene";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 import { StepsScene } from "./steps-scene";
+import { TeamScene } from "./team-scene";
 
 const buttonBase =
-  "btn-hover inline-flex h-12 items-center justify-center rounded-xl px-6 text-base font-semibold";
+  "btn-hover inline-flex h-12 items-center justify-center rounded-lg px-6 text-base font-medium";
+// The page's section titles: large and light, set to the left.
+const TITLE =
+  "reveal max-w-4xl text-[2.5rem] leading-[1.02] font-normal tracking-[-0.045em] text-balance sm:text-6xl lg:text-[4.5rem]";
 const primaryButton = `${buttonBase} bg-brand text-brand-foreground`;
 const secondaryButton = `${buttonBase} border border-border bg-card`;
-const nightButton = `${buttonBase} border border-[#47547f] hover:border-[#f3f5fc]`;
+const nightButton = `${buttonBase} border border-[#5b5850] hover:border-[#f7f5f0]`;
 
 const ICONS = {
   check: "M3.5 8.5l3 3 6-7",
@@ -70,7 +73,7 @@ function Icon({ d, className }: { d: string; className?: string }) {
 }
 
 function Eyebrow({ children }: { children: ReactNode }) {
-  return <p className="text-brand-text text-[15px] font-medium">{children}</p>;
+  return <p className="text-brand-text text-base">{children}</p>;
 }
 
 function Section({
@@ -80,7 +83,6 @@ function Section({
   lead,
   children,
   className,
-  centered,
 }: {
   id: string;
   eyebrow?: string;
@@ -88,22 +90,17 @@ function Section({
   lead?: string;
   children: ReactNode;
   className?: string;
-  /** Centres the heading over the content, for sections that are a symmetric grid. */
-  centered?: boolean;
 }) {
   return (
     <section id={id} aria-labelledby={`${id}-title`} className={className}>
-      <div className="max-w-page mx-auto px-5 py-20 sm:py-28">
-        <div className={centered ? "mx-auto flex max-w-3xl flex-col items-center text-center" : ""}>
+      <div className="max-w-page mx-auto px-5 py-24 sm:py-36">
+        <div>
           {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-          <h2
-            id={`${id}-title`}
-            className="reveal mt-4 max-w-3xl text-3xl font-semibold tracking-[-0.03em] text-balance sm:text-4xl lg:text-[3.25rem] lg:leading-[1.05]"
-          >
+          <h2 id={`${id}-title`} className={`${TITLE} ${eyebrow ? "mt-5" : ""}`}>
             {title}
           </h2>
           {lead ? (
-            <p className="text-muted-foreground mt-5 max-w-2xl text-lg leading-relaxed text-pretty">
+            <p className="text-muted-foreground mt-6 max-w-2xl text-lg leading-relaxed text-pretty sm:text-xl sm:leading-relaxed">
               {lead}
             </p>
           ) : null}
@@ -114,15 +111,15 @@ function Section({
   );
 }
 
-/** The heading of a full-width scene, on navy unless `onLight`. */
+/** The heading of a full-width scene, on black unless `onLight`. */
 function Panel({ title, text, onLight }: { title: string; text: string; onLight?: boolean }) {
   return (
     <div className="p-7 sm:p-10">
-      <h3 className="max-w-2xl text-2xl font-semibold tracking-tight text-balance sm:text-4xl sm:tracking-[-0.03em]">
+      <h3 className="max-w-3xl text-3xl leading-[1.08] font-normal tracking-[-0.035em] text-balance sm:text-5xl">
         {title}
       </h3>
       <p
-        className={`mt-3 max-w-2xl text-base leading-relaxed sm:text-lg ${onLight ? "text-muted-foreground" : "text-[#9aa3c2]"}`}
+        className={`mt-3 max-w-2xl text-base leading-relaxed sm:text-lg ${onLight ? "text-muted-foreground" : "text-[#a3a097]"}`}
       >
         {text}
       </p>
@@ -144,36 +141,6 @@ function Check({ onDark }: { onDark?: boolean }) {
   );
 }
 
-/** One side of the comparison: where the agents run, drawn, then what that means row by row. */
-function Side({ where }: { where: "laptops" | "server" }) {
-  const sealed = where === "server";
-  return (
-    <div
-      className={`reveal overflow-hidden rounded-3xl ${
-        sealed ? "bg-[#0b1020] text-[#edf0fa]" : "border-border border bg-[#e6ebf7]"
-      }`}
-    >
-      {sealed ? <OneServer /> : <ScatteredLaptops />}
-      <div className={`p-7 sm:p-10 ${sealed ? "bg-[#121a33]" : "bg-card"}`}>
-        <h3 className="text-2xl font-semibold tracking-tight">{comparison[where]}</h3>
-        <dl className="mt-5">
-          {comparison.rows.map((row) => (
-            <div
-              key={row.what}
-              className={`grid gap-x-4 gap-y-1 border-t py-3.5 sm:grid-cols-[7.5rem_1fr] ${
-                sealed ? "border-white/12" : "border-border"
-              }`}
-            >
-              <dt className={sealed ? "text-[#9aa3c2]" : "text-muted-foreground"}>{row.what}</dt>
-              <dd className="font-medium">{row[where]}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </div>
-  );
-}
-
 export default function Home() {
   return (
     <>
@@ -191,88 +158,84 @@ export default function Home() {
         <section
           data-header-dark
           aria-labelledby="hero-title"
-          className="relative isolate -mt-[68px] overflow-hidden bg-[#0b1020] text-[#f3f5fc]"
+          className="relative isolate -mt-[68px] overflow-hidden bg-[#111110] text-[#f7f5f0]"
         >
           <Night />
-          <div className="max-w-page mx-auto grid items-center gap-x-10 gap-y-8 px-5 pt-24 pb-8 sm:pt-28 lg:min-h-[min(100svh,60rem)] lg:grid-cols-[5fr_8fr] lg:pt-[72px]">
-            <div className="min-w-0">
-              <h1
-                id="hero-title"
-                className="hero-in hero-d1 text-[2.4rem] leading-[1.03] font-semibold tracking-[-0.04em] sm:text-5xl lg:text-[clamp(2.6rem,4.1vw,3.75rem)]"
-              >
-                {hero.title} <span className="block">{hero.twist}</span>
-              </h1>
-              <p className="hero-in hero-d2 mt-5 max-w-[34em] text-lg leading-relaxed text-[#b3bcd6]">
-                <strong className="font-semibold text-[#f3f5fc]">{hero.promise}</strong> {hero.lead}
-              </p>
-              <div className="hero-in hero-d3 mt-7 flex flex-wrap gap-3 max-sm:flex-col">
-                <a href={start.href} className={primaryButton}>
-                  {start.label}
-                </a>
-                <a href={hero.security.href} className={nightButton}>
-                  {hero.security.label}
-                </a>
+          <div className="max-w-page mx-auto px-5 pt-28 pb-8 sm:pt-32">
+            <h1
+              id="hero-title"
+              className="hero-in hero-d1 text-[2.75rem] leading-[1.02] font-normal tracking-[-0.05em] sm:text-6xl lg:text-[clamp(2.9rem,4.7vw,4.25rem)]"
+            >
+              <span className="text-[#a3a097]">{hero.title}</span>{" "}
+              <span className="block">{hero.twist}</span>
+            </h1>
+            <div className="mt-8 grid items-start gap-x-14 gap-y-10 lg:mt-6 lg:grid-cols-[4fr_6fr]">
+              <div className="min-w-0 lg:pt-10">
+                <p className="hero-in hero-d2 max-w-[30em] text-lg leading-relaxed text-[#bebab0] sm:text-xl sm:leading-relaxed">
+                  <strong className="font-medium text-[#f7f5f0]">{hero.promise}</strong> {hero.lead}
+                </p>
+                <div className="hero-in hero-d3 mt-7 flex flex-wrap gap-3 max-sm:flex-col">
+                  <a href={start.href} className={primaryButton}>
+                    {start.label}
+                  </a>
+                  <a href={hero.security.href} className={nightButton}>
+                    {hero.security.label}
+                  </a>
+                </div>
+                <p className="hero-in hero-d4 mt-6 text-[15px] text-[#bebab0]">
+                  Runs{" "}
+                  {hero.agents.map((agent, i) => (
+                    <span key={agent}>
+                      {i === 0 ? null : i === hero.agents.length - 1 ? " and " : ", "}
+                      <strong className="font-medium text-[#f7f5f0]">{agent}</strong>
+                    </span>
+                  ))}
+                </p>
               </div>
-              <p className="hero-in hero-d4 mt-6 text-[15px] text-[#b3bcd6]">
-                Runs{" "}
-                {hero.agents.map((agent, i) => (
-                  <span key={agent}>
-                    {i === 0 ? null : i === hero.agents.length - 1 ? " and " : ", "}
-                    <strong className="font-medium text-[#f3f5fc]">{agent}</strong>
-                  </span>
-                ))}
-              </p>
-            </div>
-            <div className="hero-in hero-d3 w-full max-w-3xl min-w-0 lg:max-w-none">
-              <AirlockScene />
+              <div className="hero-in hero-d3 w-full max-w-3xl min-w-0 lg:max-w-none">
+                <AirlockScene />
+              </div>
             </div>
           </div>
         </section>
 
-        <Section id="one-place" title={comparison.title} lead={comparison.lead} centered>
-          <div className="grid gap-5 lg:grid-cols-2">
-            <Side where="laptops" />
-            <Side where="server" />
-          </div>
+        <Section id="one-place" title={team.title} lead={team.lead}>
+          <TeamScene />
         </Section>
 
         <Section
           id="how-it-works"
           eyebrow="How it works"
           title={story.title}
-          centered
           className="bg-muted border-border border-t"
         >
           <StepsScene />
         </Section>
 
-        {/* The lockdown, on navy: the claim that matters most, for the visitor to test */}
+        {/* The lockdown, on black: the claim that matters most, for the visitor to test */}
         <section
           id="lockdown"
           data-header-dark
           aria-labelledby="lockdown-title"
-          className="bg-[#0b1020] text-[#edf0fa]"
+          className="bg-[#111110] text-[#f7f5f0]"
         >
-          <div className="max-w-page mx-auto px-5 py-20 sm:py-28">
-            <div className="mx-auto flex max-w-3xl flex-col items-center text-center">
-              <p className="text-brand text-[15px] font-medium">The lockdown</p>
-              <h2
-                id="lockdown-title"
-                className="reveal mt-4 text-3xl font-semibold tracking-[-0.03em] text-balance sm:text-4xl lg:text-[3.25rem] lg:leading-[1.05]"
-              >
-                {lockdown.title}
-              </h2>
-              <p className="mt-5 text-lg leading-relaxed text-[#b3bcd6]">{lockdown.lead}</p>
-            </div>
+          <div className="max-w-page mx-auto px-5 py-24 sm:py-36">
+            <p className="text-brand text-base">The lockdown</p>
+            <h2 id="lockdown-title" className={`${TITLE} mt-5`}>
+              {lockdown.title}
+            </h2>
+            <p className="mt-6 max-w-2xl text-lg leading-relaxed text-[#bebab0] sm:text-xl">
+              {lockdown.lead}
+            </p>
 
             <div className="reveal mt-12 lg:mt-16">
               <LockdownScene />
             </div>
-            <p className="mt-10 text-center text-[15px] leading-relaxed text-[#9aa3c2]">
+            <p className="mt-10 text-base leading-relaxed text-[#a3a097]">
               {lockdown.limit.text}{" "}
               <a
                 href={lockdown.limit.href}
-                className="text-[#f3f5fc] underline decoration-[#47547f] underline-offset-4 hover:decoration-[#f3f5fc]"
+                className="text-[#f7f5f0] underline decoration-[#5b5850] underline-offset-4 hover:decoration-[#f7f5f0]"
               >
                 {lockdown.limit.link}
               </a>
@@ -281,11 +244,11 @@ export default function Home() {
             <ul className="mt-14 grid gap-x-10 gap-y-10 md:grid-cols-3">
               {lockdown.facts.map((fact) => (
                 <li key={fact.title} className="reveal border-t border-white/12 pt-6">
-                  <span className="text-brand flex size-9 items-center justify-center rounded-xl bg-white/[0.06]">
+                  <span className="text-brand flex size-9 items-center justify-center rounded-lg bg-white/[0.06]">
                     <Icon d={FACT_MARKS[fact.icon]} className="size-[18px]" />
                   </span>
-                  <h3 className="mt-5 text-lg font-semibold tracking-tight">{fact.title}</h3>
-                  <p className="mt-2 text-[15px] leading-relaxed text-[#9aa3c2]">{fact.text}</p>
+                  <h3 className="mt-5 text-lg font-medium tracking-tight">{fact.title}</h3>
+                  <p className="mt-2 text-[15px] leading-relaxed text-[#a3a097]">{fact.text}</p>
                 </li>
               ))}
             </ul>
@@ -295,13 +258,12 @@ export default function Home() {
         <Section
           id="what-you-get"
           eyebrow="What you get"
-          centered
           title={features.title}
           lead={features.lead}
         >
           <div className="grid gap-5 lg:grid-cols-2">
             {/* A role to play with: what the admin decides, and the pods that follow */}
-            <div className="reveal overflow-hidden rounded-3xl bg-[#0b1020] text-[#edf0fa] lg:col-span-2">
+            <div className="reveal overflow-hidden rounded-xl bg-[#111110] text-[#f7f5f0] lg:col-span-2">
               <Panel title={roleConsole.title} text={roleConsole.text} />
               <RoleConsole />
             </div>
@@ -310,13 +272,13 @@ export default function Home() {
             <Activity />
 
             {/* What crosses to the dashboard: the title's "not surveillance", acted out */}
-            <div className="reveal overflow-hidden rounded-3xl bg-[#0b1020] text-[#edf0fa] lg:col-span-2">
+            <div className="reveal overflow-hidden rounded-xl bg-[#111110] text-[#f7f5f0] lg:col-span-2">
               <Panel title={crossing.title} text={crossing.text} />
               <Crossing />
             </div>
 
             {/* What agents may spend, and what happens when they have */}
-            <div className="reveal border-border bg-muted overflow-hidden rounded-3xl border lg:col-span-2">
+            <div className="reveal border-border bg-muted overflow-hidden rounded-xl border lg:col-span-2">
               <Panel title={gateway.title} text={gateway.text} onLight />
               <BudgetScene />
             </div>
@@ -324,10 +286,10 @@ export default function Home() {
             <ul className="reveal grid gap-x-10 gap-y-8 pt-8 md:grid-cols-3 lg:col-span-2">
               {features.more.map((f) => (
                 <li key={f.title}>
-                  <span className="bg-brand-soft text-brand-text flex size-9 items-center justify-center rounded-xl">
+                  <span className="bg-brand-soft text-brand-text flex size-9 items-center justify-center rounded-lg">
                     <Icon d={MORE_ICONS[f.icon]} className="size-[18px]" />
                   </span>
-                  <h3 className="mt-4 text-lg font-semibold tracking-tight">{f.title}</h3>
+                  <h3 className="mt-4 text-lg font-medium tracking-tight">{f.title}</h3>
                   <p className="text-muted-foreground mt-1.5 text-[15px] leading-relaxed">
                     {f.text}
                   </p>
@@ -342,7 +304,6 @@ export default function Home() {
           eyebrow="For IT teams"
           title="What runs on your server"
           lead={itTeams.lead}
-          centered
           className="bg-muted border-border border-t"
         >
           <div className="reveal">
@@ -351,11 +312,11 @@ export default function Home() {
 
           <div className="mt-14 grid gap-x-14 gap-y-12 lg:grid-cols-[1.5fr_1fr]">
             <div className="min-w-0">
-              <h3 className="text-2xl font-semibold tracking-tight">{itTeams.install.title}</h3>
+              <h3 className="text-2xl font-medium tracking-tight">{itTeams.install.title}</h3>
               <p className="text-muted-foreground mt-2 text-base leading-relaxed">
                 {itTeams.install.text}
               </p>
-              <pre className="mt-5 rounded-2xl bg-[#0b1020] p-5 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap text-[#f3f5fc] sm:p-6">
+              <pre className="mt-5 rounded-lg bg-[#111110] p-5 font-mono text-sm leading-relaxed break-words whitespace-pre-wrap text-[#f7f5f0] sm:p-6">
                 <code>
                   <span className="text-brand select-none">$ </span>
                   {itTeams.command}
@@ -374,7 +335,7 @@ export default function Home() {
               </p>
             </div>
             <div className="min-w-0">
-              <h3 className="text-2xl font-semibold tracking-tight">Current limits</h3>
+              <h3 className="text-2xl font-medium tracking-tight">Current limits</h3>
               <ul className="mt-3">
                 {limits.map((limit) => (
                   <li
@@ -389,20 +350,20 @@ export default function Home() {
           </div>
         </Section>
 
-        <Section id="pricing" eyebrow="Pricing" title={pricing.title} lead={pricing.lead} centered>
+        <Section id="pricing" eyebrow="Pricing" title={pricing.title} lead={pricing.lead}>
           <ul className="grid gap-5 lg:grid-cols-2">
             {pricing.ways.map((way, i) => {
               const hosted = i === 0;
               return (
                 <li
                   key={way.name}
-                  className={`reveal flex flex-col rounded-3xl p-7 sm:p-10 ${
-                    hosted ? "bg-[#0b1020] text-[#edf0fa]" : "border-border bg-card border"
+                  className={`reveal flex flex-col rounded-xl p-7 sm:p-10 ${
+                    hosted ? "bg-[#111110] text-[#f7f5f0]" : "border-border bg-card border"
                   }`}
                 >
-                  <h3 className="text-2xl font-semibold tracking-tight sm:text-3xl">{way.name}</h3>
+                  <h3 className="text-2xl font-medium tracking-tight sm:text-3xl">{way.name}</h3>
                   <p
-                    className={`mt-3 text-base leading-relaxed sm:text-lg ${hosted ? "text-[#9aa3c2]" : "text-muted-foreground"}`}
+                    className={`mt-3 text-base leading-relaxed sm:text-lg ${hosted ? "text-[#a3a097]" : "text-muted-foreground"}`}
                   >
                     {way.text}
                   </p>
@@ -424,46 +385,38 @@ export default function Home() {
               );
             })}
           </ul>
-          <div className="mt-12 grid gap-8 sm:grid-cols-2">
-            <div className="reveal">
-              <h3 className="text-lg font-semibold tracking-tight">{pricing.later.title}</h3>
-              <p className="text-muted-foreground mt-1.5 max-w-lg text-base leading-relaxed">
-                {pricing.later.text}
-              </p>
-            </div>
-            <div className="reveal">
-              <h3 className="text-lg font-semibold tracking-tight">{pricing.help.title}</h3>
-              <p className="text-muted-foreground mt-1.5 max-w-lg text-base leading-relaxed">
-                {pricing.help.text}{" "}
-                <a
-                  href={`mailto:${site.contactEmail}?subject=Help%20with%20Podded`}
-                  className="text-brand-text underline underline-offset-4"
-                >
-                  {site.contactEmail}
-                </a>
-              </p>
-            </div>
+          <div className="reveal mt-12">
+            <h3 className="text-lg font-medium tracking-tight">{pricing.help.title}</h3>
+            <p className="text-muted-foreground mt-1.5 text-base leading-relaxed">
+              {pricing.help.text}{" "}
+              <a
+                href={`mailto:${site.contactEmail}?subject=Help%20with%20Podded`}
+                className="text-brand-text underline underline-offset-4"
+              >
+                {site.contactEmail}
+              </a>
+            </p>
           </div>
         </Section>
 
         <section aria-labelledby="closing-title" className="px-5 py-16 sm:py-24">
           <div
             data-header-dark
-            className="reveal relative isolate mx-auto max-w-[calc(var(--container-page)-2.5rem)] overflow-hidden rounded-3xl bg-[#0b1020] px-6 pt-24 pb-40 text-center text-[#edf0fa] sm:px-12 lg:pt-32 lg:pb-52"
+            className="reveal relative isolate mx-auto max-w-[calc(var(--container-page)-2.5rem)] overflow-hidden rounded-xl bg-[#111110] px-6 pt-24 pb-40 text-center text-[#f7f5f0] sm:px-12 lg:pt-32 lg:pb-52"
           >
             <Night stars={false} />
             <div className="relative">
               <h2
                 id="closing-title"
-                className="text-3xl font-semibold tracking-[-0.03em] text-balance sm:text-4xl lg:text-6xl"
+                className="text-[2.5rem] leading-[1.02] font-normal tracking-[-0.045em] text-balance sm:text-6xl lg:text-7xl"
               >
                 {closing.title}
               </h2>
-              <p className="mt-5 text-lg text-[#9aa3c2]">{closing.text}</p>
+              <p className="mt-5 text-lg text-[#a3a097]">{closing.text}</p>
               <a href={start.href} className={`${primaryButton} mt-8`}>
                 {start.label}
               </a>
-              <p className="mt-8 text-sm text-[#9aa3c2]">
+              <p className="mt-8 text-sm text-[#a3a097]">
                 Feedback is very welcome:{" "}
                 <a href={`mailto:${site.contactEmail}`} className="text-brand underline">
                   {site.contactEmail}

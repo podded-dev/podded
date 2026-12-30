@@ -18,9 +18,9 @@ export default function OpenGraphImage() {
         flexDirection: "column",
         justifyContent: "space-between",
         padding: 80,
-        background: "#0b1020",
+        background: "#111110",
         borderBottom: "24px solid #ffc24b",
-        color: "#f3f5fc",
+        color: "#f7f5f0",
       }}
     >
       <div style={{ display: "flex", alignItems: "center", gap: 28, fontSize: 60 }}>

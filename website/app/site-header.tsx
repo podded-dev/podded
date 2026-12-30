@@ -18,24 +18,24 @@ const BAR_MIDDLE = 40;
 const LIGHT = {
   bar: "text-foreground",
   glass:
-    "border-border/80 bg-white/90 shadow-[0_10px_30px_-14px_rgba(11,16,32,0.3)] backdrop-blur-xl",
+    "border-border/80 bg-white/90 shadow-[0_10px_30px_-14px_rgba(17,17,16,0.3)] backdrop-blur-xl",
   link: "hover:bg-muted",
   current: "text-brand-text bg-brand-soft",
   plain: "hover:text-brand-text",
   item: "hover:bg-muted",
-  menu: "border-border/80 bg-white/90 shadow-[0_16px_40px_-16px_rgba(11,16,32,0.35)]",
+  menu: "border-border/80 bg-white/90 shadow-[0_16px_40px_-16px_rgba(17,17,16,0.35)]",
   rule: "border-border",
   login: "border-border bg-card",
 };
 const DARK: typeof LIGHT = {
-  bar: "text-[#edf0fa]",
+  bar: "text-[#f7f5f0]",
   glass:
-    "border-white/12 bg-[#11182e]/80 shadow-[0_10px_30px_-14px_rgba(0,0,0,0.6)] backdrop-blur-xl",
+    "border-white/12 bg-[#1b1b19]/80 shadow-[0_10px_30px_-14px_rgba(0,0,0,0.6)] backdrop-blur-xl",
   link: "hover:text-white hover:bg-white/10",
   current: "text-white bg-white/12",
   plain: "hover:text-white",
   item: "hover:bg-white/10",
-  menu: "border-white/12 bg-[#11182e]/90 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.6)]",
+  menu: "border-white/12 bg-[#1b1b19]/90 shadow-[0_16px_40px_-16px_rgba(0,0,0,0.6)]",
   rule: "border-white/12",
   login: "border-white/15 bg-white/5",
 };
@@ -112,7 +112,7 @@ export function SiteHeader({ page = "home" }: { page?: "home" | "blog" }) {
   return (
     <header className="sticky top-0 z-50 px-3 pt-3">
       <div
-        className={`max-w-page mx-auto flex h-14 items-center justify-between gap-2 rounded-full border pr-1.5 pl-3 transition-[color,background-color,border-color,box-shadow] duration-300 sm:gap-3 sm:pr-2 sm:pl-4 ${tone.bar} ${
+        className={`max-w-page mx-auto flex h-14 items-center justify-between gap-2 rounded-lg border pr-1.5 pl-3 transition-[color,background-color,border-color,box-shadow] duration-300 sm:gap-3 sm:pr-2 sm:pl-4 ${tone.bar} ${
           glass ? tone.glass : "border-transparent"
         }`}
       >
@@ -131,7 +131,7 @@ export function SiteHeader({ page = "home" }: { page?: "home" | "blog" }) {
                 key={link.id}
                 href={link.href}
                 aria-current={current ? "location" : undefined}
-                className={`rounded-full px-3 py-1.5 transition-colors ${
+                className={`rounded-md px-3 py-1.5 transition-colors ${
                   current ? tone.current : tone.link
                 }`}
               >
@@ -142,13 +142,13 @@ export function SiteHeader({ page = "home" }: { page?: "home" | "blog" }) {
           <Link
             href="/blog"
             aria-current={page === "blog" ? "page" : undefined}
-            className={`rounded-full px-3 py-1.5 transition-colors ${
+            className={`rounded-md px-3 py-1.5 transition-colors ${
               page === "blog" ? tone.current : tone.link
             }`}
           >
             Blog
           </Link>
-          <a href={docs.href} className={`rounded-full px-3 py-1.5 transition-colors ${tone.link}`}>
+          <a href={docs.href} className={`rounded-md px-3 py-1.5 transition-colors ${tone.link}`}>
             {docs.label}
           </a>
         </nav>
@@ -156,13 +156,13 @@ export function SiteHeader({ page = "home" }: { page?: "home" | "blog" }) {
         <div className="flex items-center gap-1.5">
           <a
             href={login.href}
-            className={`hidden rounded-full px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors sm:inline-flex ${tone.plain}`}
+            className={`hidden rounded-md px-3 py-1.5 text-sm font-medium whitespace-nowrap transition-colors sm:inline-flex ${tone.plain}`}
           >
             {login.label}
           </a>
           <a
             href={start.href}
-            className="btn-hover bg-brand text-brand-foreground inline-flex h-10 items-center justify-center rounded-full px-3.5 text-sm font-semibold whitespace-nowrap sm:px-4"
+            className="btn-hover bg-brand text-brand-foreground inline-flex h-10 items-center justify-center rounded-md px-3.5 text-sm font-medium whitespace-nowrap sm:px-4"
           >
             {start.label}
           </a>
@@ -192,7 +192,7 @@ export function SiteHeader({ page = "home" }: { page?: "home" | "blog" }) {
       {open ? (
         <div
           id="site-menu"
-          className={`absolute inset-x-3 top-full mt-2 rounded-3xl border p-2 backdrop-blur-md lg:hidden ${tone.bar} ${tone.menu}`}
+          className={`absolute inset-x-3 top-full mt-2 rounded-xl border p-2 backdrop-blur-md lg:hidden ${tone.bar} ${tone.menu}`}
         >
           <nav aria-label="Main" className="grid text-[15px]">
             {links.map((link) => (
@@ -200,7 +200,7 @@ export function SiteHeader({ page = "home" }: { page?: "home" | "blog" }) {
                 key={link.id}
                 href={link.href}
                 onClick={() => setOpen(false)}
-                className={`rounded-2xl px-4 py-3 ${tone.item}`}
+                className={`rounded-lg px-4 py-3 ${tone.item}`}
               >
                 {link.label}
               </a>
@@ -208,11 +208,11 @@ export function SiteHeader({ page = "home" }: { page?: "home" | "blog" }) {
             <Link
               href="/blog"
               onClick={() => setOpen(false)}
-              className={`rounded-2xl px-4 py-3 ${tone.item}`}
+              className={`rounded-lg px-4 py-3 ${tone.item}`}
             >
               Blog
             </Link>
-            <a href={docs.href} className={`rounded-2xl px-4 py-3 ${tone.item}`}>
+            <a href={docs.href} className={`rounded-lg px-4 py-3 ${tone.item}`}>
               {docs.label}
             </a>
           </nav>

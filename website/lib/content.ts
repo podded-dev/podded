@@ -74,39 +74,41 @@ export const scene = {
   skip: "Skip to the end",
   replay: "Replay",
   summary:
-    "Illustration: a robot, the AI agent, sealed in a glass dome, its pod. A tunnel joins the dome to an amber airlock, the egress proxy, the only way out. A request to registry.npmjs.org passes; a request to tracker.example is stopped.",
+    "Illustration: an AI agent, a machine with a narrow visor, sealed in a glass dome, its pod. A tunnel joins the dome to an amber airlock, the egress proxy, the only way out. A request to registry.npmjs.org passes; a request to tracker.example is stopped.",
 } as const;
 
-// Agents spread over the developers' laptops, and agents on one server, row by row. It holds for a
-// laptop with a sandbox on it too: what differs is where things are and who decides, not only reach.
-export const comparison = {
-  title: "One place for the rules, the keys and the log",
-  lead: "You can seal an agent on a laptop. Then there is every laptop to watch.",
-  laptops: "On everyone's laptops",
-  server: "On one server",
-  rows: [
-    { what: "The code", laptops: "A copy on every laptop", server: "On the server, in the pods" },
+// Why one server, as the buyer meets it (app/team-scene.tsx): every developer is one more laptop to
+// look after. It holds for a laptop with a sandbox on it too. `{n}` is the size the visitor sets.
+export const team = {
+  title: "How many laptops do you want to watch?",
+  lead: "You can seal an agent on a laptop. Then you do it again for every developer.",
+  control: "Your team",
+  unit: "developers",
+  min: 2,
+  max: 24,
+  // It grows from `from` to `size` by itself, once.
+  from: 3,
+  size: 12,
+  laptops: "laptops, each with your code, its own keys and its own rules",
+  server: "server you own, with one set of rules and one log",
+  onLaptops: "On laptops",
+  onServer: "With Podded",
+  days: [
     {
-      what: "Git keys",
-      laptops: "Each developer's, on their laptop",
-      server: "Held by a relay, outside the pods",
+      what: "A client asks what agents reached",
+      laptops: "Ask {n} developers.",
+      server: "Export one log.",
     },
     {
-      what: "The rules",
-      laptops: "Set up laptop by laptop",
-      server: "One role, for every pod made from it",
+      what: "A developer leaves on Friday",
+      laptops: "Get the code and the keys off their laptop.",
+      server: "Delete their pod. The git keys were never in it.",
     },
     {
-      what: "A new host",
-      laptops: "Each developer decides",
-      server: "An admin allows it, for the role",
+      what: "A host has to be blocked today",
+      laptops: "Check {n} laptops, one by one.",
+      server: "Remove it from the role. Every pod follows.",
     },
-    {
-      what: "The log",
-      laptops: "Spread over the laptops, if there is one",
-      server: "One, by pod, on the server",
-    },
-    { what: "Overnight", laptops: "Stops when the lid closes", server: "Keeps going, in tmux" },
   ],
 } as const;
 
@@ -149,7 +151,7 @@ export const story = {
     run: "claude",
   },
   summary:
-    "Illustration: a role named backend lists its repositories, tools and hosts. Three pods, ana, ben and eva, are made from it on your machine. Eva connects to her pod over SSH from her laptop, and the robot in it wakes up.",
+    "Illustration: a role named backend lists its repositories, tools and hosts. Three pods, ana, ben and eva, are made from it on your machine. Eva connects to her pod over SSH from her laptop, and the agent in it wakes up.",
 } as const;
 
 // The lockdown, for the visitor to attack (app/lockdown-scene.tsx). Each answer names what stops the
@@ -194,7 +196,7 @@ export const lockdown = {
     href: `${site.docsUrl}/how-it-works/security-model`,
   },
   summary:
-    "Illustration: a robot, the AI agent, sealed in a glass dome, its pod, with a barrier on each side. Its attempts to reach the machine, the cluster, another pod and a host off the list all stop at the barriers.",
+    "Illustration: an AI agent, a machine with a narrow visor, sealed in a glass dome, its pod, with a barrier on each side. Its attempts to reach the machine, the cluster, another pod and a host off the list all stop at the barriers.",
   // What the scene cannot show, led by the strongest: the keys to the repositories stay outside.
   facts: [
     {
@@ -429,7 +431,7 @@ export const itTeams = {
 } as const;
 
 // Pricing: none, for now. The product has no plans, no limits and no billing, so the page names none.
-// The hosted dashboard may have a price one day, which is said here; do not promise it "forever".
+// Do not promise it "forever" either: it says what is true today.
 export const pricing = {
   title: "Free, and open source",
   lead: "Every feature, no limit on developers. You pay for your server and your AI provider, and nothing to us.",
@@ -455,10 +457,6 @@ export const pricing = {
       action: { label: "Get the code on GitHub", href: site.repositoryUrl },
     },
   ],
-  later: {
-    title: "Will it stay free?",
-    text: "We may charge for the hosted dashboard one day. We'll tell you well before, and running it yourself stays free.",
-  },
   help: {
     title: "Need a hand?",
     text: "With an installation, or with your security review:",

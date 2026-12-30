@@ -22,7 +22,7 @@ const TRACKS = [
 export function Crossing() {
   return (
     <PlayInView className="crossing relative px-4 pb-6 sm:px-10 sm:pb-10">
-      <div className="mb-3 flex justify-between text-[15px] font-medium text-[#9aa3c2]">
+      <div className="mb-3 flex justify-between text-[15px] font-medium text-[#a3a097]">
         <span>{crossing.machine}</span>
         <span>{crossing.dashboard}</span>
       </div>

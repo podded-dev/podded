@@ -85,7 +85,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
             <Body />
           </div>
 
-          <aside className="border-border bg-card mt-20 rounded-2xl border p-8 text-center">
+          <aside className="border-border bg-card mt-20 rounded-lg border p-8 text-center">
             <h2 className="text-xl font-semibold tracking-tight">Try it on your own machine</h2>
             <p className="text-muted-foreground mx-auto mt-3 max-w-md text-sm leading-relaxed">
               Podded gives each developer a sealed pod with the repositories, tools and hosts their
@@ -93,7 +93,7 @@ export default async function BlogPostPage({ params }: PageProps<"/blog/[slug]">
             </p>
             <a
               href={cta.href}
-              className="btn-hover bg-brand text-brand-foreground mt-6 inline-flex h-11 items-center justify-center rounded-xl px-6 text-sm font-semibold"
+              className="btn-hover bg-brand text-brand-foreground mt-6 inline-flex h-11 items-center justify-center rounded-lg px-6 text-sm font-semibold"
             >
               {cta.label}
             </a>
