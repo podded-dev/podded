@@ -40,8 +40,7 @@
   --color-card-foreground: var(--card-foreground);
   --color-card: var(--card);
   --color-brand: var(--brand);
-  --color-brand-text: var(--brand-text);
-  --color-brand-soft: var(--brand-soft);
+  --color-brand-foreground: var(--brand-foreground);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -51,87 +50,79 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Brand tokens shared with the website (website/app/globals.css), so the two feel like one
-   product: blue #2878F0 and violet #6554E8 on navy #0B1020. --brand-text is the blue darkened
-   so text, and white-on-primary buttons, keep enough contrast on a light background. */
+/* The website's palette (website/app/globals.css), so the two feel like one product: warm paper and
+   near-black, with amber as the brand. In here amber already means "needs your attention", so it is
+   kept to the logo, the agent and the sign-in button: buttons are near-black, and ivory in dark mode. */
 :root {
-  --background: #fbfcff;
-  --foreground: #0b1020;
+  --background: #fdfcf9;
+  --foreground: #111110;
   --card: #ffffff;
-  --card-foreground: #0b1020;
+  --card-foreground: #111110;
   --popover: #ffffff;
-  --popover-foreground: #0b1020;
-  --primary: #1f5fcb;
-  --primary-foreground: #ffffff;
-  --secondary: #f0f4fd;
-  --secondary-foreground: #0b1020;
-  --muted: #f0f4fd;
-  --muted-foreground: #4b5268;
-  --accent: #eaf1fe;
-  --accent-foreground: #0b1020;
+  --popover-foreground: #111110;
+  --primary: #1b1b19;
+  --primary-foreground: #fdfcf9;
+  --secondary: #f6f3ec;
+  --secondary-foreground: #111110;
+  --muted: #f6f3ec;
+  --muted-foreground: #5c584f;
+  --accent: #f1ede4;
+  --accent-foreground: #111110;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #e1e5f0;
-  --input: #e1e5f0;
-  --ring: #2878f0;
-  --chart-1: #2878f0;
-  --chart-2: #6554e8;
-  --chart-3: #5d9bf5;
-  --chart-4: #8f7df2;
-  --chart-5: #1f5fcb;
+  --border: #e3ddd1;
+  --input: #d9d2c4;
+  --ring: #6b665b;
+  --chart-1: #111110;
+  --chart-2: #ffc24b;
+  --chart-3: #8a857a;
+  --chart-4: #8a5600;
+  --chart-5: #cfc9bb;
   --radius: 0.625rem;
-  --sidebar: #f5f8fe;
-  --sidebar-foreground: #0b1020;
-  --sidebar-primary: #1f5fcb;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eaf1fe;
-  --sidebar-accent-foreground: #1f5fcb;
-  --sidebar-border: #e1e5f0;
-  --sidebar-ring: #2878f0;
-  --brand: #2878f0;
-  --brand-2: #6554e8;
-  --brand-gradient: linear-gradient(135deg, #2878f0, #6554e8);
-  --brand-soft: #eaf1fe;
-  --brand-text: #1f5fcb;
+  --sidebar: #f6f3ec;
+  --sidebar-foreground: #111110;
+  --sidebar-primary: #1b1b19;
+  --sidebar-primary-foreground: #fdfcf9;
+  --sidebar-accent: #e8e2d5;
+  --sidebar-accent-foreground: #111110;
+  --sidebar-border: #e3ddd1;
+  --sidebar-ring: #6b665b;
+  --brand: #ffc24b;
+  --brand-foreground: #1d1403;
 }
 
-/* Dark mode is the navy the website's dark sections already defined. */
+/* Dark mode is the near-black of the website's dark sections. */
 .dark {
-  --background: #0b1020;
-  --foreground: #edf0fa;
-  --card: #11182e;
-  --card-foreground: #edf0fa;
-  --popover: #11182e;
-  --popover-foreground: #edf0fa;
-  --primary: #5d9bf5;
-  --primary-foreground: #0b1020;
-  --secondary: #1c2440;
-  --secondary-foreground: #edf0fa;
-  --muted: #1c2440;
-  --muted-foreground: #9aa3c2;
-  --accent: #1c2440;
-  --accent-foreground: #edf0fa;
+  --background: #111110;
+  --foreground: #f7f5f0;
+  --card: #1b1b19;
+  --card-foreground: #f7f5f0;
+  --popover: #1b1b19;
+  --popover-foreground: #f7f5f0;
+  --primary: #f7f5f0;
+  --primary-foreground: #111110;
+  --secondary: #282824;
+  --secondary-foreground: #f7f5f0;
+  --muted: #282824;
+  --muted-foreground: #a8a499;
+  --accent: #282824;
+  --accent-foreground: #f7f5f0;
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: #5d9bf5;
-  --chart-1: #5d9bf5;
-  --chart-2: #8f7df2;
-  --chart-3: #2878f0;
-  --chart-4: #6554e8;
-  --chart-5: #b3ccfb;
-  --sidebar: #0d1226;
-  --sidebar-foreground: #edf0fa;
-  --sidebar-primary: #2878f0;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #1c2a4d;
-  --sidebar-accent-foreground: #b3ccfb;
+  --ring: #a8a499;
+  --chart-1: #f7f5f0;
+  --chart-2: #ffc24b;
+  --chart-3: #a8a499;
+  --chart-4: #cf9020;
+  --chart-5: #55534c;
+  --sidebar: #161614;
+  --sidebar-foreground: #f7f5f0;
+  --sidebar-primary: #f7f5f0;
+  --sidebar-primary-foreground: #111110;
+  --sidebar-accent: #2c2c28;
+  --sidebar-accent-foreground: #f7f5f0;
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: #5d9bf5;
-  --brand: #2878f0;
-  --brand-2: #6554e8;
-  --brand-gradient: linear-gradient(135deg, #2878f0, #6554e8);
-  --brand-soft: rgba(40, 120, 240, 0.15);
-  --brand-text: #8fb3f9;
+  --sidebar-ring: #a8a499;
 }
 
 @layer base {
@@ -146,8 +137,4 @@
     /* A link to a section stops below the header (h-14), which stays on screen. */
     scroll-padding-top: 4.5rem;
   }
-}
-
-@utility bg-brand-gradient {
-  background-image: var(--brand-gradient);
 }

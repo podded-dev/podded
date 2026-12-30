@@ -7,13 +7,40 @@
   --font-mono: var(--font-geist-mono);
 }
 
-/* Podded's brand blue (website/app/globals.css), darkened for small text on light; lighter on dark. */
+/* The website's palette (website/app/globals.css): warm paper and near-black, with the airlock's amber
+   as the one accent, darkened for small text on light. Fumadocs' greys are only tinted to match. */
 :root {
-  --color-fd-primary: #1f5fcb;
+  --color-fd-background: #fdfcf9;
+  --color-fd-foreground: #111110;
+  --color-fd-muted: #f6f3ec;
+  --color-fd-muted-foreground: #5c584f;
+  --color-fd-popover: #ffffff;
+  --color-fd-popover-foreground: #111110;
+  --color-fd-card: #f6f3ec;
+  --color-fd-card-foreground: #111110;
+  --color-fd-border: #e3ddd1;
+  --color-fd-primary: #8a5600;
+  --color-fd-secondary: #f1ede4;
+  --color-fd-secondary-foreground: #111110;
+  --color-fd-accent: #ebe6da;
+  --color-fd-accent-foreground: #111110;
 }
 
 .dark {
-  --color-fd-primary: #6ea3f5;
+  --color-fd-background: #111110;
+  --color-fd-foreground: #f7f5f0;
+  --color-fd-muted: #1f1f1c;
+  --color-fd-muted-foreground: #a8a499;
+  --color-fd-popover: #1b1b19;
+  --color-fd-popover-foreground: #f7f5f0;
+  --color-fd-card: #1b1b19;
+  --color-fd-card-foreground: #f7f5f0;
+  --color-fd-border: rgb(255 255 255 / 0.1);
+  --color-fd-primary: #ffc24b;
+  --color-fd-secondary: #1f1f1c;
+  --color-fd-secondary-foreground: #f7f5f0;
+  --color-fd-accent: #2c2c28;
+  --color-fd-accent-foreground: #f7f5f0;
 }
 
 html {

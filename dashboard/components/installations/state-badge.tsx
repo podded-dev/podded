@@ -29,7 +29,7 @@ const APPEARANCE: Record<
     label: "Applying",
     icon: LoaderCircle,
     className: "border-border text-foreground",
-    iconClassName: "text-brand-text motion-safe:animate-spin",
+    iconClassName: "text-muted-foreground motion-safe:animate-spin",
   },
   error: {
     label: "Error",
