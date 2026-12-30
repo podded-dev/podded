@@ -29,6 +29,7 @@ describe("POST /logout", () => {
     signOut.mockResolvedValue({ error: null });
     const response = await POST();
     expect(signOut).toHaveBeenCalledOnce();
+    expect(signOut).toHaveBeenCalledWith({ scope: "local" }); // other devices stay logged in
     expect(response.status).toBe(303);
     expect(response.headers.get("location")).toBe("https://dashboard.example.test/login");
   });

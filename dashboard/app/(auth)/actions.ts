@@ -1,6 +1,5 @@
 "use server";
 
-import { isAuthRetryableFetchError, type AuthError } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import type { ZodError } from "zod";
@@ -9,9 +8,11 @@ import { getPublicEnv } from "@/lib/env";
 import { SIGNED_IN_HOME_PATH } from "@/lib/supabase/route-access";
 import { createServerSupabase } from "@/lib/supabase/server";
 
+import { classify, newPasswordProblem, problemMessage } from "./auth-problems";
 import { GOOGLE_FAILED_ERROR } from "./login-notice";
 import { GOOGLE_FLOW_COOKIE } from "./google-flow";
 import { messages, type FormState } from "./form-state";
+import { sendResetEmail } from "./reset-email";
 import {
   fieldErrorsFrom,
   forgotPasswordSchema,
@@ -22,21 +23,6 @@ import {
 
 // Everything a form needs to say goes back as a FormState, and none of it echoes the password.
 // Messages never reveal whether an email has an account (see forgotPassword and signup).
-
-const RATE_LIMIT_CODES = new Set(["over_request_rate_limit", "over_email_send_rate_limit"]);
-
-type Problem = "rate_limited" | "unavailable" | "other";
-
-function classify(error: AuthError): Problem {
-  if (RATE_LIMIT_CODES.has(error.code ?? "") || error.status === 429) return "rate_limited";
-  if (isAuthRetryableFetchError(error) || (error.status ?? 0) >= 500) return "unavailable";
-  return "other";
-}
-
-const problemMessage = {
-  rate_limited: messages.rateLimited,
-  unavailable: messages.unavailable,
-} as const;
 
 function formFields(formData: FormData) {
   return Object.fromEntries(formData);
@@ -128,13 +114,7 @@ export async function forgotPassword(_previous: FormState, formData: FormData): 
 
   const { email } = parsed.data;
   try {
-    const supabase = await createServerSupabase();
-    const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: new URL(
-        "/auth/callback?next=/reset-password",
-        getPublicEnv().NEXT_PUBLIC_SITE_URL,
-      ).href,
-    });
+    const error = await sendResetEmail(email);
     // Only failures that do not depend on the email may be shown. Anything else looks like success:
     // "no such user", and also the per-user email throttle, which Supabase applies only to
     // accounts that exist (showing it would reveal that the email has one).
@@ -157,14 +137,8 @@ export async function resetPassword(_previous: FormState, formData: FormData): P
     const supabase = await createServerSupabase();
     const { error } = await supabase.auth.updateUser({ password: parsed.data.password });
     if (error) {
-      const problem = classify(error);
-      if (problem !== "other") return failure(problemMessage[problem]);
-      if (error.code === "weak_password") {
-        return { status: "error", fieldErrors: { password: [messages.weakPassword] } };
-      }
-      if (error.code === "same_password") {
-        return { status: "error", fieldErrors: { password: [messages.samePassword] } };
-      }
+      const problem = newPasswordProblem(error);
+      if (problem) return problem;
       if (error.code === "session_not_found" || error.status === 401) {
         return failure(messages.resetLinkExpired);
       }

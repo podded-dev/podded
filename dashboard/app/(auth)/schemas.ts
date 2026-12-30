@@ -48,6 +48,16 @@ export const resetPasswordSchema = z
   .object({ password: newPassword, confirmPassword })
   .superRefine(mustMatch);
 
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z
+      .string({ error: "Enter your current password." })
+      .min(1, "Enter your current password."),
+    password: newPassword,
+    confirmPassword,
+  })
+  .superRefine(mustMatch);
+
 export function fieldErrorsFrom(error: z.ZodError): FieldErrors {
   const errors: FieldErrors = {};
   for (const issue of error.issues) {
