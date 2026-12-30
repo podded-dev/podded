@@ -9,8 +9,8 @@
 </p>
 
 <p align="center">
-  <img src=".github/readme/pod-recording.gif" width="840" alt="Recording of a real pod. Over SSH, npm install express works: 68 packages added. Then curl https://tracker.example is refused: CONNECT tunnel failed, response 403. About a minute later, the dashboard's Blocked hosts list shows tracker.example, refused once for the role backend, with the buttons Allow for this role and Dismiss."><br>
-  <sub>Replayed from a real pod. The pod's name and the other refused hosts are left out.</sub>
+  <img src=".github/readme/pod-recording.gif" width="840" alt="Recording of Claude Code in a real pod. It is asked to install express, then curl https://tracker.example. Express is installed: 68 packages added. The curl is refused, because the host is not on the role's list. Claude Code answers that the proxy refused the connection with a 403, so the request never reached the site. About a minute later, the dashboard's Blocked hosts list shows tracker.example for the role backend, refused 4 times, with the buttons Allow for this role and Dismiss."><br>
+  <sub>Replayed from a real pod. The pod's name and the other refused hosts are left out; the count includes earlier takes.</sub>
 </p>
 
 <p align="center">
