@@ -1,13 +1,11 @@
 name: Agent CI
 
 on:
-  pull_request:
-    paths: ["agent/**", "contract/**", "release/**", "dashboard/lib/tool-catalog.data.json", ".github/workflows/agent.yml"]
+  # Pull requests: called by ci.yml, which has the paths that start it.
+  workflow_call:
   push:
     branches: [main]
     paths: ["agent/**", "contract/**", "release/**", "dashboard/lib/tool-catalog.data.json", ".github/workflows/agent.yml"]
-  # Started by catalog-bump.yml on its branch.
-  workflow_dispatch:
 
 jobs:
   agent:

@@ -1,8 +1,8 @@
 name: Release build CI
 
 on:
-  pull_request:
-    paths: ["release/**", "installer/**", "agent/**", "dashboard/lib/tool-catalog.data.json", "LICENSE", ".github/workflows/release*.yml"]
+  # Pull requests: called by ci.yml, which has the paths that start it.
+  workflow_call:
   push:
     branches: [main]
     paths: ["release/**", "installer/**", "agent/**", "dashboard/lib/tool-catalog.data.json", "LICENSE", ".github/workflows/release*.yml"]

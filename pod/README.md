@@ -380,8 +380,8 @@ pushed again, so its digest never changes. `python3 pod/images.py check` (run by
 2. `pod/build-local.sh && python3 pod/tests/smoke.py` (add `--tools a,b` for a subset). Update
    `sizeMb` from `docker run --rm --entrypoint du pod-tool-<alias>:dev -sm /tools/<alias>`.
 3. `python3 pod/images.py retag`: the new tag, and `digest: null` for every changed image.
-4. Open a pull request. **Pod images** CI builds amd64 and runs the smoke test (arm64 too, once merged to main).
-5. After the merge, the workflow publishes the new tags to `ghcr.io/podded-dev/podded/`,
+4. Open a pull request. CI builds amd64 and runs the smoke test (arm64 too, once merged to main).
+5. After the merge, the **Pod images** workflow publishes the new tags to `ghcr.io/podded-dev/podded/`,
    then runs `python3 pod/images.py pin` itself and commits the digests to main. Nothing to do by
    hand: an unpinned catalog makes every pod fail to render, so it is never left to a follow-up.
 
@@ -394,9 +394,9 @@ A newer one becomes a pull request on `catalog-bump/<alias>`, made by `python3 p
 new `ARG VERSION`, upstream's checksums for both architectures and the new tag. There is no waiting
 period: the person who merges decides when. The runtimes (Node.js, Python...) are still changed by hand.
 
-- **Tested like any other change.** GitHub starts no workflow for a pull request opened with the
-  workflow's own token, so it starts Pod images, Dashboard CI and Agent CI on the branch. Merge once
-  they are green; nothing merges by itself.
+- **Tested like any other change.** GitHub holds the workflows of a pull request opened with the
+  workflow's own token until someone approves them, so it starts CI on the branch itself. Merge once
+  `ci-ok` is green; nothing merges by itself.
 - **One pull request per AI coding agent.** A newer version replaces the one proposed. A closed pull request skips
   that version. A branch someone else committed to is left alone until it is merged or closed.
 - **The previous version stays**, as `<alias>-previous` (`previousOf` in the catalog), with the tag and
@@ -414,6 +414,21 @@ release it runs, so a new version reaches it with the next Podded release, and a
 
 Set up once: **Settings > Actions > General > Allow GitHub Actions to create and approve pull requests**.
 Without it the workflow pushes the branch, then fails to open the pull request.
+
+## The key that pushes the pin commit
+
+The ruleset on `main` requires a pull request, and the **Pod images** workflow commits the digests to
+`main` without one. It pushes with a deploy key, which the ruleset lets through. Set up once:
+
+1. `ssh-keygen -t ed25519 -f pin_key -N '' -C ci-pin`
+2. **Settings > Deploy keys > Add deploy key**: the content of `pin_key.pub`, with **Allow write access**.
+3. **Settings > Secrets and variables > Actions > New repository secret**: `PIN_DEPLOY_KEY`, the content of
+   `pin_key`, whole. Then delete both local files.
+4. In the ruleset's bypass list: **Deploy keys**, always allowed. This is for every deploy key of the
+   repository that can write, so give no other one write access.
+
+Without the secret the workflow pushes with its own token, which the ruleset refuses: the images are
+published, but the catalog stays unpinned.
 
 ## Open points
 

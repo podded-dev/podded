@@ -1,95 +1,30 @@
 name: Pod images
 
-# The pod's base image and its tool images (pod/README.md).
-# Pull requests: check the catalog, test the secret broker (Go), build every image for amd64 and start
-# a pod with no internet access but through the egress proxy, as the chart runs it with the agent's
-# files, and the secret broker for its role's bound hosts, with the compatibility matrix of tools and
-# SDKs whose packages it installs from the registries first, and a project that asks for Node.js 20,
-# which mise downloads from nodejs.org through that proxy (pod/tests/smoke.py):
-# so the proxy's files, its pinned image and agent/private_ai_agent.py, which writes its roles, start
-# this workflow too.
-# arm64 is smoked on main only, on an arm64 runner (no emulation):
-# a break is caught before any release, which is what it protects. Main: both architectures,
-# then publish each tag the registry does not
+# Publishes the pod's base image and its tool images (pod/README.md) from main, once
+# pod-images-test.yml passed on both architectures: each tag the registry does not
 # have yet, for amd64 and arm64. A tag is never pushed twice (its name carries the hash of its files),
 # so a published digest never changes. Then `python3 pod/images.py pin` writes the digests into the
 # catalog and commits them to main, in the same job.
 on:
-  pull_request:
-    paths: ["pod/**", "dashboard/lib/tool-catalog.data.json", ".github/workflows/pod-images.yml",
-            "installer/chart/files/egress-proxy/**", "installer/chart/values.yaml", "agent/private_ai_agent.py"]
   push:
     branches: [main]
-    paths: ["pod/**", "dashboard/lib/tool-catalog.data.json", ".github/workflows/pod-images.yml",
+    paths: ["pod/**", "dashboard/lib/tool-catalog.data.json", ".github/workflows/pod-images*.yml",
             "installer/chart/files/egress-proxy/**", "installer/chart/values.yaml", "agent/private_ai_agent.py"]
-  # By hand, and by catalog-bump.yml on its branch, which GitHub does not start pull_request runs for.
-  # A run on a branch checks what a pull request does and publishes nothing.
+  # By hand. A run on a branch checks what a pull request does and publishes nothing.
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
-  check:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
-      # preview-checkout reads podded.yaml with PyYAML (python3-yaml in the base image).
-      - run: python3 -m pip install PyYAML==6.0.3
-      - run: python3 -m unittest discover -s pod
-      - name: The catalog is in step with the images
-        run: python3 pod/images.py check
-      - run: shellcheck pod/build-local.sh pod/tools/install-tool.sh pod/base/entrypoint.sh pod/base/profile.sh pod/base/git-relay-ssh pod/base/podded-otel-headers pod/base/podded-mcp-headers pod/base/podded-language-version pod/tools/chromium/chrome-headless-shell pod/tools/chromium/chromium-headless-shell pod/tools/chromium/playwright
-      # The secret broker (ADR 17): Go's standard library only, the version its image builds with.
-      - uses: actions/setup-go@v5
-        with:
-          go-version: "1.27.4"
-          cache: false
-      - name: The secret broker's tests
-        working-directory: pod/secret-broker
-        run: |
-          test -z "$(gofmt -l .)" || { gofmt -l .; echo "run gofmt -w pod/secret-broker" >&2; exit 1; }
-          go vet ./...
-          go test -race ./...
-      # The MCP relay (ADR 19): the same, against a fake MCP server (fakemcp_test.go).
-      - name: The MCP relay's tests
-        working-directory: pod/mcp-relay
-        run: |
-          test -z "$(gofmt -l .)" || { gofmt -l .; echo "run gofmt -w pod/mcp-relay" >&2; exit 1; }
-          go vet ./...
-          go test -race ./...
-
-  smoke:
-    needs: check
-    runs-on: ${{ matrix.platform == 'linux/arm64' && 'ubuntu-24.04-arm' || 'ubuntu-latest' }}
-    strategy:
-      fail-fast: false
-      matrix:
-        # Each on a runner of its own architecture.
-        platform: ${{ fromJSON(github.ref == 'refs/heads/main' && '["linux/amd64","linux/arm64"]' || '["linux/amd64"]') }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.x"
-      - uses: docker/setup-buildx-action@v3
-      # Lets the buildx CLI reach the GitHub Actions cache (build-push-action does this itself).
-      - uses: crazy-max/ghaction-github-runtime@v3
-      # The cache is keyed by layer content, so a changed Dockerfile still builds new layers and
-      # gets its new tag (the tag is hashed from the files by pod/images.py, not from the cache).
-      - name: Build every image
-        run: pod/build-local.sh ${{ matrix.platform }}
-        env:
-          POD_BUILD_CACHE: gha
-      - name: A pod with every tool works without internet access, and through the egress proxy
-        run: python3 pod/tests/smoke.py --platform ${{ matrix.platform }}
+  test:
+    # Not for the pin commit below: a push with a deploy key starts workflows, and this one would loop.
+    if: ${{ !startsWith(github.event.head_commit.message, 'Pin the pod images published by ') }}
+    uses: ./.github/workflows/pod-images-test.yml
 
   publish:
-    needs: smoke
-    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    needs: test
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     # One publish at a time, never cancelled halfway.
     concurrency:
@@ -100,6 +35,11 @@ jobs:
       packages: write
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The pin commit is pushed with this key: the ruleset on main lets deploy keys push without a
+          # pull request, which GITHUB_TOKEN cannot do (pod/README.md, "The key that pushes the pin commit"). Without the
+          # secret, checkout uses GITHUB_TOKEN.
+          ssh-key: ${{ secrets.PIN_DEPLOY_KEY }}
       - uses: actions/setup-python@v5
         with:
           python-version: "3.x"
@@ -159,8 +99,9 @@ jobs:
           done
       # Without this the catalog keeps `"digest": null` and every pod fails to render, before
       # Kubernetes sees anything: pods.py refuses an unpinned image ("... is not published yet.").
-      # The push uses GITHUB_TOKEN, so it starts no workflow run and cannot loop back into this one;
-      # the dashboard ships the new digests on its next deploy.
+      # The push uses a deploy key, so it starts workflow runs. This workflow and Dashboard deploy
+      # recognise the commit by its message and skip it: keep the three in step. The dashboard ships the
+      # new digests on its next deploy. Not `[skip ci]`: a release tagged on this commit would not run.
       - name: Pin the published digests into the catalog
         run: |
           python3 pod/images.py pin
