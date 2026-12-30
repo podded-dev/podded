@@ -18,6 +18,12 @@ describe("page content", () => {
     expect(limits).toMatch(/Claude Code does not go through the model gateway/);
   });
 
+  it("says whose server it is, so nobody takes it for a sandbox on a laptop", () => {
+    expect(content.hero.promise).toMatch(/team/);
+    expect(content.hero.promise).toMatch(/your own server/);
+    expect(content.comparison.lead).toMatch(/seal an agent on a laptop/);
+  });
+
   it("does not mention the dashboard in the hero", () => {
     expect(JSON.stringify(content.hero)).not.toMatch(/dashboard/i);
   });
@@ -78,7 +84,7 @@ describe("page content", () => {
 
   it("does not offer a role's folders, which are saved but not applied yet", () => {
     const { lockdown, ...rest } = content;
-    expect(JSON.stringify(rest).replace("In your home folder", "")).not.toMatch(/folder/i);
+    expect(JSON.stringify(rest)).not.toMatch(/folder/i);
     expect(lockdown.attempts[0].answer).toMatch(/No folder of the machine is mounted/);
   });
 

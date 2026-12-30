@@ -144,9 +144,9 @@ function Check({ onDark }: { onDark?: boolean }) {
   );
 }
 
-/** One side of the comparison: where the agent runs, drawn, then what it can reach from there. */
-function Reach({ where }: { where: "laptop" | "pod" }) {
-  const sealed = where === "pod";
+/** One side of the comparison: where the agents run, drawn, then what that means row by row. */
+function Side({ where }: { where: "laptops" | "server" }) {
+  const sealed = where === "server";
   return (
     <div
       className={`reveal overflow-hidden rounded-3xl ${
@@ -218,7 +218,7 @@ export default function Home() {
                 {hero.title} <span className="block">{hero.twist}</span>
               </h1>
               <p className="hero-in hero-d2 mt-5 max-w-[34em] text-lg leading-relaxed text-[#b3bcd6]">
-                {hero.lead}
+                <strong className="font-semibold text-[#f3f5fc]">{hero.promise}</strong> {hero.lead}
               </p>
               <div className="hero-in hero-d3 mt-7 flex flex-wrap gap-3 max-sm:flex-col">
                 <a href={start.href} className={primaryButton}>
@@ -244,10 +244,10 @@ export default function Home() {
           </div>
         </section>
 
-        <Section id="reach" title={comparison.title} lead={comparison.lead} centered>
+        <Section id="one-place" title={comparison.title} lead={comparison.lead} centered>
           <div className="grid gap-5 lg:grid-cols-2">
-            <Reach where="laptop" />
-            <Reach where="pod" />
+            <Side where="laptops" />
+            <Side where="server" />
           </div>
         </Section>
 
