@@ -9,6 +9,10 @@
 </p>
 
 <p align="center">
+  <img src=".github/readme/pod-recording.gif" width="840" alt="Recording of a real pod. Over SSH, npm install express works: 68 packages added. Then curl https://tracker.example is refused: CONNECT tunnel failed, response 403. About a minute later, the dashboard's Blocked hosts list shows tracker.example, refused once for the role backend, with the buttons Allow for this role and Dismiss.">
+</p>
+
+<p align="center">
   <a href="https://podded.dev">Website</a> ·
   <a href="https://docs.podded.dev">Docs</a> ·
   <a href="https://docs.podded.dev/how-it-works/security-model">Security model</a>
