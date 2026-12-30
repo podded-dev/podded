@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import {
   closing,
-  comparison,
   crossing,
   features,
   gateway,
@@ -13,6 +12,7 @@ import {
   roleConsole,
   start,
   story,
+  team,
 } from "@/lib/content";
 import { site } from "@/lib/site";
 import { Activity } from "./activity";
@@ -21,12 +21,12 @@ import { BudgetScene } from "./budget-scene";
 import { Crossing } from "./crossing";
 import { Night } from "./night";
 import { LockdownScene } from "./lockdown-scene";
-import { OneServer, ScatteredLaptops } from "./pictures";
 import { RoleConsole } from "./role-console";
 import { ServerScene } from "./server-scene";
 import { SiteFooter } from "./site-footer";
 import { SiteHeader } from "./site-header";
 import { StepsScene } from "./steps-scene";
+import { TeamScene } from "./team-scene";
 
 const buttonBase =
   "btn-hover inline-flex h-12 items-center justify-center rounded-xl px-6 text-base font-semibold";
@@ -144,36 +144,6 @@ function Check({ onDark }: { onDark?: boolean }) {
   );
 }
 
-/** One side of the comparison: where the agents run, drawn, then what that means row by row. */
-function Side({ where }: { where: "laptops" | "server" }) {
-  const sealed = where === "server";
-  return (
-    <div
-      className={`reveal overflow-hidden rounded-3xl ${
-        sealed ? "bg-[#0b1020] text-[#edf0fa]" : "border-border border bg-[#e6ebf7]"
-      }`}
-    >
-      {sealed ? <OneServer /> : <ScatteredLaptops />}
-      <div className={`p-7 sm:p-10 ${sealed ? "bg-[#121a33]" : "bg-card"}`}>
-        <h3 className="text-2xl font-semibold tracking-tight">{comparison[where]}</h3>
-        <dl className="mt-5">
-          {comparison.rows.map((row) => (
-            <div
-              key={row.what}
-              className={`grid gap-x-4 gap-y-1 border-t py-3.5 sm:grid-cols-[7.5rem_1fr] ${
-                sealed ? "border-white/12" : "border-border"
-              }`}
-            >
-              <dt className={sealed ? "text-[#9aa3c2]" : "text-muted-foreground"}>{row.what}</dt>
-              <dd className="font-medium">{row[where]}</dd>
-            </div>
-          ))}
-        </dl>
-      </div>
-    </div>
-  );
-}
-
 export default function Home() {
   return (
     <>
@@ -229,11 +199,8 @@ export default function Home() {
           </div>
         </section>
 
-        <Section id="one-place" title={comparison.title} lead={comparison.lead} centered>
-          <div className="grid gap-5 lg:grid-cols-2">
-            <Side where="laptops" />
-            <Side where="server" />
-          </div>
+        <Section id="one-place" title={team.title} lead={team.lead} centered>
+          <TeamScene />
         </Section>
 
         <Section

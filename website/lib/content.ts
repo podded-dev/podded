@@ -77,36 +77,38 @@ export const scene = {
     "Illustration: a robot, the AI agent, sealed in a glass dome, its pod. A tunnel joins the dome to an amber airlock, the egress proxy, the only way out. A request to registry.npmjs.org passes; a request to tracker.example is stopped.",
 } as const;
 
-// Agents spread over the developers' laptops, and agents on one server, row by row. It holds for a
-// laptop with a sandbox on it too: what differs is where things are and who decides, not only reach.
-export const comparison = {
-  title: "One place for the rules, the keys and the log",
-  lead: "You can seal an agent on a laptop. Then there is every laptop to watch.",
-  laptops: "On everyone's laptops",
-  server: "On one server",
-  rows: [
-    { what: "The code", laptops: "A copy on every laptop", server: "On the server, in the pods" },
+// Why one server, as the buyer meets it (app/team-scene.tsx): every developer is one more laptop to
+// look after. It holds for a laptop with a sandbox on it too. `{n}` is the size the visitor sets.
+export const team = {
+  title: "How many laptops do you want to watch?",
+  lead: "You can seal an agent on a laptop. Then you do it again for every developer.",
+  control: "Your team",
+  unit: "developers",
+  min: 2,
+  max: 24,
+  // It grows from `from` to `size` by itself, once.
+  from: 3,
+  size: 12,
+  laptops: "laptops, each with your code, its own keys and its own rules",
+  server: "server you own, with one set of rules and one log",
+  onLaptops: "On laptops",
+  onServer: "With Podded",
+  days: [
     {
-      what: "Git keys",
-      laptops: "Each developer's, on their laptop",
-      server: "Held by a relay, outside the pods",
+      what: "A client asks what your agents reached",
+      laptops: "Ask {n} developers.",
+      server: "Export one log.",
     },
     {
-      what: "The rules",
-      laptops: "Set up laptop by laptop",
-      server: "One role, for every pod made from it",
+      what: "A developer leaves on Friday",
+      laptops: "Get the code and the keys off their laptop.",
+      server: "Delete their pod. The git keys were never in it.",
     },
     {
-      what: "A new host",
-      laptops: "Each developer decides",
-      server: "An admin allows it, for the role",
+      what: "A host has to be blocked today",
+      laptops: "Check {n} laptops, one by one.",
+      server: "Remove it from the role. Every pod follows.",
     },
-    {
-      what: "The log",
-      laptops: "Spread over the laptops, if there is one",
-      server: "One, by pod, on the server",
-    },
-    { what: "Overnight", laptops: "Stops when the lid closes", server: "Keeps going, in tmux" },
   ],
 } as const;
 

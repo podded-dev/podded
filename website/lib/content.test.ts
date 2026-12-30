@@ -21,7 +21,7 @@ describe("page content", () => {
   it("says whose server it is, so nobody takes it for a sandbox on a laptop", () => {
     expect(content.hero.promise).toMatch(/team/);
     expect(content.hero.promise).toMatch(/your own server/);
-    expect(content.comparison.lead).toMatch(/seal an agent on a laptop/);
+    expect(content.team.lead).toMatch(/seal an agent on a laptop/);
   });
 
   it("does not mention the dashboard in the hero", () => {
