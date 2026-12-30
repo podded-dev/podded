@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { scene } from "@/lib/content";
 import { Airlock } from "./airlock";
-import { Dome, RobotDefs } from "./robot";
+import { Dome, AgentDefs } from "./agent";
 
 /**
  * The hero's scene, which plays the product once and then waits for the visitor: an agent in a pod
@@ -185,20 +185,20 @@ export function AirlockScene() {
         data-busy={stage.busy || undefined}
         className="airlock block h-auto w-full overflow-visible lg:max-h-[max(20rem,45svh)]"
       >
-        <RobotDefs id="hero" />
+        <AgentDefs id="hero" />
         <defs>
           <linearGradient id="al-tunnel" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stopColor="#8e9cc6" />
-            <stop offset=".3" stopColor="#3c4a7c" />
-            <stop offset="1" stopColor="#1a2449" />
+            <stop offset="0" stopColor="#5f5c54" />
+            <stop offset=".25" stopColor="#35342f" />
+            <stop offset="1" stopColor="#1f1f1c" />
           </linearGradient>
           <radialGradient id="al-glow">
-            <stop offset="0" stopColor="currentColor" stopOpacity=".55" />
+            <stop offset="0" stopColor="currentColor" stopOpacity=".28" />
             <stop offset="1" stopColor="currentColor" stopOpacity="0" />
           </radialGradient>
         </defs>
 
-        <g fill="#070b18" opacity=".6">
+        <g fill="#000" opacity=".45">
           <ellipse cx="290" cy="566" rx="270" ry="24" />
           <ellipse cx="712" cy="560" rx="150" ry="18" />
         </g>
@@ -206,13 +206,13 @@ export function AirlockScene() {
 
         {/* The tunnel, then the pod in front of its end */}
         <path d="M450 326h170v92H450z" fill="url(#al-tunnel)" />
-        <path d="M500 322h14v100h-14zM560 322h14v100h-14z" fill="url(#hero-metal)" />
-        <path d="M470 352h150v40H470z" fill="#0d1531" />
-        <Dome id="hero" name={scene.pod} mood={stage.light === "bad" ? "surprised" : "calm"} />
+        <path d="M508 324h5v96h-5zM560 324h5v96h-5z" fill="#5f5c54" />
+        <path d="M470 352h150v40H470z" fill="#0a0a09" />
+        <Dome id="hero" name={scene.pod} mood={stage.light === "bad" ? "refused" : "steady"} />
 
         {/* The airlock */}
         <Airlock id="al" />
-        <text x="706" y="534" textAnchor="middle" className="rb-name">
+        <text x="706" y="534" textAnchor="middle" className="ag-name">
           {scene.proxy}
         </text>
 

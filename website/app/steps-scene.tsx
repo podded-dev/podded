@@ -3,12 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { story } from "@/lib/content";
 import { ClosedPod } from "./pictures";
-import { Dome, RobotDefs } from "./robot";
+import { Dome, AgentDefs } from "./agent";
 import { prefersStill, useInView } from "./use-in-view";
 
 /**
  * How it works, in three steps on one stage: a role is filled in, pods made from it land on the
- * machine, and a developer connects to one, whose robot wakes up. It plays through once while it is
+ * machine, and a developer connects to one, whose agent wakes up. It plays through once while it is
  * on screen, unless paused; clicking a step shows that one and leaves the visitor in charge.
  */
 
@@ -95,7 +95,7 @@ function PodsLand() {
   );
 }
 
-/** A developer types one command, and the robot in their pod wakes up. */
+/** A developer types one command, and the agent in their pod wakes up. */
 function Connect() {
   const [connected, setConnected] = useState(false);
 
@@ -127,11 +127,11 @@ function Connect() {
           data-busy={connected || undefined}
           className={`block w-full ${connected ? "text-[#62d99a]" : "text-[#a3a097]"}`}
         >
-          <RobotDefs id="step-connect" />
+          <AgentDefs id="step-connect" />
           <Dome
             id="step-connect"
             name={`pod-${story.session.pod}`}
-            mood={connected ? "calm" : "asleep"}
+            mood={connected ? "steady" : "asleep"}
           />
         </svg>
       </div>

@@ -30,8 +30,8 @@ npm run build      # writes the static site to out/
   hosts, Supabase region, mail provider) are read from `lib/operator.ts`, where unfilled values say
   `TO FILL`. `next build` fails while any is left (CI sets `ALLOW_UNFILLED_LEGAL=1` to test the build
   itself; the Cloudflare build must not). Have the text reviewed before making the pages public.
-- Layout: `app/page.tsx`. The hero's scene is `app/airlock-scene.tsx`, the robot in its dome
-  `app/robot.tsx`: it appears only where the agent itself is doing something, and everything else is
+- Layout: `app/page.tsx`. The hero's scene is `app/airlock-scene.tsx`, the agent in its dome
+  `app/agent.tsx`: it appears only where the agent itself is doing something, and everything else is
   drawn as the thing it is (`app/pictures.tsx`). Colours (`app/globals.css`) are warm paper and near-black with the airlock's amber
   as the accent; green means allowed and red means blocked, and nothing else.
 - Keep to what the product does today (`CONTEXT.md`, ADR 0001 and 0002). Anything planned goes under

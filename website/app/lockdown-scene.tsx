@@ -4,11 +4,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { lockdown } from "@/lib/content";
 import { Airlock } from "./airlock";
 import { ClosedPod, Server } from "./pictures";
-import { Dome, RobotDefs } from "./robot";
+import { Dome, AgentDefs } from "./agent";
 import { prefersStill, useInView } from "./use-in-view";
 
 /**
- * The lockdown, for the visitor to attack: four things a robot in its pod might go for, and the
+ * The lockdown, for the visitor to attack: four things an agent in its pod might go for, and the
  * barrier that stops it on each side, with what that barrier is. The first attempt plays by itself;
  * the others are the visitor's.
  *
@@ -52,7 +52,7 @@ const SIDES: Record<Target, { x: number; y: number; arc: string; look: string; p
   },
 };
 
-/** What the robot goes for, drawn like the rest of the page. */
+/** What the agent goes for, drawn like the rest of the page. */
 function Picture({ target }: { target: Target }) {
   if (target === "pod")
     return (
@@ -74,21 +74,23 @@ function Picture({ target }: { target: Target }) {
     );
   return (
     <svg viewBox="0 0 240 216" className="h-full">
-      <ellipse cx="120" cy="206" rx="100" ry="9" fill="#070b18" opacity=".6" />
-      <path d="M120 60v70M120 130l-62 44M120 130l62 44" stroke="#8fb4ff" strokeWidth="8" />
+      <path d="M120 60v70M120 130l-62 44M120 130l62 44" stroke="#5b5850" strokeWidth="5" />
       {[
         [84, 6],
         [18, 130],
         [150, 130],
       ].map(([x, y]) => (
         <g key={`${x} ${y}`}>
-          <rect x={x} y={y} width="72" height="72" rx="18" fill="#a9b5d6" />
-          <path d={`M${x + 52} ${y}h2a18 18 0 0 1 18 18v36a18 18 0 0 1-18 18h-2z`} fill="#66749f" />
-          <rect x={x + 14} y={y + 14} width="44" height="44" rx="12" fill="#0b1228" />
-          <circle cx={x + 36} cy={y + 36} r="8" fill="#9fd0ff" />
+          <rect x={x} y={y} width="72" height="72" rx="10" fill="#c4bfb3" />
+          <path
+            d={`M${x + 52} ${y}h10a10 10 0 0 1 10 10v52a10 10 0 0 1-10 10h-10z`}
+            fill="#8b867a"
+          />
+          <rect x={x + 14} y={y + 14} width="44" height="44" rx="5" fill="#1b1b19" />
+          <circle cx={x + 36} cy={y + 36} r="8" fill="#f7f5f0" />
         </g>
       ))}
-      <circle cx="120" cy="130" r="15" fill="#ffc24b" />
+      <circle cx="120" cy="130" r="12" fill="#ffc24b" />
     </svg>
   );
 }
@@ -114,7 +116,7 @@ export function LockdownScene() {
     setAttempt((last) => ({ target, number: (last?.number ?? 0) + 1 }));
   }, []);
 
-  // The barrier is hit when the robot's request gets to it, and the answer comes with the hit.
+  // The barrier is hit when the agent's request gets to it, and the answer comes with the hit.
   useEffect(() => {
     if (!attempt) return;
     const timer = setTimeout(
@@ -153,7 +155,7 @@ export function LockdownScene() {
           data-busy={(inView && !struck) || undefined}
           className={`block w-full ${struck ? "text-[#ff7a6e]" : "text-[#62d99a]"}`}
         >
-          <RobotDefs id="lockdown" />
+          <AgentDefs id="lockdown" />
           <g fill="none" strokeLinecap="round">
             {ALL.map((target) => {
               const hit = struck && attempt?.target === target;
@@ -162,13 +164,13 @@ export function LockdownScene() {
                   key={hit ? `${target} ${attempt.number}` : target}
                   d={SIDES[target].arc}
                   className={hit ? "barrier-hit" : undefined}
-                  stroke={hit ? "#ff7a6e" : tried.includes(target) ? "#dbe6ff" : "#5b5850"}
-                  strokeWidth={hit ? 14 : 8}
+                  stroke={hit ? "#ff7a6e" : tried.includes(target) ? "#d9d5cb" : "#5b5850"}
+                  strokeWidth={hit ? 9 : 4}
                 />
               );
             })}
           </g>
-          <Dome id="lockdown" name={lockdown.pod} mood={struck ? "surprised" : "calm"} />
+          <Dome id="lockdown" name={lockdown.pod} mood={struck ? "refused" : "steady"} />
           {attempt ? (
             <circle
               key={attempt.number}

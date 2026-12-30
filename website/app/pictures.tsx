@@ -1,84 +1,64 @@
 // ——— Things, not characters ———
-// The objects the page talks about, drawn in the robot's style: a server, a laptop, a pod with its
-// shutters closed. The robot itself is kept for where the agent is doing something (app/robot.tsx).
+// The objects the page talks about, drawn in the agent's materials: a server, a laptop, a closed pod.
+// The agent itself is kept for where it is doing something (app/agent.tsx).
 
 /** A server with three drawers, 0 to 200 across and 0 to 216 down. */
 export function Server() {
   return (
     <>
-      <ellipse cx="100" cy="206" rx="86" ry="9" fill="#070b18" opacity=".6" />
-      <rect x="24" y="6" width="152" height="196" rx="18" fill="#a9b5d6" />
-      <path d="M146 6h12a18 18 0 0 1 18 18v160a18 18 0 0 1-18 18h-12z" fill="#66749f" />
-      {[22, 82, 142].map((y) => (
+      <rect x="24" y="6" width="152" height="204" rx="12" fill="#c4bfb3" />
+      <path d="M150 6h14a12 12 0 0 1 12 12v180a12 12 0 0 1-12 12h-14z" fill="#8b867a" />
+      {[22, 84, 146].map((y) => (
         <g key={y}>
-          <rect x="40" y={y} width="120" height="46" rx="10" fill="#0b1228" />
+          <rect x="40" y={y} width="120" height="48" rx="6" fill="#1b1b19" />
           <path
-            d={`M56 ${y + 16}h50M56 ${y + 30}h34`}
-            stroke="#47547f"
-            strokeWidth="6"
+            d={`M56 ${y + 18}h52M56 ${y + 31}h34`}
+            stroke="#5b5850"
+            strokeWidth="4"
             strokeLinecap="round"
           />
-          <circle cx="140" cy={y + 23} r="7" fill="#ffc24b" />
+          <path d={`M142 ${y + 16}v16`} stroke="#ffc24b" strokeWidth="6" strokeLinecap="round" />
         </g>
       ))}
     </>
   );
 }
 
-/** An open laptop, 0 to 200 across and 0 to 130 down. `lamp` is what its screen shows. */
+/** An open laptop, 0 to 200 across and 0 to 126 down. `lamp` is what its screen shows. */
 export function Laptop({ lamp }: { lamp?: string }) {
   return (
     <>
-      <rect x="28" y="0" width="144" height="100" rx="12" fill="#27355f" />
-      <rect x="38" y="10" width="124" height="80" rx="5" fill="#0b1228" />
+      <rect x="28" y="0" width="144" height="100" rx="8" fill="#35342f" />
+      <rect x="37" y="9" width="126" height="82" rx="3" fill="#1b1b19" />
       <path
-        d="M52 30h52M52 48h74M52 66h36"
-        stroke="#47547f"
-        strokeWidth="6"
+        d="M52 32h46M52 50h72M52 68h34"
+        stroke="#5b5850"
+        strokeWidth="5"
         strokeLinecap="round"
       />
-      {lamp ? <circle cx="146" cy="30" r="7" fill={lamp} /> : null}
-      <path d="M8 100h184l8 14a8 8 0 0 1-7 12H7a8 8 0 0 1-7-12z" fill="#a9b5d6" />
-      <path d="M80 100h40v6a4 4 0 0 1-4 4H84a4 4 0 0 1-4-4z" fill="#66749f" />
+      {lamp ? <circle cx="146" cy="30" r="8" fill={lamp} /> : null}
+      <path d="M6 102h188l6 12a7 7 0 0 1-6 10H6a7 7 0 0 1-6-10z" fill="#a39e92" />
     </>
   );
 }
 
-/** A pod with its shutters closed, in the dome's coordinates (app/robot.tsx). */
+/** A pod with its shell closed, in the dome's coordinates (app/agent.tsx). */
 export function ClosedPod({ id }: { id: string }) {
   return (
     <>
       <defs>
         <linearGradient id={`${id}-shell`} x1="0" y1="0" x2="1" y2="0">
-          <stop offset="0" stopColor="#8fa0cf" />
-          <stop offset=".3" stopColor="#5a6aa3" />
-          <stop offset="1" stopColor="#232f5e" />
-        </linearGradient>
-        <linearGradient id={`${id}-ring`} x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#f2f5ff" />
-          <stop offset=".4" stopColor="#a9b5d6" />
-          <stop offset="1" stopColor="#4a5681" />
+          <stop offset="0" stopColor="#d9d5cb" />
+          <stop offset=".45" stopColor="#a8a396" />
+          <stop offset="1" stopColor="#716d62" />
         </linearGradient>
       </defs>
       <path d="M92 470V262a188 214 0 0 1 376 0v208z" fill={`url(#${id}-shell)`} />
-      <path
-        d="M280 48v422M186 76c-30 60-34 120-34 186v208M374 76c30 60 34 120 34 186v208"
-        fill="none"
-        stroke="#17234f"
-        strokeWidth="6"
-        opacity=".6"
-      />
-      <circle cx="280" cy="250" r="62" fill="#17234f" />
-      <circle cx="280" cy="250" r="46" fill="#0b1228" stroke="#cdd8f6" strokeWidth="8" />
-      <circle cx="280" cy="250" r="17" className="rb-lamp" />
-      <path d="M92 484h376l-24 68a18 18 0 0 1-17 12H133a18 18 0 0 1-17-12z" fill="#313d68" />
-      <path d="M386 484h82l-24 68a18 18 0 0 1-17 12h-55z" fill="#1c2549" />
-      <rect x="66" y="456" width="428" height="42" rx="21" fill={`url(#${id}-ring)`} />
-      <g fill="#39456f">
-        {[100, 190, 370, 460].map((x) => (
-          <circle key={x} cx={x} cy="477" r="5" />
-        ))}
-      </g>
+      <path d="M280 48v422" stroke="#5b5850" strokeWidth="4" />
+      <rect x="216" y="236" width="128" height="44" rx="22" fill="#1b1b19" />
+      <rect x="244" y="254" width="72" height="8" rx="4" className="ag-light" />
+      <rect x="66" y="462" width="428" height="102" rx="12" fill="#2a2925" />
+      <rect x="66" y="462" width="428" height="6" rx="3" className="ag-light" />
     </>
   );
 }
