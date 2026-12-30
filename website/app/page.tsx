@@ -385,25 +385,17 @@ export default function Home() {
               );
             })}
           </ul>
-          <div className="mt-12 grid gap-8 sm:grid-cols-2">
-            <div className="reveal">
-              <h3 className="text-lg font-medium tracking-tight">{pricing.later.title}</h3>
-              <p className="text-muted-foreground mt-1.5 max-w-lg text-base leading-relaxed">
-                {pricing.later.text}
-              </p>
-            </div>
-            <div className="reveal">
-              <h3 className="text-lg font-medium tracking-tight">{pricing.help.title}</h3>
-              <p className="text-muted-foreground mt-1.5 max-w-lg text-base leading-relaxed">
-                {pricing.help.text}{" "}
-                <a
-                  href={`mailto:${site.contactEmail}?subject=Help%20with%20Podded`}
-                  className="text-brand-text underline underline-offset-4"
-                >
-                  {site.contactEmail}
-                </a>
-              </p>
-            </div>
+          <div className="reveal mt-12">
+            <h3 className="text-lg font-medium tracking-tight">{pricing.help.title}</h3>
+            <p className="text-muted-foreground mt-1.5 text-base leading-relaxed">
+              {pricing.help.text}{" "}
+              <a
+                href={`mailto:${site.contactEmail}?subject=Help%20with%20Podded`}
+                className="text-brand-text underline underline-offset-4"
+              >
+                {site.contactEmail}
+              </a>
+            </p>
           </div>
         </Section>
 

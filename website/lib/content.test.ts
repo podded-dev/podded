@@ -47,10 +47,9 @@ describe("page content", () => {
     expect([...content.hero.agents].sort()).toEqual(agents.sort());
   });
 
-  it("names no price or plan while the product has none, and does not promise the hosted one forever", () => {
+  it("names no price or plan while the product has none, and promises nothing about later", () => {
     const pricing = JSON.stringify(content.pricing);
-    expect(pricing).not.toMatch(/[€$£]\s?\d|per month|forever/i);
-    expect(pricing).toMatch(/may charge for the hosted dashboard/);
+    expect(pricing).not.toMatch(/[€$£]\s?\d|per month|forever|may charge/i);
     expect(pricing).toMatch(/AGPL-3\.0/);
   });
 

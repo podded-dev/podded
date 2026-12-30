@@ -431,7 +431,7 @@ export const itTeams = {
 } as const;
 
 // Pricing: none, for now. The product has no plans, no limits and no billing, so the page names none.
-// The hosted dashboard may have a price one day, which is said here; do not promise it "forever".
+// Do not promise it "forever" either: it says what is true today.
 export const pricing = {
   title: "Free, and open source",
   lead: "Every feature, no limit on developers. You pay for your server and your AI provider, and nothing to us.",
@@ -457,10 +457,6 @@ export const pricing = {
       action: { label: "Get the code on GitHub", href: site.repositoryUrl },
     },
   ],
-  later: {
-    title: "Will it stay free?",
-    text: "We may charge for the hosted dashboard one day. We'll tell you well before, and running it yourself stays free.",
-  },
   help: {
     title: "Need a hand?",
     text: "With an installation, or with your security review:",
