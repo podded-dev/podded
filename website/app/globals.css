@@ -180,9 +180,6 @@
     transform: rotate(-7deg);
   }
 }
-.rb-light {
-  transition: fill 0.3s;
-}
 .airlock {
   color: #ffc24b;
 }
@@ -280,6 +277,32 @@
   }
 }
 
+/* ——— One place ———
+   Laptops here and there, each on its own; then the same ones, wired to one server
+   (app/pictures.tsx). */
+.laptop {
+  animation: laptop 6s ease-in-out infinite alternate;
+}
+@keyframes laptop {
+  from {
+    transform: translateY(-5px);
+  }
+  to {
+    transform: translateY(5px);
+  }
+}
+.wire {
+  animation: wire 2.8s linear infinite;
+}
+@keyframes wire {
+  from {
+    stroke-dashoffset: 100;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
 /* ——— What you get ———
    A new line pushes its list down as it arrives (app/activity.tsx, app/role-console.tsx), and an
    action is blacked out as it is counted. */
@@ -301,6 +324,18 @@
   from {
     transform: scaleX(0);
   }
+}
+
+/* A switch lights its wire, then each pod in turn (app/role-console.tsx). */
+.role-wire {
+  transform-origin: 0 50%;
+  transition: transform 0.35s ease-out;
+}
+.role-light {
+  transition:
+    background-color 0.2s,
+    border-color 0.2s,
+    color 0.2s;
 }
 
 /* The wall between the machine and the dashboard (app/crossing.tsx). Everything sets off from the
@@ -397,10 +432,13 @@
 /* Spending grows between two ticks of the scene, and the limit slides to where it is set
    (app/budget-scene.tsx). */
 .budget-fill {
-  transition: transform 0.8s linear;
+  transition:
+    stroke-dashoffset 0.8s linear,
+    stroke 0.2s;
 }
 .budget-mark {
-  transition: left 0.4s cubic-bezier(0.2, 0.7, 0.3, 1);
+  transform-origin: 100px 100px;
+  transition: transform 0.4s cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
 /* ——— What runs on your server ———
@@ -475,6 +513,8 @@
   .feed-row,
   .redacted > span,
   .crossing-thing,
+  .laptop,
+  .wire,
   .step-stage,
   .step-row,
   .step-line,
@@ -487,7 +527,8 @@
     animation: none;
   }
   .rb-eyes,
-  .rb-light,
+  .role-wire,
+  .role-light,
   .budget-fill,
   .budget-mark,
   .al-leaf,

@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { activity } from "@/lib/content";
-import { Dome, RobotDefs } from "./robot";
 import { prefersStill, useInView } from "./use-in-view";
 
 /**
@@ -46,41 +45,33 @@ export function Activity() {
             {activity.work.text}
           </p>
         </div>
-        <div className="mt-auto grid grid-cols-[5fr_6fr] items-end gap-5 px-7 pt-8 sm:gap-8 sm:px-10">
-          <svg
-            viewBox="80 40 400 415"
-            aria-hidden="true"
-            data-busy={running || undefined}
-            className="block w-full text-[#62d99a]"
-          >
-            <RobotDefs id="work" />
-            <Dome id="work" name="" />
-          </svg>
-          <div className="min-w-0 pb-7 sm:pb-10">
-            <p className="text-5xl font-semibold tracking-[-0.03em] tabular-nums sm:text-6xl">
-              {activity.work.actions + line - FIRST}
-            </p>
-            <p className="text-muted-foreground mt-1 text-[15px]">{activity.work.counted}</p>
-            <div aria-hidden="true" className="mt-5 grid gap-2">
-              {/* What the agent did, blacked out: a new line for each action */}
-              {[0, 1, 2].map((i) => {
-                const action = line - i;
-                return (
-                  <span key={action} className="redacted flex h-3.5 gap-1.5">
+        <div className="flex flex-1 flex-col p-7 pt-8 sm:p-10 sm:pt-8">
+          <p className="text-7xl leading-none font-semibold tracking-[-0.04em] tabular-nums sm:text-8xl">
+            {activity.work.actions + line - FIRST}
+          </p>
+          <p className="text-muted-foreground mt-2 text-base">{activity.work.counted}</p>
+          {/* What the agent did, blacked out: a new line for each action, the oldest dropping off */}
+          <div aria-hidden="true" className="mt-7 h-40 overflow-hidden">
+            {Array.from({ length: 6 }, (_, i) => {
+              const action = line - i;
+              return (
+                <span key={action} className="feed-row redacted flex h-[2.1rem] items-start gap-2">
+                  {[
+                    14 + ((action * 7) % 4) * 5,
+                    26 + ((action * 5) % 3) * 11,
+                    8 + (action % 3) * 6,
+                  ].map((width, k) => (
                     <span
-                      className="rounded-[3px] bg-[#0b1020]"
-                      style={{ width: `${18 + ((action * 7) % 4) * 6}%` }}
+                      key={k}
+                      className="h-5 rounded-[4px] bg-[#0b1020]"
+                      style={{ width: `${width}%` }}
                     />
-                    <span
-                      className="rounded-[3px] bg-[#0b1020]"
-                      style={{ width: `${28 + ((action * 5) % 3) * 12}%` }}
-                    />
-                  </span>
-                );
-              })}
-            </div>
-            <p className="mt-3 text-[15px] font-medium">{activity.work.hidden}</p>
+                  ))}
+                </span>
+              );
+            })}
           </div>
+          <p className="mt-auto pt-5 text-lg font-semibold">{activity.work.hidden}</p>
         </div>
       </div>
 

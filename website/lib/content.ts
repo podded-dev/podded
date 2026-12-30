@@ -27,7 +27,9 @@ export const hero = {
   title: "AI agents touch everything they can reach.",
   // The last three words stay on one line.
   twist: "You decide what\u00a0that\u00a0is.",
-  lead: "Podded gives each developer a sealed pod on your own machine, with only the repositories, tools and hosts their role allows.",
+  // What Podded is, first: a team's agents on a server the company owns, not a sandbox on a laptop.
+  promise: "Your team's AI agents, on your own server, under your rules.",
+  lead: "Each developer gets a sealed pod, with only the repositories, tools and hosts their role allows.",
   // The agents in the tool catalog (dashboard/lib/tool-catalog.data.json); a test keeps them in step.
   agents: ["Claude Code", "Codex", "OpenCode"],
   security: {
@@ -75,30 +77,36 @@ export const scene = {
     "Illustration: a robot, the AI agent, sealed in a glass dome, its pod. A tunnel joins the dome to an amber airlock, the egress proxy, the only way out. A request to registry.npmjs.org passes; a request to tracker.example is stopped.",
 } as const;
 
-// What an agent can reach, row by row, on a developer's laptop and in a pod.
+// Agents spread over the developers' laptops, and agents on one server, row by row. It holds for a
+// laptop with a sandbox on it too: what differs is where things are and who decides, not only reach.
 export const comparison = {
-  title: "The same agent, with a different reach",
-  lead: "On a laptop, an agent has its developer's access. In a pod, it has its role's.",
-  laptop: "On a laptop",
-  pod: "In a pod",
+  title: "One place for the rules, the keys and the log",
+  lead: "You can seal an agent on a laptop. Then there is every laptop to watch.",
+  laptops: "On everyone's laptops",
+  server: "On one server",
   rows: [
+    { what: "The code", laptops: "A copy on every laptop", server: "On the server, in the pods" },
     {
-      what: "Files",
-      laptop: "Everything your account can open",
-      pod: "The role's repositories, and its own home",
-    },
-    { what: "Git keys", laptop: "In your home folder", pod: "Outside the pod, behind a relay" },
-    { what: "Internet", laptop: "Any host", pod: "Only the hosts the role lists" },
-    {
-      what: "Your network",
-      laptop: "Whatever your laptop can reach",
-      pod: "Private addresses refused by default",
+      what: "Git keys",
+      laptops: "Each developer's, on their laptop",
+      server: "Held by a relay, outside the pods",
     },
     {
-      what: "Afterwards",
-      laptop: "No list of where it connected",
-      pod: "Every connection logged, by pod",
+      what: "The rules",
+      laptops: "Set up laptop by laptop",
+      server: "One role, for every pod made from it",
     },
+    {
+      what: "A new host",
+      laptops: "Each developer decides",
+      server: "An admin allows it, for the role",
+    },
+    {
+      what: "The log",
+      laptops: "Spread over the laptops, if there is one",
+      server: "One, by pod, on the server",
+    },
+    { what: "Overnight", laptops: "Stops when the lid closes", server: "Keeps going, in tmux" },
   ],
 } as const;
 

@@ -21,7 +21,7 @@ import { BudgetScene } from "./budget-scene";
 import { Crossing } from "./crossing";
 import { Night } from "./night";
 import { LockdownScene } from "./lockdown-scene";
-import { Dome, Robot, RobotDefs } from "./robot";
+import { OneServer, ScatteredLaptops } from "./pictures";
 import { RoleConsole } from "./role-console";
 import { ServerScene } from "./server-scene";
 import { SiteFooter } from "./site-footer";
@@ -144,31 +144,16 @@ function Check({ onDark }: { onDark?: boolean }) {
   );
 }
 
-/** One side of the comparison: where the agent runs, drawn, then what it can reach from there. */
-function Reach({ where }: { where: "laptop" | "pod" }) {
-  const sealed = where === "pod";
+/** One side of the comparison: where the agents run, drawn, then what that means row by row. */
+function Side({ where }: { where: "laptops" | "server" }) {
+  const sealed = where === "server";
   return (
     <div
       className={`reveal overflow-hidden rounded-3xl ${
         sealed ? "bg-[#0b1020] text-[#edf0fa]" : "border-border border bg-[#e6ebf7]"
       }`}
     >
-      <svg
-        viewBox={sealed ? "60 24 440 428" : "60 24 440 452"}
-        aria-hidden="true"
-        className={`block h-64 w-full sm:h-80 ${sealed ? "text-[#62d99a]" : "text-brand"}`}
-        preserveAspectRatio="xMidYMax meet"
-      >
-        <RobotDefs id={where} />
-        {sealed ? (
-          <Dome id={where} name="" />
-        ) : (
-          <>
-            <Robot id={where} />
-            <path d="M-400 462h1400v60H-400z" fill="#c3cde6" />
-          </>
-        )}
-      </svg>
+      {sealed ? <OneServer /> : <ScatteredLaptops />}
       <div className={`p-7 sm:p-10 ${sealed ? "bg-[#121a33]" : "bg-card"}`}>
         <h3 className="text-2xl font-semibold tracking-tight">{comparison[where]}</h3>
         <dl className="mt-5">
@@ -218,7 +203,7 @@ export default function Home() {
                 {hero.title} <span className="block">{hero.twist}</span>
               </h1>
               <p className="hero-in hero-d2 mt-5 max-w-[34em] text-lg leading-relaxed text-[#b3bcd6]">
-                {hero.lead}
+                <strong className="font-semibold text-[#f3f5fc]">{hero.promise}</strong> {hero.lead}
               </p>
               <div className="hero-in hero-d3 mt-7 flex flex-wrap gap-3 max-sm:flex-col">
                 <a href={start.href} className={primaryButton}>
@@ -244,10 +229,10 @@ export default function Home() {
           </div>
         </section>
 
-        <Section id="reach" title={comparison.title} lead={comparison.lead} centered>
+        <Section id="one-place" title={comparison.title} lead={comparison.lead} centered>
           <div className="grid gap-5 lg:grid-cols-2">
-            <Reach where="laptop" />
-            <Reach where="pod" />
+            <Side where="laptops" />
+            <Side where="server" />
           </div>
         </Section>
 
@@ -464,7 +449,7 @@ export default function Home() {
         <section aria-labelledby="closing-title" className="px-5 py-16 sm:py-24">
           <div
             data-header-dark
-            className="reveal relative isolate mx-auto max-w-[calc(var(--container-page)-2.5rem)] overflow-hidden rounded-3xl bg-[#0b1020] px-6 pt-20 text-center text-[#edf0fa] sm:px-12 lg:pt-28"
+            className="reveal relative isolate mx-auto max-w-[calc(var(--container-page)-2.5rem)] overflow-hidden rounded-3xl bg-[#0b1020] px-6 pt-24 pb-40 text-center text-[#edf0fa] sm:px-12 lg:pt-32 lg:pb-52"
           >
             <Night stars={false} />
             <div className="relative">
@@ -484,14 +469,6 @@ export default function Home() {
                   {site.contactEmail}
                 </a>
               </p>
-              <svg
-                viewBox="60 40 440 400"
-                aria-hidden="true"
-                className="mx-auto mt-10 block w-full max-w-sm text-[#62d99a]"
-              >
-                <RobotDefs id="closing" />
-                <Dome id="closing" name="" />
-              </svg>
             </div>
           </div>
         </section>

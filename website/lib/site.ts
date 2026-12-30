@@ -14,7 +14,7 @@ export const site = {
   docsUrl: process.env.DOCS_URL ?? docsDefault,
   contactEmail: "hello@podded.dev",
   repositoryUrl: "https://github.com/podded-dev/podded",
-  tagline: "AI coding agents, sealed on your own machine.",
+  tagline: "Your team's AI agents, on your own server.",
   description:
-    "Podded gives each developer a sealed pod on your machine, with the repositories, tools and hosts their role allows. Developers SSH in and work as usual; every connection out is logged.",
+    "Run your team's AI coding agents on your own server, under your rules. Each developer gets a sealed pod, with only the repositories, tools and hosts their role allows, and every connection out is logged. Free and open source.",
 } as const;

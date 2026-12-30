@@ -2,36 +2,37 @@
 
 import { useEffect, useState } from "react";
 import { gateway } from "@/lib/content";
-import { Dome, RobotDefs } from "./robot";
 import { prefersStill, useInView } from "./use-in-view";
 
 /**
  * The model gateway's spend limit, acted out: each pod of a role spends towards the same limit, and
- * one that reaches it is refused, so its robot sleeps until the limit is raised or the month renews.
+ * one that reaches it is refused until the limit is raised or the month renews.
  * The visitor sets the limit. It runs while it is on screen, unless paused, and stays still for those
  * who asked for less motion; the limit can be changed either way.
  */
 
 const TICK = 800;
-/** How many ticks every pod sleeps before the month renews and the story starts over. */
-const NIGHT = 5;
+/** How many ticks every pod stays stopped before the month renews and the story starts over. */
+const PAUSE_BEFORE_RENEWAL = 5;
 const FULL = Math.max(...gateway.limits);
+/** A half circle, from left to right over the top. */
+const DIAL = "M14 100a86 86 0 0 1 172 0";
 
-type Month = { spent: readonly number[]; asleep: number };
-const START: Month = { spent: gateway.pods.map((pod) => pod.spent), asleep: 0 };
+type Month = { spent: readonly number[]; stopped: number };
+const START: Month = { spent: gateway.pods.map((pod) => pod.spent), stopped: 0 };
 
-function next({ spent, asleep }: Month, limit: number): Month {
+function next({ spent, stopped }: Month, limit: number): Month {
   if (spent.every((amount) => amount >= limit)) {
-    return asleep < NIGHT
-      ? { spent, asleep: asleep + 1 }
-      : { spent: spent.map(() => 0), asleep: 0 };
+    return stopped < PAUSE_BEFORE_RENEWAL
+      ? { spent, stopped: stopped + 1 }
+      : { spent: spent.map(() => 0), stopped: 0 };
   }
   return {
     // A limit set below what a pod already spent stops it there: nothing is given back.
     spent: spent.map((amount, i) =>
       amount >= limit ? amount : Math.min(limit, amount + gateway.pods[i].pace),
     ),
-    asleep: 0,
+    stopped: 0,
   };
 }
 
@@ -72,43 +73,47 @@ export function BudgetScene() {
         </div>
       </fieldset>
 
-      <ul className="mt-8 grid grid-cols-3 gap-3 sm:gap-8">
+      <ul className="mt-8 grid gap-4 sm:grid-cols-3 sm:gap-6">
         {gateway.pods.map((pod, i) => {
           const spent = month.spent[i];
-          const stopped = spent >= limit;
+          const over = spent >= limit;
           return (
-            <li key={pod.name} className="min-w-0">
-              <svg
-                viewBox="60 40 440 530"
-                aria-hidden="true"
-                data-busy={(running && !stopped) || undefined}
-                className={`mx-auto block w-full max-w-72 ${stopped ? "text-[#ff7a6e]" : "text-[#62d99a]"}`}
-              >
-                <RobotDefs id={`budget-${pod.name}`} />
-                <Dome id={`budget-${pod.name}`} name="" mood={stopped ? "asleep" : "calm"} />
-              </svg>
-              <div className="mt-4 flex flex-wrap items-baseline justify-between gap-x-3">
-                <span className="text-lg font-semibold">{pod.name}</span>
-                <span className="text-lg font-semibold tabular-nums">${spent.toFixed(2)}</span>
-              </div>
-              {/* The bar's full length is the highest limit on offer, so the mark moves with the choice */}
-              <div aria-hidden="true" className="relative mt-2 h-4">
-                <div className="absolute inset-x-0 top-1 h-2 overflow-hidden rounded-full bg-[#dbe2f2]">
-                  <div
-                    className={`budget-fill h-full origin-left ${stopped ? "bg-[#e0483b]" : "bg-foreground"}`}
-                    style={{ transform: `scaleX(${spent / FULL})` }}
+            <li
+              key={pod.name}
+              className="bg-card border-border flex min-w-0 items-center gap-5 rounded-2xl border p-5 sm:flex-col sm:gap-0 sm:p-6"
+            >
+              {/* The dial's full sweep is the highest limit on offer, so its mark moves with the choice */}
+              <svg viewBox="0 0 200 112" aria-hidden="true" className="w-32 flex-none sm:w-full">
+                <g fill="none" strokeWidth="18" strokeLinecap="round">
+                  <path d={DIAL} stroke="#dbe2f2" />
+                  <path
+                    d={DIAL}
+                    pathLength="100"
+                    strokeDasharray="100 200"
+                    strokeDashoffset={100 - (spent / FULL) * 100}
+                    className="budget-fill"
+                    stroke={over ? "#e0483b" : "#0b1020"}
+                    opacity={spent > 0 ? 1 : 0}
                   />
-                </div>
-                <div
-                  className="budget-mark bg-brand absolute inset-y-0 w-1.5 -translate-x-full rounded-full"
-                  style={{ left: `${(limit / FULL) * 100}%` }}
-                />
+                </g>
+                <g
+                  className="budget-mark"
+                  style={{ transform: `rotate(${(limit / FULL) * 180 - 90}deg)` }}
+                >
+                  <path d="M100 6v30" stroke="#ffc24b" strokeWidth="8" strokeLinecap="round" />
+                </g>
+              </svg>
+              <div className="min-w-0 sm:-mt-6 sm:text-center">
+                <p className="text-3xl font-semibold tracking-[-0.03em] tabular-nums sm:text-4xl">
+                  ${spent.toFixed(2)}
+                </p>
+                <p className="mt-1 text-lg font-medium">{pod.name}</p>
+                <p
+                  className={`text-[15px] ${over ? "font-medium text-[#b3261e]" : "text-muted-foreground"}`}
+                >
+                  {over ? gateway.stopped : gateway.working}
+                </p>
               </div>
-              <p
-                className={`mt-2 min-h-10 text-sm leading-snug sm:min-h-5 ${stopped ? "font-medium text-[#b3261e]" : "text-muted-foreground"}`}
-              >
-                {stopped ? gateway.stopped : gateway.working}
-              </p>
             </li>
           );
         })}
