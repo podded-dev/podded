@@ -95,7 +95,7 @@ export const team = {
   onServer: "With Podded",
   days: [
     {
-      what: "A client asks what your agents reached",
+      what: "A client asks what agents reached",
       laptops: "Ask {n} developers.",
       server: "Export one log.",
     },

@@ -22,17 +22,17 @@
   --radius-md: calc(var(--radius) * 0.8);
 }
 
-/* The dashboard's neutrals (dashboard/app/globals.css), with the airlock's amber as the accent. Green
-   and red are kept for one meaning each: allowed and blocked. */
+/* Warm paper and near-black, with the airlock's amber as the one accent: the drawings bring the rest
+   of the colour. Green and red are kept for one meaning each: allowed and blocked. */
 :root {
-  --background: #fbfcff;
-  --foreground: #0b1020;
+  --background: #fdfcf9;
+  --foreground: #111110;
   --card: oklch(1 0 0);
   --primary: oklch(0.205 0 0);
   --primary-foreground: oklch(0.985 0 0);
-  --muted: #f0f4fd;
-  --muted-foreground: #4b5268;
-  --border: #e1e5f0;
+  --muted: #f6f3ec;
+  --muted-foreground: #5c584f;
+  --border: #e3ddd1;
   --ring: oklch(0.708 0 0);
   /* Brand: the airlock's amber, with dark text on it. --brand-text is the amber darkened so small
      text on a light background keeps enough contrast. */
@@ -122,7 +122,7 @@
   fill: currentColor;
 }
 .rb-name {
-  fill: #f3f5fc;
+  fill: #f7f5f0;
   font:
     500 21px var(--font-geist-mono),
     ui-monospace,
@@ -212,7 +212,7 @@
   transform: translateY(78px);
 }
 .al-tag-text {
-  fill: #f3f5fc;
+  fill: #f7f5f0;
   font:
     500 17px var(--font-geist-mono),
     ui-monospace,
@@ -297,12 +297,12 @@
 .team-range::-webkit-slider-runnable-track {
   height: 0.625rem;
   border-radius: 999px;
-  background: linear-gradient(to right, var(--foreground) var(--at), #dbe2f2 var(--at));
+  background: linear-gradient(to right, var(--foreground) var(--at), #e3ddd1 var(--at));
 }
 .team-range::-moz-range-track {
   height: 0.625rem;
   border-radius: 999px;
-  background: linear-gradient(to right, var(--foreground) var(--at), #dbe2f2 var(--at));
+  background: linear-gradient(to right, var(--foreground) var(--at), #e3ddd1 var(--at));
 }
 .team-range::-webkit-slider-thumb {
   appearance: none;

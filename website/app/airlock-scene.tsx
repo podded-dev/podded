@@ -19,7 +19,7 @@ type Stage = { light: Light; open?: boolean; look?: boolean; busy?: boolean };
 type Line = { tone: "command" | "good" | "bad"; text: string };
 type Card = "hidden" | "ask" | "allowed" | "dismissed";
 
-const TONES = { command: "text-[#f3f5fc]", good: "text-[#62d99a]", bad: "text-[#ff7a6e]" };
+const TONES = { command: "text-[#f7f5f0]", good: "text-[#62d99a]", bad: "text-[#ff7a6e]" };
 const COLORS = { good: "#62d99a", bad: "#ff7a6e" };
 
 const LAST_STAGE: Stage = { light: "bad", look: true };
@@ -183,7 +183,7 @@ export function AirlockScene() {
         data-open={stage.open || undefined}
         data-look={stage.look || undefined}
         data-busy={stage.busy || undefined}
-        className="airlock block h-auto w-full overflow-visible"
+        className="airlock block h-auto w-full overflow-visible lg:max-h-[max(20rem,45svh)]"
       >
         <RobotDefs id="hero" />
         <defs>
@@ -227,7 +227,7 @@ export function AirlockScene() {
               width={tagWidth}
               height="38"
               rx="19"
-              fill="#0b1020"
+              fill="#111110"
               stroke={COLORS[request.tone]}
               strokeWidth="2"
             />
@@ -239,8 +239,8 @@ export function AirlockScene() {
       </svg>
 
       <div className="mt-1 grid gap-3.5 sm:grid-cols-[1.15fr_1fr]">
-        <div className="min-h-[166px] min-w-0 rounded-[14px] border border-[#2c3658] bg-[#121a33] px-[18px] py-3.5 font-mono text-[13px] leading-[1.7] sm:text-sm sm:leading-[1.7]">
-          <p className="text-[13px] text-[#b3bcd6]">{scene.terminal}</p>
+        <div className="min-h-[166px] min-w-0 rounded-lg border border-[#34332f] bg-[#1b1b19] px-[18px] py-3.5 font-mono text-[13px] leading-[1.7] sm:text-sm sm:leading-[1.7]">
+          <p className="text-[13px] text-[#bebab0]">{scene.terminal}</p>
           {lines.map((line, i) => (
             <p key={i} className={`break-words ${TONES[line.tone]}`}>
               {line.text}
@@ -250,31 +250,31 @@ export function AirlockScene() {
 
         <div
           aria-live="polite"
-          className={`flex min-w-0 flex-col justify-between gap-2.5 rounded-[14px] border border-[#2c3658] bg-[#121a33] px-[18px] py-3.5 transition-[opacity,transform] duration-300 motion-reduce:transition-none ${
+          className={`flex min-w-0 flex-col justify-between gap-2.5 rounded-lg border border-[#34332f] bg-[#1b1b19] px-[18px] py-3.5 transition-[opacity,transform] duration-300 motion-reduce:transition-none ${
             card === "hidden" ? "invisible translate-y-2.5 opacity-0" : ""
           }`}
         >
-          <p className="text-[17px] leading-relaxed font-semibold">
+          <p className="text-[17px] leading-relaxed font-medium">
             {answer ? answer.title : scene.ask.title}
             <span className="block font-mono text-[15px] font-medium text-[#ffc24b]">
               {scene.blocked.host}
             </span>
           </p>
-          <p className="text-sm leading-normal text-[#b3bcd6]">
+          <p className="text-sm leading-normal text-[#bebab0]">
             {answer ? answer.text : scene.ask.text}
           </p>
           <div className={`flex gap-2.5 ${answer ? "invisible" : ""}`}>
             <button
               type="button"
               onClick={allow}
-              className="h-11 cursor-pointer rounded-[10px] bg-[#f3f5fc] px-[18px] text-[15px] font-semibold text-[#0b1020] transition-colors hover:bg-white"
+              className="h-11 cursor-pointer rounded-md bg-[#f7f5f0] px-[18px] text-[15px] font-medium text-[#111110] transition-colors hover:bg-white"
             >
               {scene.ask.allow}
             </button>
             <button
               type="button"
               onClick={dismiss}
-              className="h-11 cursor-pointer rounded-[10px] border border-[#47547f] px-[18px] text-[15px] font-semibold transition-colors hover:border-[#f3f5fc]"
+              className="h-11 cursor-pointer rounded-md border border-[#5b5850] px-[18px] text-[15px] font-medium transition-colors hover:border-[#f7f5f0]"
             >
               {scene.ask.dismiss}
             </button>
@@ -282,7 +282,7 @@ export function AirlockScene() {
         </div>
       </div>
 
-      <div className="mt-1 flex items-center justify-between gap-3 text-[13px] text-[#b3bcd6]">
+      <div className="mt-1 flex items-center justify-between gap-3 text-[13px] text-[#bebab0]">
         <span>{scene.note}</span>
         <button
           ref={replay}

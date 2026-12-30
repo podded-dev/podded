@@ -60,7 +60,7 @@ export function Figure({
 }) {
   return (
     <figure className="mt-10">
-      <div className="overflow-hidden rounded-2xl border border-white/10 bg-[#0b1020] p-6 sm:p-8">
+      <div className="overflow-hidden rounded-lg border border-white/10 bg-[#111110] p-6 sm:p-8">
         <p className="sr-only">{summary}</p>
         <div aria-hidden="true" className="select-none">
           {children}
@@ -84,19 +84,19 @@ export function Node({
   className?: string;
 }) {
   const tones = {
-    plain: "border-white/20 bg-[#11182e] text-[#d7def5]",
-    brand: "border-[#8fb3f9]/45 bg-[#11182e] text-[#8fb3f9]",
+    plain: "border-white/20 bg-[#1b1b19] text-[#e8e4da]",
+    brand: "border-[#8fb3f9]/45 bg-[#1b1b19] text-[#8fb3f9]",
     good: "border-[#5dd39e]/45 bg-[#5dd39e]/[0.07] text-[#9fe7c4]",
     bad: "border-[#f0847c]/40 bg-[#f0847c]/[0.06] text-[#f0a49e]",
-    ghost: "border-white/10 bg-transparent text-[#7c86a8]",
+    ghost: "border-white/10 bg-transparent text-[#8a867c]",
   } as const;
 
   return (
     <div
-      className={`flex flex-col items-center justify-center gap-0.5 rounded-xl border px-3 py-3 text-center font-mono text-[11px] leading-tight sm:text-xs ${tones[tone]} ${className ?? ""}`}
+      className={`flex flex-col items-center justify-center gap-0.5 rounded-lg border px-3 py-3 text-center font-mono text-[11px] leading-tight sm:text-xs ${tones[tone]} ${className ?? ""}`}
     >
       <span>{label}</span>
-      {sub ? <span className="text-[10px] text-[#7c86a8]">{sub}</span> : null}
+      {sub ? <span className="text-[10px] text-[#8a867c]">{sub}</span> : null}
     </div>
   );
 }
@@ -123,7 +123,7 @@ export function Arrow({
   return (
     <div className="flex items-center justify-center gap-2 sm:min-w-10 sm:flex-1 sm:flex-col sm:gap-1 sm:px-1">
       {label ? (
-        <span className="order-2 font-mono text-[9px] tracking-wide whitespace-nowrap text-[#7c86a8] uppercase sm:order-none">
+        <span className="order-2 font-mono text-[9px] tracking-wide whitespace-nowrap text-[#8a867c] uppercase sm:order-none">
           {label}
         </span>
       ) : null}
@@ -147,7 +147,7 @@ export function Arrow({
 /** The diagram's section label, e.g. "your machine". */
 export function DiagramLabel({ children }: { children: ReactNode }) {
   return (
-    <span className="font-mono text-[10px] tracking-[0.12em] text-[#7c86a8] uppercase">
+    <span className="font-mono text-[10px] tracking-[0.12em] text-[#8a867c] uppercase">
       {children}
     </span>
   );
@@ -164,7 +164,7 @@ export function Table({
 }) {
   return (
     <div className="mt-10">
-      <div className="border-border overflow-x-auto rounded-2xl border">
+      <div className="border-border overflow-x-auto rounded-lg border">
         <table className="w-full border-collapse text-left text-sm">
           <thead>
             <tr className="bg-muted">

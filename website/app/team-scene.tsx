@@ -36,10 +36,10 @@ export function TeamScene() {
 
   return (
     <div ref={ref}>
-      <div className="mx-auto max-w-2xl">
+      <div className="max-w-2xl">
         <label htmlFor="team-size" className="flex items-baseline justify-between gap-4">
           <span className="text-lg font-medium">{team.control}</span>
-          <output htmlFor="team-size" className="text-lg font-semibold tabular-nums">
+          <output htmlFor="team-size" className="text-lg font-medium tabular-nums">
             {size} {team.unit}
           </output>
         </label>
@@ -62,8 +62,8 @@ export function TeamScene() {
         />
       </div>
 
-      <div className="mt-10 grid overflow-hidden rounded-3xl lg:grid-cols-2">
-        <div className="flex flex-col bg-[#e6ebf7] p-7 sm:p-10">
+      <div className="mt-10 grid overflow-hidden rounded-xl lg:grid-cols-2">
+        <div className="flex flex-col bg-[#f1ede4] p-7 sm:p-10">
           <div
             aria-hidden="true"
             className="grid h-36 grid-cols-6 content-center gap-x-3 gap-y-3 sm:h-64 sm:gap-x-5 sm:gap-y-3.5"
@@ -74,18 +74,18 @@ export function TeamScene() {
               </svg>
             ))}
           </div>
-          <p className="mt-8 text-7xl leading-none font-semibold tracking-[-0.04em] tabular-nums sm:text-8xl">
+          <p className="mt-8 -ml-1.5 text-8xl leading-none font-light tracking-[-0.06em] tabular-nums sm:-ml-2.5 sm:text-[9rem]">
             {size}
           </p>
           <p className="mt-3 max-w-md text-lg leading-snug font-medium">{team.laptops}</p>
         </div>
-        <div className="flex flex-col bg-[#0b1020] p-7 text-[#edf0fa] sm:p-10">
+        <div className="flex flex-col bg-[#111110] p-7 text-[#f7f5f0] sm:p-10">
           <div aria-hidden="true" className="flex h-36 items-center sm:h-64">
             <svg viewBox="0 0 200 216" className="h-full">
               <Server />
             </svg>
           </div>
-          <p className="text-brand mt-8 text-7xl leading-none font-semibold tracking-[-0.04em] sm:text-8xl">
+          <p className="text-brand mt-8 -ml-0.5 text-8xl leading-none font-light tracking-[-0.06em] sm:-ml-1.5 sm:text-[9rem]">
             1
           </p>
           <p className="mt-3 max-w-md text-lg leading-snug font-medium">{team.server}</p>
@@ -95,7 +95,9 @@ export function TeamScene() {
       <ul className="mt-12 grid gap-x-10 gap-y-10 md:grid-cols-3">
         {team.days.map((day) => (
           <li key={day.what}>
-            <h3 className="text-xl font-semibold tracking-tight text-balance">{day.what}</h3>
+            <h3 className="text-2xl leading-tight font-normal tracking-[-0.03em] text-balance">
+              {day.what}
+            </h3>
             <dl className="mt-4">
               <div className="border-border border-t py-3">
                 <dt className="text-muted-foreground text-sm">{team.onLaptops}</dt>
@@ -103,7 +105,7 @@ export function TeamScene() {
               </div>
               <div className="border-border border-t py-3">
                 <dt className="text-brand-text text-sm font-medium">{team.onServer}</dt>
-                <dd className="mt-0.5 text-base font-semibold">{day.server}</dd>
+                <dd className="mt-0.5 text-base font-medium">{day.server}</dd>
               </div>
             </dl>
           </li>

@@ -53,10 +53,10 @@ export function RoleConsole() {
       <div className="min-w-0 px-7 pb-7 sm:px-10 sm:pb-10">
         <div className="flex items-end justify-between gap-4 pb-3">
           <p>
-            <span className="block text-sm text-[#9aa3c2]">Role</span>
-            <span className="text-2xl font-semibold tracking-tight">{roleConsole.role}</span>
+            <span className="block text-sm text-[#a3a097]">Role</span>
+            <span className="text-2xl font-medium tracking-tight">{roleConsole.role}</span>
           </p>
-          <p aria-hidden="true" className="flex flex-none text-center text-base font-semibold">
+          <p aria-hidden="true" className="flex flex-none text-center text-base font-medium">
             {roleConsole.pods.map((pod) => (
               <span key={pod} className="w-12 sm:w-20">
                 {pod}
@@ -79,7 +79,7 @@ export function RoleConsole() {
                   <span
                     aria-hidden="true"
                     className={`relative h-7 w-12 flex-none rounded-full transition-colors ${
-                      on ? "bg-[#62d99a]" : "bg-[#39456f] group-hover:bg-[#47547f]"
+                      on ? "bg-[#62d99a]" : "bg-[#45433e] group-hover:bg-[#5b5850]"
                     }`}
                   >
                     <span
@@ -87,14 +87,14 @@ export function RoleConsole() {
                     />
                   </span>
                   <span
-                    className={`flex-none font-mono text-[15px] transition-colors max-sm:order-first max-sm:basis-full sm:text-base ${on ? "text-white" : "text-[#9aa3c2]"}`}
+                    className={`flex-none font-mono text-[15px] transition-colors max-sm:order-first max-sm:basis-full sm:text-base ${on ? "text-white" : "text-[#a3a097]"}`}
                   >
                     {host}
                   </span>
                   {/* The wire from the switch to the pods, then a light on each */}
                   <span
                     aria-hidden="true"
-                    className="relative h-0.5 flex-1 rounded-full bg-[#2c3658]"
+                    className="relative h-0.5 flex-1 rounded-full bg-[#34332f]"
                   >
                     <span
                       className={`role-wire absolute inset-0 rounded-full bg-[#62d99a] ${on ? "" : "scale-x-0"}`}
@@ -106,8 +106,8 @@ export function RoleConsole() {
                         <span
                           className={`role-light flex size-8 items-center justify-center rounded-full border-2 sm:size-9 ${
                             on
-                              ? "border-[#62d99a] bg-[#62d99a] text-[#0b1020]"
-                              : "border-[#39456f] text-transparent"
+                              ? "border-[#62d99a] bg-[#62d99a] text-[#111110]"
+                              : "border-[#45433e] text-transparent"
                           }`}
                           style={{ transitionDelay: `${on ? 220 + i * 130 : i * 130}ms` }}
                         >
@@ -130,19 +130,19 @@ export function RoleConsole() {
             );
           })}
         </ul>
-        <p className="border-t border-white/12 pt-4 text-[15px] text-[#9aa3c2]">
+        <p className="border-t border-white/12 pt-4 text-[15px] text-[#a3a097]">
           {roleConsole.hint}
         </p>
       </div>
 
-      <div className="flex min-w-0 flex-col justify-center bg-[#121a33] p-7 sm:p-10">
+      <div className="flex min-w-0 flex-col justify-center bg-[#1b1b19] p-7 sm:p-10">
         <div>
-          <p className="text-xl font-semibold tracking-tight">{roleConsole.history}</p>
+          <p className="text-xl font-medium tracking-tight">{roleConsole.history}</p>
           <ol className="mt-3" aria-live={touched ? "polite" : "off"}>
             {versions.map((version, i) => (
               <li
                 key={version.number}
-                className={`feed-row flex h-14 items-center gap-3 border-t border-white/12 text-sm ${i === 0 ? "" : "text-[#9aa3c2]"}`}
+                className={`feed-row flex h-14 items-center gap-3 border-t border-white/12 text-sm ${i === 0 ? "" : "text-[#a3a097]"}`}
               >
                 <span
                   className={`w-9 flex-none font-mono font-medium ${i === 0 ? "text-brand" : ""}`}
@@ -157,7 +157,7 @@ export function RoleConsole() {
                     type="button"
                     onClick={() => restore(version)}
                     aria-label={`Go back to version ${version.number}`}
-                    className="-mr-2 h-11 flex-none cursor-pointer px-2 font-medium text-[#f3f5fc] underline decoration-[#47547f] underline-offset-4 hover:decoration-[#f3f5fc]"
+                    className="-mr-2 h-11 flex-none cursor-pointer px-2 font-medium text-[#f7f5f0] underline decoration-[#5b5850] underline-offset-4 hover:decoration-[#f7f5f0]"
                   >
                     Go back
                   </button>

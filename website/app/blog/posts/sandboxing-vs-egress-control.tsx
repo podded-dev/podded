@@ -114,7 +114,7 @@ export function SandboxingVsEgressControl() {
         caption="The same agent, before and after. Nothing about its workflow changes; the set of things it can see does."
       >
         <div className="grid gap-6 sm:grid-cols-2">
-          <div className="rounded-xl border border-dashed border-[#f0847c]/30 p-4">
+          <div className="rounded-lg border border-dashed border-[#f0847c]/30 p-4">
             <DiagramLabel>without a sandbox</DiagramLabel>
             <div className="mt-3 grid gap-2">
               <Node label="agent" tone="brand" />
@@ -123,7 +123,7 @@ export function SandboxingVsEgressControl() {
               <Node label="cluster credentials" tone="bad" />
             </div>
           </div>
-          <div className="rounded-xl border border-[#8fb3f9]/35 p-4">
+          <div className="rounded-lg border border-[#8fb3f9]/35 p-4">
             <DiagramLabel>inside a sandbox</DiagramLabel>
             <div className="mt-3 grid gap-2">
               <Node label="agent" tone="brand" />
@@ -196,11 +196,11 @@ export function SandboxingVsEgressControl() {
                   y1="0"
                   x2="4"
                   y2="13"
-                  stroke="#7c86a8"
+                  stroke="#8a867c"
                   strokeWidth="1.5"
                   strokeDasharray="2 2"
                 />
-                <path d="M1.5 13 L4 19 L6.5 13 Z" fill="#7c86a8" />
+                <path d="M1.5 13 L4 19 L6.5 13 Z" fill="#8a867c" />
               </svg>
               <Node label="host kernel" sub="narrow surface" tone="ghost" />
             </div>
@@ -273,8 +273,8 @@ export function SandboxingVsEgressControl() {
               </Flow>
             </div>
           </Flow>
-          <div className="rounded-xl border border-white/10 bg-[#11182e] px-4 py-3 font-mono text-[10px] leading-relaxed text-[#9aa3c2] sm:text-[11px]">
-            <div className="text-[#7c86a8]">egress.log</div>
+          <div className="rounded-lg border border-white/10 bg-[#1b1b19] px-4 py-3 font-mono text-[10px] leading-relaxed text-[#a3a097] sm:text-[11px]">
+            <div className="text-[#8a867c]">egress.log</div>
             <div className="mt-1.5">
               <span className="text-[#5dd39e]">allow</span> pod-ana → api.anthropic.com:443 · 14.2
               KB

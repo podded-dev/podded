@@ -162,7 +162,7 @@ export function LockdownScene() {
                   key={hit ? `${target} ${attempt.number}` : target}
                   d={SIDES[target].arc}
                   className={hit ? "barrier-hit" : undefined}
-                  stroke={hit ? "#ff7a6e" : tried.includes(target) ? "#dbe6ff" : "#47547f"}
+                  stroke={hit ? "#ff7a6e" : tried.includes(target) ? "#dbe6ff" : "#5b5850"}
                   strokeWidth={hit ? 14 : 8}
                 />
               );
@@ -200,8 +200,8 @@ export function LockdownScene() {
         return (
           <div
             key={one.target}
-            className={`relative grid grid-cols-[5.5rem_1fr] items-center gap-x-5 rounded-2xl border bg-[#121a33] p-5 transition-colors duration-300 has-[button:hover]:border-[#8fa0d6] lg:flex lg:flex-col lg:items-start lg:justify-between lg:gap-4 lg:p-6 ${SIDES[one.target].place} ${
-              hit ? "border-[#ff7a6e]" : "border-[#2c3658]"
+            className={`relative grid grid-cols-[5.5rem_1fr] items-center gap-x-5 rounded-lg border p-5 transition-colors duration-300 has-[button:hover]:border-[#8a867c] lg:flex lg:flex-col lg:items-start lg:justify-between lg:gap-4 lg:p-6 ${SIDES[one.target].place} ${
+              hit ? "border-[#ff7a6e]" : "border-[#34332f]"
             }`}
           >
             <div
@@ -211,21 +211,21 @@ export function LockdownScene() {
               <Picture target={one.target} />
             </div>
             <div className="min-w-0 lg:min-h-36">
-              <h3 className="text-lg leading-snug font-semibold lg:text-xl">
+              <h3 className="text-xl leading-snug font-normal tracking-[-0.02em] lg:text-2xl">
                 <button
                   type="button"
                   onClick={() => {
                     setTouched(true);
                     go(one.target);
                   }}
-                  className="cursor-pointer text-left after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[#ffc24b]"
+                  className="cursor-pointer text-left after:absolute after:inset-0 after:rounded-lg focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-offset-2 focus-visible:after:outline-[#ffc24b]"
                 >
                   {one.title}
                 </button>
               </h3>
               {answered ? (
-                <p className="mt-1.5 text-[15px] leading-relaxed text-[#b3bcd6]">
-                  <strong className="font-semibold text-[#ff7a6e]">{lockdown.stopped}.</strong>{" "}
+                <p className="mt-1.5 text-[15px] leading-relaxed text-[#bebab0]">
+                  <strong className="font-medium text-[#ff7a6e]">{lockdown.stopped}.</strong>{" "}
                   {one.answer}
                 </p>
               ) : (

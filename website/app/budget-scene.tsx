@@ -53,11 +53,11 @@ export function BudgetScene() {
     <div ref={ref} className="px-7 pb-7 sm:px-10 sm:pb-8">
       <fieldset className="flex flex-wrap items-center gap-x-5 gap-y-3">
         <legend className="float-left text-[15px] font-medium">{gateway.control}</legend>
-        <div className="border-border bg-card flex rounded-xl border p-1">
+        <div className="border-border bg-card flex rounded-lg border p-1">
           {gateway.limits.map((amount) => (
             <label
               key={amount}
-              className="has-checked:bg-foreground has-focus-visible:outline-foreground flex h-11 cursor-pointer items-center rounded-lg px-5 font-semibold tabular-nums transition-colors has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
+              className="has-checked:bg-foreground has-focus-visible:outline-foreground flex h-11 cursor-pointer items-center rounded-lg px-5 font-medium tabular-nums transition-colors has-checked:text-white has-focus-visible:outline-2 has-focus-visible:outline-offset-2"
             >
               <input
                 type="radio"
@@ -80,19 +80,19 @@ export function BudgetScene() {
           return (
             <li
               key={pod.name}
-              className="bg-card border-border flex min-w-0 items-center gap-5 rounded-2xl border p-5 sm:flex-col sm:gap-0 sm:p-6"
+              className="border-border flex min-w-0 items-center gap-6 border-t pt-6 sm:flex-col sm:gap-0 sm:pt-8"
             >
               {/* The dial's full sweep is the highest limit on offer, so its mark moves with the choice */}
               <svg viewBox="0 0 200 112" aria-hidden="true" className="w-32 flex-none sm:w-full">
-                <g fill="none" strokeWidth="18" strokeLinecap="round">
-                  <path d={DIAL} stroke="#dbe2f2" />
+                <g fill="none" strokeWidth="9" strokeLinecap="round">
+                  <path d={DIAL} stroke="#e3ddd1" />
                   <path
                     d={DIAL}
                     pathLength="100"
                     strokeDasharray="100 200"
                     strokeDashoffset={100 - (spent / FULL) * 100}
                     className="budget-fill"
-                    stroke={over ? "#e0483b" : "#0b1020"}
+                    stroke={over ? "#e0483b" : "#111110"}
                     opacity={spent > 0 ? 1 : 0}
                   />
                 </g>
@@ -100,11 +100,11 @@ export function BudgetScene() {
                   className="budget-mark"
                   style={{ transform: `rotate(${(limit / FULL) * 180 - 90}deg)` }}
                 >
-                  <path d="M100 6v30" stroke="#ffc24b" strokeWidth="8" strokeLinecap="round" />
+                  <path d="M100 6v30" stroke="#ffc24b" strokeWidth="4" strokeLinecap="round" />
                 </g>
               </svg>
-              <div className="min-w-0 sm:-mt-6 sm:text-center">
-                <p className="text-3xl font-semibold tracking-[-0.03em] tabular-nums sm:text-4xl">
+              <div className="min-w-0 sm:-mt-12 sm:text-center">
+                <p className="text-4xl font-light tracking-[-0.05em] tabular-nums sm:text-6xl">
                   ${spent.toFixed(2)}
                 </p>
                 <p className="mt-1 text-lg font-medium">{pod.name}</p>

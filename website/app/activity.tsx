@@ -11,7 +11,7 @@ import { prefersStill, useInView } from "./use-in-view";
  * asked for less motion.
  */
 
-const ROWS = 6;
+const ROWS = 7;
 const FIRST = ROWS; // Enough lines are already there when the scene starts.
 
 /** The time on a line of the log, a few seconds after the line before it. */
@@ -36,9 +36,9 @@ export function Activity() {
 
   return (
     <div ref={ref} className="grid gap-5 lg:col-span-2 lg:grid-cols-2">
-      <div className="reveal border-border bg-card flex min-w-0 flex-col overflow-hidden rounded-3xl border">
+      <div className="reveal border-border bg-card flex min-w-0 flex-col overflow-hidden rounded-xl border">
         <div className="p-7 pb-0 sm:p-10 sm:pb-0">
-          <h3 className="text-2xl font-semibold tracking-tight text-balance">
+          <h3 className="text-3xl leading-tight font-normal tracking-[-0.035em] text-balance">
             {activity.work.title}
           </h3>
           <p className="text-muted-foreground mt-2 text-base leading-relaxed">
@@ -46,7 +46,7 @@ export function Activity() {
           </p>
         </div>
         <div className="flex flex-1 flex-col p-7 pt-8 sm:p-10 sm:pt-8">
-          <p className="text-7xl leading-none font-semibold tracking-[-0.04em] tabular-nums sm:text-8xl">
+          <p className="-ml-1.5 text-8xl leading-none font-light tracking-[-0.06em] tabular-nums sm:-ml-2.5 sm:text-[9rem]">
             {activity.work.actions + line - FIRST}
           </p>
           <p className="text-muted-foreground mt-2 text-base">{activity.work.counted}</p>
@@ -63,7 +63,7 @@ export function Activity() {
                   ].map((width, k) => (
                     <span
                       key={k}
-                      className="h-5 rounded-[4px] bg-[#0b1020]"
+                      className="h-5 rounded-[4px] bg-[#111110]"
                       style={{ width: `${width}%` }}
                     />
                   ))}
@@ -71,13 +71,15 @@ export function Activity() {
               );
             })}
           </div>
-          <p className="mt-auto pt-5 text-lg font-semibold">{activity.work.hidden}</p>
+          <p className="mt-auto pt-5 text-lg font-medium">{activity.work.hidden}</p>
         </div>
       </div>
 
-      <div className="reveal flex min-w-0 flex-col overflow-hidden rounded-3xl bg-[#0b1020] p-7 text-[#edf0fa] sm:p-10">
-        <h3 className="text-2xl font-semibold tracking-tight text-balance">{activity.log.title}</h3>
-        <p className="mt-2 text-base leading-relaxed text-[#9aa3c2]">{activity.log.text}</p>
+      <div className="reveal flex min-w-0 flex-col overflow-hidden rounded-xl bg-[#111110] p-7 text-[#f7f5f0] sm:p-10">
+        <h3 className="text-3xl leading-tight font-normal tracking-[-0.035em] text-balance">
+          {activity.log.title}
+        </h3>
+        <p className="mt-2 text-base leading-relaxed text-[#a3a097]">{activity.log.text}</p>
         <ol className="mt-7 overflow-hidden" style={{ height: `${ROWS * 3}rem` }}>
           {Array.from({ length: ROWS + 1 }, (_, i) => {
             const n = line - i;
@@ -88,7 +90,7 @@ export function Activity() {
                 key={n}
                 className="feed-row flex h-12 items-center gap-3 border-t border-white/12 text-sm"
               >
-                <span className="font-mono text-[13px] text-[#9aa3c2] max-sm:hidden">
+                <span className="font-mono text-[13px] text-[#a3a097] max-sm:hidden">
                   {timeOf(n)}
                 </span>
                 <span className="w-9 flex-none font-medium">{event.pod}</span>
@@ -102,7 +104,7 @@ export function Activity() {
             );
           })}
         </ol>
-        <div className="mt-3 flex items-center justify-between gap-3 text-[13px] text-[#9aa3c2]">
+        <div className="mt-3 flex items-center justify-between gap-3 text-[13px] text-[#a3a097]">
           <span>{activity.note}</span>
           <button
             type="button"

@@ -6,7 +6,7 @@
 const STARS = (() => {
   let seed = 7;
   const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  return Array.from({ length: 70 }, () => ({
+  return Array.from({ length: 34 }, () => ({
     x: Math.round(640 + next() * 790),
     y: Math.round(next() * 640),
     r: (0.4 + next() * 1.3).toFixed(1),
@@ -25,14 +25,14 @@ export function Night({ stars = true }: { stars?: boolean }) {
     >
       <defs>
         <linearGradient id="night-sky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#0b1020" />
-          <stop offset=".7" stopColor="#121b3c" />
-          <stop offset="1" stopColor="#1b2a5c" />
+          <stop offset="0" stopColor="#111110" />
+          <stop offset=".7" stopColor="#121212" />
+          <stop offset="1" stopColor="#17181d" />
         </linearGradient>
         <linearGradient id="night-planet" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#2a4488" />
-          <stop offset=".25" stopColor="#16234e" />
-          <stop offset="1" stopColor="#0d1430" />
+          <stop offset="0" stopColor="#1d2744" />
+          <stop offset=".25" stopColor="#141722" />
+          <stop offset="1" stopColor="#111110" />
         </linearGradient>
       </defs>
       <path fill="url(#night-sky)" d="M0 0h1440v900H0z" />
@@ -43,7 +43,7 @@ export function Night({ stars = true }: { stars?: boolean }) {
           ))}
         </g>
       ) : null}
-      <ellipse cx="960" cy="1605" rx="1500" ry="850" fill="#3d62bd" opacity=".22" />
+      <ellipse cx="960" cy="1605" rx="1500" ry="850" fill="#3d62bd" opacity=".12" />
       <ellipse
         cx="960"
         cy="1615"
