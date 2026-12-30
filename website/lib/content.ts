@@ -81,7 +81,7 @@ export const scene = {
 // laptop with a sandbox on it too: what differs is where things are and who decides, not only reach.
 export const comparison = {
   title: "One place for the rules, the keys and the log",
-  lead: "You can seal an agent on a laptop. Then you have every laptop to set up and watch.",
+  lead: "You can seal an agent on a laptop. Then there is every laptop to watch.",
   laptops: "On everyone's laptops",
   server: "On one server",
   rows: [

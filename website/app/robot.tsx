@@ -1,7 +1,8 @@
 // ——— The robot in its dome ———
-// The site's one character: an AI coding agent, and the pod it is sealed in. Drawn once here, for the
-// hero's scene, the laptop and pod comparison, and the closing panel. Decorative wherever it is used:
-// the words beside it carry the content. Its motion is in globals.css ("The robot").
+// The site's one character: an AI coding agent, and the pod it is sealed in. It is on the page only
+// where the agent itself is doing something: the first screen, the developer connecting, and the
+// attack on the lockdown. Elsewhere the page shows the thing it talks about (app/pictures.tsx).
+// Decorative wherever it is used: the words beside it carry the content. Its motion is in globals.css.
 
 export type Mood = "calm" | "surprised" | "asleep";
 
@@ -38,7 +39,7 @@ export function RobotDefs({ id }: { id: string }) {
 const DOME = "M92 470V262a188 214 0 0 1 376 0v208z";
 
 /** The robot at its laptop, in the dome's coordinates: 146 to 414 across, 96 to 470 down. */
-export function Robot({ id, mood = "calm" }: { id: string; mood?: Mood }) {
+function Robot({ id, mood = "calm" }: { id: string; mood?: Mood }) {
   return (
     <>
       <g className="rb-bob">
@@ -118,23 +119,8 @@ export function Robot({ id, mood = "calm" }: { id: string; mood?: Mood }) {
   );
 }
 
-/**
- * A pod: the robot sealed under glass, on a base that carries the pod's name. `lights` replaces the
- * ring's bolts with one lamp each, lit or not; `delay` holds back their change, in milliseconds.
- */
-export function Dome({
-  id,
-  name,
-  mood,
-  lights,
-  delay = 0,
-}: {
-  id: string;
-  name: string;
-  mood?: Mood;
-  lights?: readonly boolean[];
-  delay?: number;
-}) {
+/** A pod: the robot sealed under glass, on a base that carries the pod's name. */
+export function Dome({ id, name, mood }: { id: string; name: string; mood?: Mood }) {
   return (
     <>
       <path d={DOME} fill={`url(#${id}-inside)`} />
@@ -155,19 +141,9 @@ export function Dome({
       <path d="M386 484h82l-24 68a18 18 0 0 1-17 12h-55z" fill="#1c2549" />
       <rect x="66" y="456" width="428" height="42" rx="21" fill={`url(#${id}-metal)`} />
       <g fill="#39456f">
-        {lights
-          ? lights.map((lit, i) => (
-              <circle
-                key={i}
-                cx={280 + (i - (lights.length - 1) / 2) * 76}
-                cy="477"
-                r="13"
-                className="rb-light"
-                fill={lit ? "#1fa866" : "#39456f"}
-                style={{ transitionDelay: `${delay}ms` }}
-              />
-            ))
-          : [100, 190, 370, 460].map((x) => <circle key={x} cx={x} cy="477" r="5" />)}
+        {[100, 190, 370, 460].map((x) => (
+          <circle key={x} cx={x} cy="477" r="5" />
+        ))}
       </g>
       <text x="280" y="534" textAnchor="middle" className="rb-name">
         {name}

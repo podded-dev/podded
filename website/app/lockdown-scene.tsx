@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { lockdown } from "@/lib/content";
 import { Airlock } from "./airlock";
+import { ClosedPod, Server } from "./pictures";
 import { Dome, RobotDefs } from "./robot";
 import { prefersStill, useInView } from "./use-in-view";
 
@@ -56,8 +57,7 @@ function Picture({ target }: { target: Target }) {
   if (target === "pod")
     return (
       <svg viewBox="40 34 480 540" className="h-full text-[#62d99a]">
-        <RobotDefs id="target" />
-        <Dome id="target" name="" />
+        <ClosedPod id="target" />
       </svg>
     );
   if (target === "outside")
@@ -69,21 +69,7 @@ function Picture({ target }: { target: Target }) {
   if (target === "machine")
     return (
       <svg viewBox="0 0 200 216" className="h-full">
-        <ellipse cx="100" cy="206" rx="86" ry="9" fill="#070b18" opacity=".6" />
-        <rect x="24" y="6" width="152" height="196" rx="18" fill="#a9b5d6" />
-        <path d="M146 6h12a18 18 0 0 1 18 18v160a18 18 0 0 1-18 18h-12z" fill="#66749f" />
-        {[22, 82, 142].map((y) => (
-          <g key={y}>
-            <rect x="40" y={y} width="120" height="46" rx="10" fill="#0b1228" />
-            <path
-              d={`M56 ${y + 16}h50M56 ${y + 30}h34`}
-              stroke="#47547f"
-              strokeWidth="6"
-              strokeLinecap="round"
-            />
-            <circle cx="140" cy={y + 23} r="7" fill="#ffc24b" />
-          </g>
-        ))}
+        <Server />
       </svg>
     );
   return (

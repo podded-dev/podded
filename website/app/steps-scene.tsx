@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { story } from "@/lib/content";
+import { ClosedPod } from "./pictures";
 import { Dome, RobotDefs } from "./robot";
 import { prefersStill, useInView } from "./use-in-view";
 
@@ -75,8 +76,7 @@ function PodsLand() {
               }
             >
               <svg viewBox="60 40 440 530" className="block w-full text-[#62d99a]">
-                <RobotDefs id={`step-${pod}`} />
-                <Dome id={`step-${pod}`} name="" />
+                <ClosedPod id={`step-${pod}`} />
               </svg>
             </div>
           ))}
