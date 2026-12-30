@@ -22,4 +22,9 @@ export const messages = {
   forgotPasswordSent: "If an account exists for this email, we sent a link to reset your password.",
   resetLinkExpired: "This reset link has expired. Request a new one.",
   samePassword: "Choose a password different from your current one.",
+  wrongCurrentPassword: "That is not your current password.",
+  loginTooOld: "You logged in too long ago to change your password. Log out, log in and try again.",
+  passwordChanged: "Password changed.",
+  passwordLinkSent: "Check your inbox: we sent you a link to choose a password.",
+  otherDevicesLoggedOut: "Your other devices are logged out.",
 } as const;
