@@ -226,10 +226,10 @@
       "alias": "opencode",
       "name": "OpenCode",
       "kind": "agent",
-      "version": "2.6.7",
+      "version": "2.7.0",
       "image": "pod-tool-opencode",
-      "tag": "2.6.7-926e82040ccd",
-      "digest": "sha256:c0c301766715478c610cdfe0e7238b60fc8d57dbe09e8c7d3bdac49cb2d5c63e",
+      "tag": "2.7.0-177657b698a5",
+      "digest": null,
       "sizeMb": 256,
       "commands": [
         "opencode"
@@ -244,10 +244,10 @@
       "alias": "opencode-previous",
       "name": "OpenCode",
       "kind": "agent",
-      "version": "2.5.1",
+      "version": "2.6.7",
       "image": "pod-tool-opencode",
-      "tag": "2.5.1-d3880bb40074",
-      "digest": "sha256:628cc27ed46a12973eba0e3c51a36d01be35bc08cabca6ea9d2a4cc8d3456be5",
+      "tag": "2.6.7-926e82040ccd",
+      "digest": "sha256:c0c301766715478c610cdfe0e7238b60fc8d57dbe09e8c7d3bdac49cb2d5c63e",
       "sizeMb": 256,
       "commands": [
         "opencode"
