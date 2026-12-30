@@ -1,14 +1,28 @@
-# Podded
+<h1 align="center">
+  <img src="website/app/icon.svg" alt="" width="72" height="72"><br>
+  Podded
+</h1>
 
-Podded runs AI coding agents (Claude Code, Codex, OpenCode) in sealed pods on your own machine. Each
-developer connects to their pod over SSH and works as usual; the pod reaches only the repositories,
-tools and hosts its role allows.
+<p align="center">
+  Run Claude Code, Codex and OpenCode in sealed pods on your own server.<br>
+  Every connection out is checked and logged.
+</p>
+
+<p align="center">
+  <a href="https://podded.dev">Website</a> ·
+  <a href="https://docs.podded.dev">Docs</a> ·
+  <a href="https://docs.podded.dev/how-it-works/security-model">Security model</a>
+</p>
+
+Each developer connects to their pod over SSH and works as usual; the pod reaches only the
+repositories, tools and hosts its role allows.
 
 - **Every connection out is checked and logged.** A pod reaches the internet only through the egress
   proxy, which refuses any host its role does not list.
-- **Keys stay out of the pods.** Repositories are reached through a git relay that holds the deploy
-  keys, models through a gateway that holds the provider's key, and application secrets are swapped in
-  outside the pod.
+- **Your keys stay out of the pods.** Repositories are reached through a git relay that holds the deploy
+  keys, Codex and OpenCode's models through a gateway that holds the provider's key, and application
+  secrets are swapped in outside the pod. Claude Code uses each developer's own Claude subscription,
+  signed in from their pod.
 - **The machine is yours.** The agent on it always calls the dashboard; the dashboard never connects to it.
 
 What it protects against, and what it does not, is in the
@@ -46,6 +60,7 @@ chat app with its own models: see [`installer/README.md`](installer/README.md).
 
 ## Contributing and security
 
+- [Discussions](https://github.com/podded-dev/podded/discussions): questions and ideas.
 - [`CONTRIBUTING.md`](CONTRIBUTING.md): reporting a problem and running the tests.
 - [`SECURITY.md`](SECURITY.md): please report a vulnerability privately.
 
