@@ -79,10 +79,14 @@ place every call passes and a pod holds nothing that reaches the service around 
   #327.
 - **A compromised dashboard can change a rule**, as it can any setting (ADR 20): the agent applies valid
   settings. It still cannot read a token.
-- **The catalog's list of Linear's tools is not verified against the live server yet**: Linear publishes
-  no list, and reading it needs a key. With `block` as default a wrong name errs on the closed side (a
-  tool that should be allowed is missing, and an administrator allows it by name); it must still be
-  checked, with the manual check of ADR 19, before this is offered to clients.
+- **The catalog's names must be the live server's.** Linear publishes no list, and reading it needs a key.
+  The first list was a guess (`list_issues`, `get_issue`…) and matched nothing: Linear's server names its
+  tools `ListIssues`, `RetrieveEntities`… So with `block` as default the suggested rule hid every tool, and
+  a pod showed `podded` connected with no tool, with nothing in the relay's log. Corrected on 2026-12-29
+  after listing the tools with a developer's key. With `block` a wrong name still errs on the closed side,
+  but silently: check a server's names against its own `tools/list` before adding it to the catalog. A role
+  saved with the old names keeps them until someone edits it ("Use the suggested settings"). The examples
+  in this ADR and ADR 19 keep the old names.
 
 ## Consequences
 

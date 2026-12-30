@@ -110,6 +110,7 @@ describe("troubleshooting", () => {
       "third-party data sharing",
       "Invalid model name passed in model=",
       "000",
+      "is connected in `/mcp`, with no tools",
       "is not installed",
       "Certificate errors on a bound host",
       "--skip-git-repo-check",

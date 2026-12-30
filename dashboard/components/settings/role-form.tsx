@@ -704,7 +704,7 @@ function McpToolRules({
           onChange={(event) => setAdded(event.target.value)}
           autoComplete="off"
           spellCheck={false}
-          placeholder="delete_issue"
+          placeholder="DeleteIssue"
           className="h-9 font-mono"
         />
         <Button

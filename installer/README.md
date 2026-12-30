@@ -264,8 +264,8 @@ Each record has its `time` (UTC, microseconds) and its `kind`:
 {"time": "2026-12-22T09:02:00.000000Z", "kind": "pod", "pod": "alice-backend", "event": "stopped", "role": "backend", "version": 12}
 {"time": "2026-12-22T09:03:05.120000Z", "kind": "action", "pod": "alice-backend", "agent": "claude-code", "tool": "Bash", "command": "npm test -- --watch=false"}
 {"time": "2026-12-22T09:03:05.120000Z", "kind": "action", "pod": "alice-backend", "agent": "claude-code", "tool": "Edit", "path": "/home/dev/api/src/routes.ts"}
-{"time": "2026-12-22T09:04:10.300000Z", "kind": "mcp", "pod": "alice-backend", "server": "linear", "tool": "list_issues", "outcome": "allowed", "status": 200}
-{"time": "2026-12-22T09:04:12.800000Z", "kind": "mcp", "pod": "alice-backend", "server": "linear", "tool": "delete_issue", "outcome": "blocked", "status": null}
+{"time": "2026-12-22T09:04:10.300000Z", "kind": "mcp", "pod": "alice-backend", "server": "linear", "tool": "ListIssues", "outcome": "allowed", "status": 200}
+{"time": "2026-12-22T09:04:12.800000Z", "kind": "mcp", "pod": "alice-backend", "server": "linear", "tool": "DeleteIssue", "outcome": "blocked", "status": null}
 {"time": "2026-12-22T10:00:00.000000Z", "kind": "gap", "source": "egress-proxy", "since": "2026-12-22T09:00:00.250000Z", "until": null}
 ```
 

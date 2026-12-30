@@ -52,99 +52,95 @@
         "default": "block",
         "known": [
           {
-            "name": "list_issues",
+            "name": "SearchEntities",
             "suggested": "allow"
           },
           {
-            "name": "get_issue",
+            "name": "RetrieveEntities",
             "suggested": "allow"
           },
           {
-            "name": "list_my_issues",
+            "name": "DescribeEntityTypes",
             "suggested": "allow"
           },
           {
-            "name": "list_comments",
+            "name": "ListIssues",
             "suggested": "allow"
           },
           {
-            "name": "list_cycles",
+            "name": "QueryIssueActivity",
             "suggested": "allow"
           },
           {
-            "name": "list_documents",
+            "name": "ListIssueLabels",
             "suggested": "allow"
           },
           {
-            "name": "get_document",
+            "name": "ListCycles",
             "suggested": "allow"
           },
           {
-            "name": "list_issue_labels",
+            "name": "ListProjects",
             "suggested": "allow"
           },
           {
-            "name": "list_issue_statuses",
+            "name": "ListProjectLabels",
             "suggested": "allow"
           },
           {
-            "name": "get_issue_status",
+            "name": "ListDocuments",
             "suggested": "allow"
           },
           {
-            "name": "list_projects",
+            "name": "ListTeams",
             "suggested": "allow"
           },
           {
-            "name": "get_project",
+            "name": "ListTeamMembers",
             "suggested": "allow"
           },
           {
-            "name": "list_project_labels",
+            "name": "ListUsers",
             "suggested": "allow"
           },
           {
-            "name": "list_teams",
+            "name": "GetCurrentUser",
             "suggested": "allow"
           },
           {
-            "name": "get_team",
+            "name": "SearchDocumentation",
             "suggested": "allow"
           },
           {
-            "name": "list_users",
+            "name": "CreateIssue",
             "suggested": "allow"
           },
           {
-            "name": "get_user",
+            "name": "UpdateIssue",
             "suggested": "allow"
           },
           {
-            "name": "search_documentation",
+            "name": "PostComment",
             "suggested": "allow"
           },
           {
-            "name": "create_issue",
-            "suggested": "allow"
-          },
-          {
-            "name": "update_issue",
-            "suggested": "allow"
-          },
-          {
-            "name": "create_comment",
-            "suggested": "allow"
-          },
-          {
-            "name": "create_issue_label",
+            "name": "CreateIssueLabel",
             "suggested": "block"
           },
           {
-            "name": "create_project",
+            "name": "CreateProject",
             "suggested": "block"
           },
           {
-            "name": "update_project",
+            "name": "UpdateProject",
+            "suggested": "block"
+          },
+          {
+            "name": "DeleteIssue",
+            "suggested": "block"
+          },
+          {
+            "name": "DeleteComment",
             "suggested": "block"
           }
         ]

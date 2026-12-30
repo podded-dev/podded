@@ -77,7 +77,7 @@ Terms shared by the installer, the dashboard and the agent. Use these words in c
   (the stock product, which this is not), telemetry server.
 - **MCP relay**: the one MCP server of every pod (`podded`), the machine component in its own namespace and
   with no Kubernetes rights that gathers the tools of the MCP servers of the pod's role, each named after its
-  server (`linear__list_issues`), and calls them with the MCP token of that pod's own developer, which never
+  server (`linear__ListIssues`), and calls them with the MCP token of that pod's own developer, which never
   enters a pod (ADRs 19 and 20, #327). It leaves out and refuses the tools the role blocks (ADR 21). It knows the pod by its own token. Claude Code, Codex and OpenCode in a pod load no other MCP server
   (`/etc/claude-code/managed-mcp.json`, `/etc/codex/requirements.toml`, `/etc/opencode/opencode.json`). _Avoid_: MCP gateway, MCP proxy (the egress proxy is another thing).
 - **MCP tool rule**: what a role says of the tools of one of its MCP servers (`mcpTools` in its settings,
